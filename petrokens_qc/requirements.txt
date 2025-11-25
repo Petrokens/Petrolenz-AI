@@ -1,7 +1,0 @@
-streamlit
-python-docx
-pandas
-pdfplumber
-pytesseract
-reportlab
-requests
