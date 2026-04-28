@@ -1,0 +1,128 @@
+const User = require('../models/User');
+const Role = require('../models/Role');
+
+// ------------------------------
+// GET all users
+// ------------------------------
+exports.getUsers = async (req, res) => {
+  try {
+    const users = await User.find({})
+      .sort({ created_at: 1 })
+      .select('user_id username email role_id');
+
+    const roles = await Role.find({}).select('id name');
+    const roleMap = new Map(roles.map((role) => [role.id, role.name]));
+
+    const payload = users.map((user) => ({
+      id: user._id,
+      user_id: user.user_id,
+      username: user.username,
+      email: user.email,
+      role: roleMap.get(user.role_id) || null,
+    }));
+
+    res.status(200).json(payload);
+  } catch (error) {
+    console.error('Error fetching Users Data: ', error);
+    res.status(500).json({ error: 'Failed to fetch users' });
+  }
+};
+
+// ------------------------------
+// GET user by ID (UUID)
+// ------------------------------
+exports.getUserById = async (req, res) => {
+  const { user_id } = req.params;
+
+  try {
+    const user = await User.findOne({ user_id }).select('user_id username email role_id');
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const role = await Role.findOne({ id: user.role_id }).select('name');
+
+    res.status(200).json({
+      id: user._id,
+      user_id: user.user_id,
+      username: user.username,
+      email: user.email,
+      role: role?.name || null,
+    });
+  } catch (error) {
+    console.error('Error fetching user:', error);
+    res.status(500).json({ error: 'Failed to fetch user' });
+  }
+};
+
+// ------------------------------
+// UPDATE user
+// ------------------------------
+exports.updateUser = async (req, res) => {
+  const { user_id } = req.params;
+  const { username, email, role_id } = req.body;
+
+  if (!username || !email || !role_id) {
+    return res.status(400).json({ error: 'Username, email, and role_id are required' });
+  }
+
+  try {
+    const user = await User.findOneAndUpdate(
+      { user_id },
+      {
+        $set: {
+          username,
+          email: String(email).toLowerCase(),
+          role_id,
+        },
+      },
+      { new: true }
+    ).select('user_id username email role_id');
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    res.status(200).json({
+      message: 'User updated successfully',
+      user: {
+        id: user._id,
+        user_id: user.user_id,
+        username: user.username,
+        email: user.email,
+        role_id: user.role_id,
+      },
+    });
+  } catch (error) {
+    console.error('Error updating user:', error);
+    res.status(500).json({ error: 'Failed to update user' });
+  }
+};
+
+// ------------------------------
+// DELETE user
+// ------------------------------
+exports.deleteUser = async (req, res) => {
+  const { user_id } = req.params;
+
+  try {
+    const deletedUser = await User.findOneAndDelete({ user_id });
+    if (!deletedUser) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    res.status(200).json({
+      message: 'User deleted successfully',
+      deletedUser: {
+        id: deletedUser._id,
+        user_id: deletedUser.user_id,
+        username: deletedUser.username,
+        email: deletedUser.email,
+        role_id: deletedUser.role_id,
+      },
+    });
+  } catch (error) {
+    console.error('Error deleting user:', error);
+    res.status(500).json({ error: 'Failed to delete user' });
+  }
+};

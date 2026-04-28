@@ -1,0 +1,41 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Build / cache artifacts
+node_modules/
+**/node_modules/
+dist/
+build/
+.cache/
+.vite/
+coverage/
+
+# App packaging outputs
+release/
+**/release/
+*.asar
+
+# Python leftovers (repo previously had Python files)
+__pycache__/
+*.pyc
+.pytest_cache/
