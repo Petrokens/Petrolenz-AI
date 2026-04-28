@@ -19,6 +19,83 @@ function extractScoreFromMarkdown(markdown) {
   return Math.max(0, Math.min(score, 100));
 }
 
+async function buildProcessReport({
+  documentType,
+  main,
+  sup,
+  checkedByUserId,
+  onProgress,
+}) {
+  const emit = (line) => {
+    if (typeof onProgress === 'function') onProgress(line);
+  };
+
+  emit('Extracting text from main document...');
+  const mainText = await extractTextFromFile(main);
+  emit(`Main document parsed (${mainText?.length || 0} chars).`);
+
+  let supportText = '';
+  if (sup) {
+    emit('Extracting text from support document...');
+    supportText = await extractTextFromFile(sup);
+    emit(`Support document parsed (${supportText?.length || 0} chars).`);
+  }
+
+  emit('Preparing AI & 4000 Rule Engine to LLM payload...');
+  let aiPulseCount = 0;
+  const aiPulseTimer = setInterval(() => {
+    aiPulseCount += 1;
+    emit(`AI engine is reviewing document context... (${aiPulseCount * 5}s)`);
+  }, 5000);
+
+  let aiMarkdown = '';
+  try {
+    aiMarkdown = await generateProcessQcReport({
+      documentType,
+      mainDocumentName: main.originalname,
+      supportDocumentName: sup?.originalname || '',
+      mainText,
+      supportText,
+      onProgress: emit,
+    });
+  } finally {
+    clearInterval(aiPulseTimer);
+  }
+  emit('AI response received. Building structured report...');
+
+  const report_markdown = [
+    '# Process QA/QC Report',
+    '',
+    `**Document type:** ${documentType}`,
+    `**Main document:** ${main.originalname}`,
+    `**Support document:** ${sup?.originalname || 'Not provided'}`,
+    `**Generated at:** ${new Date().toISOString()}`,
+    '',
+    '---',
+    '',
+    aiMarkdown,
+    '',
+  ].join('\n');
+
+  emit('Saving report in database...');
+  const id = newId();
+  const createdAt = new Date().toISOString();
+  const record = {
+    id,
+    document_type: documentType,
+    main_document_name: main.originalname,
+    support_document_name: sup?.originalname || '',
+    checked_by_user_id: checkedByUserId,
+    report_markdown,
+    created_at: createdAt,
+  };
+  processReports.set(id, record);
+  await ProcessReport.create(record);
+  emit(`Report persisted successfully. Report ID: ${id}`);
+
+  return record;
+}
+
 exports.evaluateChecklist = async (req, res) => {
   return res.status(200).json({
     ok: true,
@@ -61,7 +138,6 @@ exports.reviewChecklistDetail = async (req, res) => {
 
 exports.generateProcessReport = async (req, res) => {
   try {
-    const id = newId();
     const documentType = String(req.body?.documentType || '').trim() || 'Process Document';
     const main = req.files?.mainDocument?.[0];
     const sup = req.files?.supportDocument?.[0];
@@ -70,44 +146,13 @@ exports.generateProcessReport = async (req, res) => {
       return res.status(400).json({ error: 'Main project document is required.' });
     }
 
-    const mainText = await extractTextFromFile(main);
-    const supportText = sup ? await extractTextFromFile(sup) : '';
-
-    const aiMarkdown = await generateProcessQcReport({
-      documentType,
-      mainDocumentName: main.originalname,
-      supportDocumentName: sup?.originalname || '',
-      mainText,
-      supportText,
-    });
-
-    const report_markdown = [
-      '# Process QA/QC Report',
-      '',
-      `**Document type:** ${documentType}`,
-      `**Main document:** ${main.originalname}`,
-      `**Support document:** ${sup?.originalname || 'Not provided'}`,
-      `**Generated at:** ${new Date().toISOString()}`,
-      '',
-      '---',
-      '',
-      aiMarkdown,
-      '',
-    ].join('\n');
-
     const checkedByUserId = String(req.user?.user_id || '').trim();
-    const createdAt = new Date().toISOString();
-    const record = {
-      id,
-      document_type: documentType,
-      main_document_name: main.originalname,
-      support_document_name: sup?.originalname || '',
-      checked_by_user_id: checkedByUserId,
-      report_markdown,
-      created_at: createdAt,
-    };
-    processReports.set(id, record);
-    await ProcessReport.create(record);
+    const record = await buildProcessReport({
+      documentType,
+      main,
+      sup,
+      checkedByUserId,
+    });
 
     return res.status(200).json({ report: record });
   } catch (error) {
@@ -115,6 +160,57 @@ exports.generateProcessReport = async (req, res) => {
       error: 'Failed to generate process QA/QC report.',
       details: error.message,
     });
+  }
+};
+
+exports.generateProcessReportStream = async (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  if (typeof res.flushHeaders === 'function') {
+    res.flushHeaders();
+  }
+
+  const sendEvent = (event, payload) => {
+    res.write(`event: ${event}\n`);
+    res.write(`data: ${JSON.stringify(payload)}\n\n`);
+  };
+
+  try {
+    const documentType = String(req.body?.documentType || '').trim() || 'Process Document';
+    const main = req.files?.mainDocument?.[0];
+    const sup = req.files?.supportDocument?.[0];
+    const checkedByUserId = String(req.user?.user_id || '').trim();
+
+    if (!main) {
+      sendEvent('error', { message: 'Main project document is required.' });
+      sendEvent('done', { ok: false });
+      return res.end();
+    }
+
+    sendEvent('log', { line: 'Initializing generation request...' });
+    sendEvent('log', { line: `Document type: ${documentType}` });
+    sendEvent('log', { line: `Project document: ${main.originalname}` });
+    sendEvent('log', { line: `Support document: ${sup?.originalname || 'Not provided'}` });
+    sendEvent('log', { line: 'Submitting request to QA/QC engine...' });
+
+    const record = await buildProcessReport({
+      documentType,
+      main,
+      sup,
+      checkedByUserId,
+      onProgress: (line) => sendEvent('log', { line }),
+    });
+
+    sendEvent('report', { report: record });
+    sendEvent('done', { ok: true });
+    return res.end();
+  } catch (error) {
+    sendEvent('error', {
+      message: error?.message || 'Failed to generate process QA/QC report.',
+    });
+    sendEvent('done', { ok: false });
+    return res.end();
   }
 };
 

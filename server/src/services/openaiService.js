@@ -278,6 +278,7 @@ async function generateProcessQcReport({
   supportDocumentName,
   mainText,
   supportText,
+  onProgress,
 }) {
   const client = getOpenAIClient();
   if (!client) {
@@ -304,8 +305,14 @@ Support document extracted text:
 
   let response;
   try {
+    if (typeof onProgress === 'function') {
+      onProgress(`Calling model: Petrolenz AI Engine - ${primaryModel}`);
+    }
     response = await requestWithModel(client, primaryModel, input);
   } catch (error) {
+    if (typeof onProgress === 'function') {
+      onProgress(`Primary model failed (${primaryModel}). Retrying with ${fallbackModel}...`);
+    }
     response = await requestWithModel(client, fallbackModel, input);
   }
 

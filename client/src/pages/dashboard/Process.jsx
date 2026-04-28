@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchProcessReport,
-  generateProcessReport,
+  generateProcessReportStream,
   getProcessReportDownloadUrl,
 } from '../../services/processReportService';
 import ReportMarkdownView from '../../components/Common/ReportMarkdownView';
@@ -35,10 +35,12 @@ export default function Process() {
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const [supportModalSeenForMain, setSupportModalSeenForMain] = useState('');
   const [logs, setLogs] = useState(INITIAL_LOGS);
+  const [typedLogLength, setTypedLogLength] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
   const docTypeDropdownRef = useRef(null);
+  const consoleBodyRef = useRef(null);
 
   const canGenerate = Boolean(documentType && mainDocument && !isGenerating);
   const downloadUrl = useMemo(
@@ -49,6 +51,12 @@ export default function Process() {
   const pushLog = (line) => {
     setLogs((prev) => [...prev, line]);
   };
+
+  const terminalOutput = useMemo(() => logs.join('\n'), [logs]);
+  const typedTerminalOutput = useMemo(
+    () => terminalOutput.slice(0, typedLogLength),
+    [terminalOutput, typedLogLength],
+  );
 
   const handleProjectDocumentChange = (file) => {
     setMainDocument(file || null);
@@ -71,25 +79,31 @@ export default function Process() {
     setLogs(INITIAL_LOGS);
 
     try {
-      pushLog('Initializing generation request...');
-      pushLog(`Document type: ${documentType}`);
-      pushLog(`Project document: ${mainDocument.name}`);
+      let receivedReport = null;
+      await generateProcessReportStream(
+        {
+          documentType,
+          mainDocument,
+          supportDocument,
+        },
+        {
+          onLog: (line) => {
+            if (line) pushLog(line);
+          },
+          onReport: (nextReport) => {
+            receivedReport = nextReport;
+            setReport(nextReport);
+          },
+          onError: (message) => {
+            throw new Error(message || 'Failed to generate report.');
+          },
+        },
+      );
 
-      if (supportDocument) {
-        pushLog(`Support document: ${supportDocument.name}`);
-      } else {
-        pushLog('Support document: Not provided');
+      if (!receivedReport) {
+        throw new Error('Report generation completed without report data.');
       }
-
-      pushLog('Submitting request to QA/QC engine...');
-      const createdReport = await generateProcessReport({
-        documentType,
-        mainDocument,
-        supportDocument,
-      });
-
-      pushLog(`Report generated successfully. Report ID: ${createdReport.id}`);
-      setReport(createdReport);
+      pushLog(`Report generated successfully. Report ID: ${receivedReport.id}`);
     } catch (err) {
       const details = err?.response?.data?.details || err?.response?.data?.error || err?.message;
       const message = details || 'Failed to generate report.';
@@ -126,6 +140,25 @@ export default function Process() {
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
+
+  useEffect(() => {
+    setTypedLogLength((prev) => (terminalOutput.length < prev ? 0 : prev));
+  }, [terminalOutput]);
+
+  useEffect(() => {
+    if (typedLogLength >= terminalOutput.length) return undefined;
+
+    const timer = window.setTimeout(() => {
+      setTypedLogLength((prev) => Math.min(prev + 2, terminalOutput.length));
+    }, 16);
+
+    return () => window.clearTimeout(timer);
+  }, [typedLogLength, terminalOutput.length]);
+
+  useEffect(() => {
+    if (!consoleBodyRef.current) return;
+    consoleBodyRef.current.scrollTop = consoleBodyRef.current.scrollHeight;
+  }, [typedTerminalOutput]);
 
   return (
     <div className="p-4 md:p-6 space-y-6">
@@ -222,10 +255,14 @@ export default function Process() {
           ) : null}
           <div className="bg-black rounded-xl border border-gray-800 shadow-sm p-4">
             <h2 className="text-green-300 font-semibold mb-2">Processing Console</h2>
-            <div className="h-[300px] overflow-auto font-mono text-xs leading-6 text-green-200 space-y-1">
-              {logs.map((line, idx) => (
-                <div key={`${line}-${idx}`}>{line}</div>
-              ))}
+            <div
+              ref={consoleBodyRef}
+              className="h-[300px] overflow-auto font-mono text-xs leading-6 text-green-200"
+            >
+              <pre className="whitespace-pre-wrap break-words">
+                {typedTerminalOutput}
+                <span className="inline-block w-2 h-4 align-middle ml-0.5 bg-green-300 animate-pulse" />
+              </pre>
             </div>
 
             <div className="mt-4 flex gap-3">
