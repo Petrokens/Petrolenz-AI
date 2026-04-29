@@ -8,7 +8,7 @@ import {
   Brain, ClipboardList, BarChart, MessageSquare, UploadCloud,
   AlertCircle, History, FileText, TrendingUp, Clipboard,
   PieChart, Server, Sliders, Flame, Wrench, Route, Building,
-  Cog, Cpu, Zap, Thermometer, Activity, RadioTower, Shield, Info
+  Cog, Cpu, Zap, Thermometer, Activity, RadioTower, Shield, Info, Sparkles
 } from 'lucide-react';
 
 // Icon mapping
@@ -80,13 +80,27 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="flex h-screen w-64 flex-col border-r border-[#c4d2f0] bg-[#EAF0FF] text-gray-900 dark:border-gray-700 dark:bg-[#23243a] dark:text-gray-200">
+    <aside className="flex h-screen w-64 flex-col border-r border-[#c4d2f0] bg-gradient-to-b from-[#edf3ff] via-[#eaf0ff] to-[#e2ebff] text-gray-900 dark:border-gray-700 dark:from-[#23243a] dark:via-[#23243a] dark:to-[#1d1f32] dark:text-gray-200">
       {/* Logo */}
-      <div className="flex h-16 items-center border-b border-[#c4d2f0] px-4 dark:border-gray-700">
-        <div className="leading-tight">
-          <p className="text-xl font-extrabold tracking-wide text-[#0B4D99] dark:text-blue-300">
-            PETROLENZ
-          </p>
+      <div className="border-b border-[#c4d2f0] px-4 py-4 dark:border-gray-700">
+        <div className="relative overflow-hidden rounded-2xl border border-[#bfd4fb] bg-gradient-to-r from-[#f8fbff] via-[#edf4ff] to-[#e3efff] px-3 py-3 shadow-[0_6px_20px_rgba(11,77,153,0.14)] dark:border-[#3b4b76] dark:from-[#30395a] dark:via-[#2c3452] dark:to-[#28304b]">
+          <div className="pointer-events-none absolute -right-4 -top-5 h-16 w-16 rounded-full bg-blue-200/40 blur-2xl dark:bg-blue-500/20" />
+          <div className="relative flex items-start gap-2.5">
+            <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B4D99] text-white shadow-[0_4px_12px_rgba(11,77,153,0.3)] dark:bg-blue-500">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div className="leading-tight">
+              <p className="text-[0.58rem] font-bold uppercase tracking-[0.16em] text-[#5874aa] dark:text-blue-200/80">
+                AI-Powered QA/QC
+              </p>
+              <p className="text-[1.28rem] font-black tracking-[0.1em] text-[#0B4D99] dark:text-blue-200">
+                PETROLENZ
+              </p>
+              <p className="mt-1 text-[0.65rem] font-medium text-[#4f6490] dark:text-blue-100/80">
+                Engineering Excellence
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 

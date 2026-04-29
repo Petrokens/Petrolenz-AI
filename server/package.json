@@ -11,6 +11,7 @@
   "dependencies": {
     "@google/genai": "^1.15.0",
     "bcrypt": "^6.0.0",
+    "canvas": "^3.2.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "docx": "^9.5.1",
@@ -25,9 +26,11 @@
     "nodemailer": "^7.0.5",
     "openai": "^5.8.3",
     "pdf-parse": "^1.1.1",
+    "pdfjs-dist": "^5.7.284",
     "pdfkit": "^0.18.0",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
+    "tesseract.js": "^7.0.0",
     "textract": "^2.5.0"
   }
 }

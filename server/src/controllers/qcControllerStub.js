@@ -108,13 +108,13 @@ async function buildProcessReport({
     normalizeProvidedReportCategory(reportCategoryOverride) || inferReportCategory(documentType);
 
   emit('Extracting text from main document...');
-  const mainText = await extractTextFromFile(main);
+  const mainText = await extractTextFromFile(main, (line) => emit(`[main] ${line}`));
   emit(`Main document parsed (${mainText?.length || 0} chars).`);
 
   let supportText = '';
   if (sup) {
     emit('Extracting text from support document...');
-    supportText = await extractTextFromFile(sup);
+    supportText = await extractTextFromFile(sup, (line) => emit(`[support] ${line}`));
     emit(`Support document parsed (${supportText?.length || 0} chars).`);
   }
 

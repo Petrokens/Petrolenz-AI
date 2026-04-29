@@ -109,15 +109,19 @@ export default function Topbar() {
   };
 
   return (
-    <header className="flex items-center justify-between border-b border-[#DCEBFF] bg-[#F2F6FF] px-6 py-3 shadow dark:border-[#2a2b4f] dark:bg-[#1a1a2e]">
-      <div className="min-w-0">
-        <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
+    <header className="relative flex items-center justify-between border-b border-[#DCEBFF] bg-gradient-to-r from-[#f4f8ff] via-[#eef4ff] to-[#f7faff] px-6 py-3.5 shadow-sm dark:border-[#2a2b4f] dark:from-[#1c1e33] dark:via-[#1b1d31] dark:to-[#1a1a2e]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#72a6ff] to-transparent opacity-70 dark:via-blue-400/70" />
+      <div className="min-w-0 rounded-xl border border-[#d4e4ff] bg-white/75 px-3.5 py-2 shadow-[0_4px_14px_rgba(78,140,251,0.14)] backdrop-blur dark:border-[#32406d] dark:bg-[#23243a]/85">
+        <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#4f6fa3] dark:text-blue-200/80">
+          PETROLENZ
+        </p>
+        <p className="truncate text-[11px] font-semibold tracking-[0.035em] text-[#163b73] dark:text-blue-100">
           AI-Powered QA/QC for Engineering Excellence
         </p>
       </div>
 
       <div className="flex items-center space-x-4">
-        <div className="hidden rounded-full border border-[#DCEBFF] bg-white/70 px-3 py-1 text-xs text-gray-700 dark:border-[#2a2b4f] dark:bg-[#23243a] dark:text-gray-200 md:block md:text-sm">
+        <div className="hidden rounded-full border border-[#cfe2ff] bg-white/80 px-3 py-1 text-xs font-medium text-gray-700 shadow-sm dark:border-[#314071] dark:bg-[#23243a] dark:text-gray-200 md:block md:text-sm">
           Timezone: {timeDisplay}
         </div>
 
@@ -126,10 +130,10 @@ export default function Topbar() {
           onClick={toggleTheme}
           aria-label="Toggle theme"
           title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="relative inline-flex h-8 w-16 items-center rounded-full border border-[#DCEBFF] bg-[#E6EFFF] transition dark:border-[#2a2b4f] dark:bg-gray-700"
+          className="relative inline-flex h-8 w-16 items-center rounded-full border border-[#cfe2ff] bg-[#e8f0ff] transition dark:border-[#2a2b4f] dark:bg-gray-700"
         >
           <span
-            className={`absolute top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#0B4D99] shadow transition-all duration-200 dark:bg-[#1a1a2e] dark:text-blue-300 ${
+            className={`absolute top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#0B4D99] shadow-md transition-all duration-200 dark:bg-[#1a1a2e] dark:text-blue-300 ${
               darkMode ? 'left-8' : 'left-1'
             }`}
           >
@@ -143,13 +147,13 @@ export default function Topbar() {
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label="Open user menu"
             title={user ? user.username : 'User menu'}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#4E8CFB] text-white transition hover:opacity-90"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#4E8CFB] to-[#306fe0] text-white shadow-md transition hover:opacity-95"
           >
             <UserCircle2 size={18} />
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-[#DCEBFF] bg-[#F2F6FF] shadow-lg dark:border-[#2a2b4f] dark:bg-[#1e1f3b]">
+            <div className="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-[#DCEBFF] bg-[#F2F6FF] shadow-xl dark:border-[#2a2b4f] dark:bg-[#1e1f3b]">
               <button
                 type="button"
                 onClick={() => {
