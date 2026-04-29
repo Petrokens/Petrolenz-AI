@@ -1,6 +1,6 @@
 // Upload Document Page
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { FileUpload } from '../components/Upload/FileUpload.jsx';
@@ -57,6 +57,14 @@ export function UploadDoc() {
   const [showSettings, setShowSettings] = useState(false);
   const [engineeringError, setEngineeringError] = useState(null);
   const [aiProcessedLines, setAIProcessedLines] = useState(0);
+
+  useEffect(() => {
+    const safePages = Number.isFinite(readingProgress.totalPages) ? readingProgress.totalPages : 0;
+    sessionStorage.setItem('uploadedDocumentPages', String(safePages));
+    window.dispatchEvent(
+      new CustomEvent('petrolenz-upload-pages-change', { detail: { pages: safePages } }),
+    );
+  }, [readingProgress.totalPages]);
 
   const handleFileSelect = async (file) => {
     setSelectedFile(file);

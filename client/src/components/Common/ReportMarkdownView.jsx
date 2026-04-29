@@ -3,6 +3,7 @@ import React from 'react';
 const MARKDOWN_TABLE_LINE = /^\s*\|.*\|\s*$/;
 const MARKDOWN_TABLE_DIVIDER = /^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*$/;
 const BOLD_KEY_VALUE_LINE = /^\s*\*\*([^*]+):\*\*\s*(.*)\s*$/;
+const SPACED_KEY_VALUE_LINE = /^([^:][^]*?)\s{2,}(.+)$/;
 
 const parseInlineMarkdown = (text) => {
   const content = String(text || '');
@@ -85,6 +86,16 @@ export default function ReportMarkdownView({ markdown }) {
       continue;
     }
 
+    const spacedKeyValueMatch = line.match(SPACED_KEY_VALUE_LINE);
+    if (spacedKeyValueMatch) {
+      blocks.push({
+        type: 'keyValue',
+        label: spacedKeyValueMatch[1].trim(),
+        value: spacedKeyValueMatch[2].trim(),
+      });
+      continue;
+    }
+
     if (line.startsWith('- ')) {
       const items = [line.replace(/^- /, '').trim()];
       while (i + 1 < lines.length && (lines[i + 1] || '').trim().startsWith('- ')) {
@@ -108,33 +119,60 @@ export default function ReportMarkdownView({ markdown }) {
         if (block.type === 'heading') {
           if (block.level === 1) {
             return (
-              <h3 key={`h1-${index}`} className="text-xl font-bold text-gray-900 dark:text-white">
+              <h3 key={`h1-${index}`} className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">
                 {block.text}
               </h3>
             );
           }
           if (block.level === 2) {
             return (
-              <h4 key={`h2-${index}`} className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h4
+                key={`h2-${index}`}
+                className="border-t border-black/70 pt-3 text-2xl font-bold uppercase tracking-tight text-gray-900 dark:border-white/70 dark:text-white"
+              >
                 {block.text}
               </h4>
             );
           }
           return (
-            <h5 key={`h3-${index}`} className="text-base font-semibold text-gray-900 dark:text-white">
+            <h5 key={`h3-${index}`} className="text-lg font-semibold text-gray-900 dark:text-white">
               {block.text}
             </h5>
           );
         }
 
         if (block.type === 'keyValue') {
+          const previousType = blocks[index - 1]?.type;
+          if (previousType === 'keyValue') {
+            return null;
+          }
+
+          const keyValueGroup = [];
+          let cursor = index;
+          while (cursor < blocks.length && blocks[cursor]?.type === 'keyValue') {
+            keyValueGroup.push(blocks[cursor]);
+            cursor += 1;
+          }
+
           return (
-            <div
-              key={`kv-${index}`}
-              className="grid grid-cols-1 md:grid-cols-12 gap-1 md:gap-3 py-2 border-b border-gray-100 dark:border-gray-800"
-            >
-              <div className="md:col-span-4 font-semibold text-gray-900 dark:text-gray-100">{block.label}</div>
-              <div className="md:col-span-8">{parseInlineMarkdown(block.value || '-')}</div>
+            <div key={`kv-group-${index}`} className="overflow-x-auto rounded-sm border border-black dark:border-white">
+              <table className="w-full table-fixed border-collapse text-base">
+                <tbody>
+                  {keyValueGroup.map((row, rowIndex) => (
+                    <tr
+                      key={`kv-row-${index}-${rowIndex}`}
+                      className="bg-white even:bg-gray-50 dark:bg-gray-900 dark:even:bg-gray-800/50"
+                    >
+                      <td className="w-[32%] border border-black px-3 py-2 align-top font-semibold text-gray-900 dark:border-white dark:text-gray-100">
+                        {parseInlineMarkdown(row.label || '-')}
+                      </td>
+                      <td className="border border-black px-3 py-2 align-top break-words dark:border-white">
+                        {parseInlineMarkdown(row.value || '-')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           );
         }
@@ -157,14 +195,14 @@ export default function ReportMarkdownView({ markdown }) {
           const rows = rowLines.map(splitTableCells);
 
           return (
-            <div key={`table-${index}`} className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-              <table className="min-w-full text-sm">
-                <thead className="bg-gray-50 dark:bg-gray-800/80">
+            <div key={`table-${index}`} className="overflow-x-auto rounded-sm border border-black dark:border-white">
+              <table className="w-full table-fixed border-collapse text-base">
+                <thead className="bg-gray-100 dark:bg-gray-800">
                   <tr>
                     {headers.map((header, headerIndex) => (
                       <th
                         key={`th-${index}-${headerIndex}`}
-                        className="px-3 py-2 text-left font-semibold text-gray-900 dark:text-gray-100 border-b border-gray-200 dark:border-gray-700"
+                        className="border border-black px-3 py-2 text-left font-semibold text-gray-900 dark:border-white dark:text-gray-100"
                       >
                         {parseInlineMarkdown(header)}
                       </th>
@@ -175,12 +213,12 @@ export default function ReportMarkdownView({ markdown }) {
                   {rows.map((row, rowIndex) => (
                     <tr
                       key={`tr-${index}-${rowIndex}`}
-                      className="odd:bg-white even:bg-gray-50/40 dark:odd:bg-gray-900 dark:even:bg-gray-800/40"
+                      className="bg-white even:bg-gray-50 dark:bg-gray-900 dark:even:bg-gray-800/50"
                     >
                       {headers.map((_, colIndex) => (
                         <td
                           key={`td-${index}-${rowIndex}-${colIndex}`}
-                          className="px-3 py-2 align-top border-b border-gray-100 dark:border-gray-800"
+                          className="border border-black px-3 py-2 align-top break-words dark:border-white"
                         >
                           {parseInlineMarkdown(row[colIndex] || '-')}
                         </td>

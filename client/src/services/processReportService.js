@@ -1,9 +1,17 @@
 import api from '../lib/axios';
 import { API_BASE_URL } from '../config';
 
-export async function generateProcessReport({ documentType, mainDocument, supportDocument }) {
+export async function generateProcessReport({
+  documentType,
+  mainDocument,
+  supportDocument,
+  reportCategory,
+}) {
   const formData = new FormData();
   formData.append('documentType', documentType);
+  if (reportCategory) {
+    formData.append('reportCategory', reportCategory);
+  }
   formData.append('mainDocument', mainDocument);
   if (supportDocument) {
     formData.append('supportDocument', supportDocument);
@@ -19,11 +27,14 @@ export async function generateProcessReport({ documentType, mainDocument, suppor
 }
 
 export async function generateProcessReportStream(
-  { documentType, mainDocument, supportDocument },
+  { documentType, mainDocument, supportDocument, reportCategory },
   { onLog, onReport, onError } = {},
 ) {
   const formData = new FormData();
   formData.append('documentType', documentType);
+  if (reportCategory) {
+    formData.append('reportCategory', reportCategory);
+  }
   formData.append('mainDocument', mainDocument);
   if (supportDocument) {
     formData.append('supportDocument', supportDocument);
@@ -84,6 +95,11 @@ export async function fetchProcessReport(id) {
 export async function fetchProcessHistory() {
   const response = await api.get('/qc/history');
   return response.data?.history || [];
+}
+
+export async function deleteProcessReport(id) {
+  const response = await api.delete(`/qc/process-report/${id}`);
+  return response.data;
 }
 
 export function getProcessReportDownloadUrl(id) {

@@ -25,6 +25,7 @@ router.post(
   qcController.generateProcessReportStream,
 );
 router.get('/history', verifyToken, qcController.getProcessReportHistory);
+router.delete('/process-report/:id', verifyToken, qcController.deleteProcessReport);
 router.get('/process-report/:id', qcController.getProcessReportById);
 router.get('/process-report/:id/download', qcController.downloadProcessReport);
 

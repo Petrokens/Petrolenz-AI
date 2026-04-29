@@ -30,7 +30,7 @@ Step 1: AUTO-DETECTION
 Automatically identify:
 
 Document Type (P&ID, Datasheet, SLD, etc.)
-Discipline (Process, Mechanical, Electrical, etc.)
+Discipline (Process, Mechanical, Electrical, Telecom, etc.)
 Applicable Systems (e.g., Compression, Flare, Utilities)
 Step 2: RULE FILTERING
 
@@ -306,7 +306,7 @@ Support document extracted text:
   let response;
   try {
     if (typeof onProgress === 'function') {
-      onProgress(`Calling model: Petrolenz AI Engine - ${primaryModel}`);
+      onProgress('Calling model: Petrolenz AI Engine');
     }
     response = await requestWithModel(client, primaryModel, input);
   } catch (error) {

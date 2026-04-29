@@ -17,7 +17,7 @@ import Mechanical from '@/pages/dashboard/Mechanical';
 import Electrical from '@/pages/dashboard/Electrical';
 import Instrumentation from '@/pages/dashboard/Instrumentation';
 import HSE from '@/pages/dashboard/HSE';
-import General from '@/pages/dashboard/GeneralDeliverables';
+import DepartmentChecklist from '@/pages/dashboard/DepartmentChecklist';
 import Projects from '@/pages/dashboard/Projects';
 import History from '@/pages/dashboard/History';
 import Profile from '@/pages/dashboard/Profile';
@@ -59,7 +59,10 @@ export default function AppRoutes() {
           <Route path="electrical" element={<Electrical />} />
           <Route path="instrumentation" element={<Instrumentation />} />
           <Route path="hse" element={<HSE />} />
-          <Route path="general" element={<General />} />
+          <Route
+            path="general"
+            element={<DepartmentChecklist title="General Engineering Deliverables" basePath="general" />}
+          />
           <Route path="projects" element={<Projects />} />
 
           {/* Others */}

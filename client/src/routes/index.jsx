@@ -13,20 +13,26 @@ import CreateUserPage from '../feature/admin/pages/CreateUser';
 import Process from '@/pages/dashboard/Process';
 import ChecklistDetail from '@/pages/dashboard/progress/ChecklistDetail'
 import Piping from '@/pages/dashboard/Piping';
+import Pipeline from '@/pages/dashboard/Pipeline';
 import Civil from '@/pages/dashboard/CivilStructural';
 import Mechanical from '@/pages/dashboard/Mechanical';
 import Electrical from '@/pages/dashboard/Electrical';
 import Instrumentation from '@/pages/dashboard/Instrumentation';
 import HSE from '@/pages/dashboard/HSE';
 import General from '@/pages/dashboard/GeneralDeliverables';
-import DepartmentChecklist from '@/pages/dashboard/DepartmentChecklist';
+import Telecom from '@/pages/dashboard/Telecom';
+import Hvac from '@/pages/dashboard/Hvac';
+import MechanicalRotating from '@/pages/dashboard/MechanicalRotating';
+import MechanicalStatic from '@/pages/dashboard/MechanicalStatic';
 import Projects from '@/pages/dashboard/Projects';
 import History from '@/pages/dashboard/History';
 import AIReview from '@/pages/dashboard/AIReview';
 import Profile from '@/pages/dashboard/Profile';
 import Settings from '@/pages/dashboard/Settings';
+import Info from '@/pages/dashboard/Info';
 import ForgotPasswordDash from '@/pages/dashboard/ForgotPassword';
 import CreateUserDash from '@/pages/dashboard/CreateUser';
+import DepartmentChecklist from '@/pages/dashboard/DepartmentChecklist';
 
 export default function AppRoutes() {
   return (
@@ -45,25 +51,26 @@ export default function AppRoutes() {
           {/* Disciplines */}
           <Route path="process" element={<Process />} />
           <Route path="piping" element={<Piping />} />
-          <Route path="pipeline" element={<DepartmentChecklist title="Pipeline" basePath="pipeline" />} />
+          <Route path="pipeline" element={<Pipeline />} />
           <Route path="civil" element={<Civil />} />
           <Route path="civil-structural" element={<Civil />} />
           <Route path="mechanical" element={<Mechanical />} />
-          <Route path="mechanical-rotating" element={<DepartmentChecklist title="Mechanical - Rotating" basePath="mechanical-rotating" />} />
-          <Route path="mechanical-static" element={<DepartmentChecklist title="Mechanical - Static" basePath="mechanical-static" />} />
+          <Route path="mechanical-rotating" element={<MechanicalRotating />} />
+          <Route path="mechanical-static" element={<MechanicalStatic />} />
           <Route path="electrical" element={<Electrical />} />
-          <Route path="hvac" element={<DepartmentChecklist title="HVAC" basePath="hvac" />} />
+          <Route path="hvac" element={<Hvac />} />
           <Route path="instrumentation" element={<Instrumentation />} />
-          <Route path="telecom" element={<DepartmentChecklist title="Telecom" basePath="telecom" />} />
+          <Route path="telecom" element={<Telecom />} />
           <Route path="hse" element={<HSE />} />
-          <Route path="general" element={<General />} />
-          <Route path="general-deliverables" element={<General />} />
+          <Route path="general" element={<DepartmentChecklist title="General Engineering Deliverables" basePath="general" />} />
+          <Route path="general-discipline" element={<General />} />
           <Route path=":department/:id" element={<ChecklistDetail />} />
           <Route path="projects" element={<Projects />} />
           <Route path="ai-review" element={<AIReview />} />
 
           {/* Others */}
           <Route path="history" element={<History />} />
+          <Route path="info" element={<Info />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
           <Route path="forgot-password" element={<ForgotPasswordDash />} />

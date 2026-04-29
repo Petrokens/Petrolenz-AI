@@ -22,6 +22,7 @@
     "framer-motion": "^12.23.1",
     "jwt-decode": "^4.0.0",
     "lucide-react": "^0.525.0",
+    "pdfjs-dist": "^5.7.284",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-hot-toast": "^2.5.2",
@@ -43,7 +44,7 @@
     "vite": "^7.0.3",
     "wait-on": "^8.0.3"
   },
-   "build": {
+  "build": {
     "appId": "com.petrolenz.desktop",
     "productName": "Petrolenz",
     "directories": {
@@ -58,4 +59,3 @@
     }
   }
 }
-

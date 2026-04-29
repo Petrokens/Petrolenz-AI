@@ -23,7 +23,8 @@ const SIDEBAR_ITEMS = [
   { id: 9, section_id: 1, label: 'Instrumentation', path: '/dashboard/instrumentation', icon_name: 'Activity', display_order: 9 },
   { id: 10, section_id: 1, label: 'Telecom', path: '/dashboard/telecom', icon_name: 'RadioTower', display_order: 10 },
   { id: 11, section_id: 1, label: 'HSE', path: '/dashboard/hse', icon_name: 'Shield', display_order: 11 },
-  { id: 12, section_id: 1, label: 'General Deliverables', path: '/dashboard/general-deliverables', icon_name: 'Layers', display_order: 12 },
+  // Show General Discipline first under "Disciplines"
+  { id: 12, section_id: 1, label: 'General Discipline', path: '/dashboard/general-discipline', icon_name: 'Layers', display_order: 0 },
   { id: 13, section_id: 2, label: 'History', path: '/dashboard/history', icon_name: 'Clock', display_order: 1 },
   { id: 14, section_id: 2, label: 'Profile', path: '/dashboard/profile', icon_name: 'User', display_order: 2 },
   { id: 15, section_id: 2, label: 'Settings', path: '/dashboard/settings', icon_name: 'Settings', display_order: 3 },

@@ -62,21 +62,17 @@ export function DisciplineLayout({ children }) {
             }}
           >
             <Stack direction="row" spacing={2} alignItems="center">
-              <Box
-                component="img"
-                src="/logo.png"
-                alt="Petrolenz logo"
-                sx={{
-                  height: 48,
-                  width: 48,
-                  objectFit: 'contain',
-                }}
-              />
               <Box>
-                <Typography variant="h5" sx={{ fontWeight: 700 }}>
-                  Petrolenz
+                <Typography
+                  variant="h5"
+                  sx={{
+                    fontWeight: 800,
+                    letterSpacing: '0.06em',
+                    color: 'primary.main',
+                  }}
+                >
+                  PETROLENZ
                 </Typography>
-               
               </Box>
             </Stack>
 

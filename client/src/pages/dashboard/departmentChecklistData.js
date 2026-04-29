@@ -806,7 +806,7 @@ export const departmentChecklistMap = {
   telecom: telecomChecklistItems,
   hse: hseChecklistTitles,
   general: generalChecklistTitles,
-  'general-deliverables': generalChecklistTitles,
+  'general-discipline': generalChecklistTitles,
 };
 
 const normalizeChecklistEntry = (entry) =>

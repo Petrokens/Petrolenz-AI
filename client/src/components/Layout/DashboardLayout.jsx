@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import Sidebar from '@/components/dashboard/Sidebar';
-import Topbar from '@/components/dashboard/Topbar';
+import Topbar from '@/components/Layout/Topbar';
 import { Outlet } from 'react-router-dom';
 import { applyDocumentTheme, getThemeMode } from '@/lib/theme';
 

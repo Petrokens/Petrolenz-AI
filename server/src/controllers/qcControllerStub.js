@@ -6,9 +6,82 @@ const ProcessReport = require('../models/ProcessReport');
 const User = require('../models/User');
 
 const processReports = new Map();
+const REPORT_ENGINE_BANNER = [
+  'PETROKENS QA/QC REPORT ENGINE',
+  'WITH INTEGRATED 4000-RULE ENGINEERING QA RULE LIBRAEY',
+];
+const REPORT_FOOTER_BLOCK = (generatedAtIso) =>
+  [
+    '---',
+    '',
+    `**Report Generated:** ${toHumanDateTime(generatedAtIso)}`,
+    '**Petrolens QA/QC Report Engine v4.2** | Rule Library: 4,000 Rules | Batch Execution: 40/40',
+    '**Confidentiality:** Project-Sensitive | Distribution: Authorized Personnel Only',
+    '',
+    '---',
+    '',
+    `User: Current User | Petrolenz | Date: ${toDdMmYyyy(generatedAtIso)} | Time: ${toAmPmTime(generatedAtIso)}`,
+  ].join('\n');
+
+function inferReportCategory(documentType) {
+  const dt = String(documentType || '');
+  if (/piping/i.test(dt)) return 'Piping';
+  if (/pipeline/i.test(dt)) return 'Pipeline';
+  if (/instrument/i.test(dt)) return 'Instrumentation';
+  if (/telecom/i.test(dt)) return 'Telecom';
+  if (/hvac/i.test(dt)) return 'HVAC';
+  if (/hse/i.test(dt)) return 'HSE';
+  if (/civil/i.test(dt) || /structural/i.test(dt)) return 'Civil & Structural';
+  return 'Process';
+}
+
+function normalizeProvidedReportCategory(reportCategoryOverride) {
+  const v = String(reportCategoryOverride || '').trim().toLowerCase();
+  if (!v) return '';
+  if (v === 'piping') return 'Piping';
+  if (v === 'process') return 'Process';
+  if (v === 'pipeline') return 'Pipeline';
+  if (v === 'general' || v === 'general-discipline') return 'General Discipline';
+  if (v === 'instrumentation' || v === 'i&c' || v === 'i/c') return 'Instrumentation';
+  if (v === 'telecom') return 'Telecom';
+  if (v === 'hvac') return 'HVAC';
+  if (v === 'hse') return 'HSE';
+  if (v === 'civil-structural' || v === 'civil' || v === 'structural') return 'Civil & Structural';
+  return '';
+}
 
 function newId() {
   return crypto.randomBytes(8).toString('hex');
+}
+
+function toHumanDateTime(dateInput) {
+  const dt = dateInput ? new Date(dateInput) : new Date();
+  const day = String(dt.getDate()).padStart(2, '0');
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const month = months[dt.getMonth()];
+  const year = dt.getFullYear();
+  const hh = String(dt.getHours()).padStart(2, '0');
+  const mm = String(dt.getMinutes()).padStart(2, '0');
+  return `${day}-${month}-${year} ${hh}:${mm} UTC`;
+}
+
+function toDdMmYyyy(dateInput) {
+  const dt = dateInput ? new Date(dateInput) : new Date();
+  const dd = String(dt.getDate()).padStart(2, '0');
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const yyyy = dt.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function toAmPmTime(dateInput) {
+  const dt = dateInput ? new Date(dateInput) : new Date();
+  let hh = dt.getHours();
+  const mm = String(dt.getMinutes()).padStart(2, '0');
+  const ss = String(dt.getSeconds()).padStart(2, '0');
+  const ampm = hh >= 12 ? 'PM' : 'AM';
+  hh = hh % 12;
+  if (hh === 0) hh = 12;
+  return `${String(hh).padStart(2, '0')}:${mm}:${ss} ${ampm}`;
 }
 
 function extractScoreFromMarkdown(markdown) {
@@ -21,6 +94,7 @@ function extractScoreFromMarkdown(markdown) {
 
 async function buildProcessReport({
   documentType,
+  reportCategoryOverride,
   main,
   sup,
   checkedByUserId,
@@ -29,6 +103,9 @@ async function buildProcessReport({
   const emit = (line) => {
     if (typeof onProgress === 'function') onProgress(line);
   };
+
+  const reportCategory =
+    normalizeProvidedReportCategory(reportCategoryOverride) || inferReportCategory(documentType);
 
   emit('Extracting text from main document...');
   const mainText = await extractTextFromFile(main);
@@ -63,17 +140,26 @@ async function buildProcessReport({
   }
   emit('AI response received. Building structured report...');
 
+  const generatedAtIso = new Date().toISOString();
+  const footerBlock = REPORT_FOOTER_BLOCK(generatedAtIso);
+
+  // Keep disclaimer section produced by AI, then append fixed final footer block.
+  const aiMarkdownWithFooter = `${String(aiMarkdown || '').trim()}\n\n${footerBlock}`;
+
   const report_markdown = [
-    '# Process QA/QC Report',
+    `# ${REPORT_ENGINE_BANNER[0]}`,
+    `# ${REPORT_ENGINE_BANNER[1]}`,
+    '',
+    `# ${reportCategory} QA/QC Report`,
     '',
     `**Document type:** ${documentType}`,
     `**Main document:** ${main.originalname}`,
     `**Support document:** ${sup?.originalname || 'Not provided'}`,
-    `**Generated at:** ${new Date().toISOString()}`,
+    `**Generated at:** ${generatedAtIso}`,
     '',
     '---',
     '',
-    aiMarkdown,
+    aiMarkdownWithFooter,
     '',
   ].join('\n');
 
@@ -139,6 +225,7 @@ exports.reviewChecklistDetail = async (req, res) => {
 exports.generateProcessReport = async (req, res) => {
   try {
     const documentType = String(req.body?.documentType || '').trim() || 'Process Document';
+    const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
     const main = req.files?.mainDocument?.[0];
     const sup = req.files?.supportDocument?.[0];
 
@@ -149,6 +236,7 @@ exports.generateProcessReport = async (req, res) => {
     const checkedByUserId = String(req.user?.user_id || '').trim();
     const record = await buildProcessReport({
       documentType,
+      reportCategoryOverride,
       main,
       sup,
       checkedByUserId,
@@ -178,6 +266,7 @@ exports.generateProcessReportStream = async (req, res) => {
 
   try {
     const documentType = String(req.body?.documentType || '').trim() || 'Process Document';
+    const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
     const main = req.files?.mainDocument?.[0];
     const sup = req.files?.supportDocument?.[0];
     const checkedByUserId = String(req.user?.user_id || '').trim();
@@ -196,6 +285,7 @@ exports.generateProcessReportStream = async (req, res) => {
 
     const record = await buildProcessReport({
       documentType,
+      reportCategoryOverride,
       main,
       sup,
       checkedByUserId,
@@ -253,6 +343,34 @@ exports.getProcessReportHistory = async (req, res) => {
   }
 };
 
+exports.deleteProcessReport = async (req, res) => {
+  const id = String(req.params?.id || '');
+  const requesterUserId = String(req.user?.user_id || '');
+  const requesterRoleId = req.user?.role_id;
+
+  try {
+    const record = await ProcessReport.findOne({ id }).lean();
+    if (!record) return res.status(404).json({ error: 'Report not found' });
+
+    const ownerUserId = String(record.checked_by_user_id || '');
+    const isPrivileged = Number(requesterRoleId) === 1; // Master role
+
+    if (!isPrivileged && ownerUserId !== requesterUserId) {
+      return res.status(403).json({ error: 'Not allowed to delete this report' });
+    }
+
+    await ProcessReport.deleteOne({ id });
+    processReports.delete(id);
+
+    return res.status(200).json({ message: 'Report deleted', id });
+  } catch (error) {
+    return res.status(500).json({
+      error: 'Failed to delete report.',
+      details: error.message,
+    });
+  }
+};
+
 exports.downloadProcessReport = async (req, res) => {
   const id = String(req.params?.id || '');
   let record = processReports.get(id);
@@ -262,16 +380,19 @@ exports.downloadProcessReport = async (req, res) => {
   if (!record) return res.status(404).json({ error: 'Report not found' });
 
   const markdown = String(record.report_markdown || '').trim();
+  const markdownHeaderMatch = markdown.match(/^#\s*(.+?)\s+QA\/QC\s+Report\s*$/im);
+  const reportCategory =
+    markdownHeaderMatch?.[1]?.trim() || inferReportCategory(record.document_type);
   const lines = markdown.split('\n');
 
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="process-report-${id}.pdf"`);
+  res.setHeader('Content-Disposition', `attachment; filename="${reportCategory.toLowerCase()}-report-${id}.pdf"`);
 
   const doc = new PDFDocument({
     size: 'A4',
     margin: 50,
     info: {
-      Title: `Process QA/QC Report ${id}`,
+      Title: `${reportCategory} QA/QC Report ${id}`,
       Author: 'Petrolenz AI',
       Subject: 'Generated QA/QC report',
     },
@@ -346,8 +467,18 @@ exports.downloadProcessReport = async (req, res) => {
     doc.moveDown(0.6);
   };
 
+  // Report engine banner block (fixed top text requested by user)
+  doc.font('Helvetica-Bold').fontSize(14).fillColor('#0F172A').text(REPORT_ENGINE_BANNER[0], { align: 'left' });
+  doc.moveDown(0.15);
+  doc
+    .font('Helvetica-Bold')
+    .fontSize(11)
+    .fillColor('#1E293B')
+    .text(REPORT_ENGINE_BANNER[1], { align: 'left' });
+  doc.moveDown(0.45);
+
   // Document title block
-  doc.font('Helvetica-Bold').fontSize(20).fillColor('#0F172A').text('Process QA/QC Report');
+  doc.font('Helvetica-Bold').fontSize(20).fillColor('#0F172A').text(`${reportCategory} QA/QC Report`);
   doc.moveDown(0.2);
   doc.font('Helvetica').fontSize(10).fillColor('#475569').text(`Report ID: ${id}`);
   doc.moveDown(0.8);
