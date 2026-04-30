@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createUserByAdmin } from '@/services/authService';
 import { getRoles } from '@/services/roleService';
+import { AlertCircle, CheckCircle2, Lock, Mail, ShieldCheck, Sparkles, User, UserPlus } from 'lucide-react';
 
 const FALLBACK_ROLES = [
   { id: 1, name: 'admin' },
@@ -19,6 +20,7 @@ export default function CreateUserForm() {
   const [message, setMessage] = useState('');
   const [rolesLoading, setRolesLoading] = useState(true);
   const [rolesError, setRolesError] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const fetchRoles = async () => {
@@ -45,118 +47,169 @@ export default function CreateUserForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsSubmitting(true);
     try {
       const res = await createUserByAdmin(formData);
-      setMessage(`✅ ${res.message}`);
+      setMessage(`success:${res.message || 'User created successfully.'}`);
       setFormData({ username: '', email: '', password: '', role_id: '' });
     } catch (err) {
-      const msg = err?.response?.data?.error || '❌ Failed to create user';
-      setMessage(msg);
+      const msg = err?.response?.data?.error || 'Failed to create user. Please try again.';
+      setMessage(`error:${msg}`);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
+  const isSuccess = message.startsWith('success:');
+  const alertText = message.replace(/^(success:|error:)/, '');
+  const baseInputClass =
+    'w-full rounded-xl border border-slate-200 bg-slate-50 px-11 py-3 text-sm text-slate-800 placeholder:text-slate-400 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-all duration-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 dark:border-slate-700 dark:bg-[#1c2231] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-[#1f2637] dark:focus:ring-blue-900/40';
+
   return (
-    <div className="p-6 bg-white dark:bg-[#1c1d2a] rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700">
+    <div className="rounded-3xl border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/60 p-6 shadow-[0_24px_65px_rgba(15,23,42,0.12)] backdrop-blur-sm dark:border-slate-700 dark:from-[#141927] dark:to-[#121726] sm:p-8">
+      <div className="mb-6">
+        <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-100 dark:bg-blue-900/30 dark:text-blue-300 dark:ring-blue-800/40">
+          <UserPlus className="h-3.5 w-3.5" />
+          Admin Action
+        </span>
+        <h2 className="mt-3 text-[24px] font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+          Add Team Member
+        </h2>
+        <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+          Create an account and assign a role to control dashboard access.
+        </p>
+        <div className="mt-4 rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-xs text-slate-600 dark:border-slate-700 dark:bg-[#1a2132] dark:text-slate-300">
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <Sparkles className="h-3.5 w-3.5 text-blue-500" />
+            Tip:
+          </span>{' '}
+          Use official company email for better user traceability.
+        </div>
+      </div>
+
       {message && (
-        <div className="mb-4 text-sm font-medium text-blue-600 dark:text-blue-400">
-          {message}
+        <div
+          className={`mb-5 flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm ${
+            isSuccess
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/20 dark:text-emerald-300'
+              : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-900/20 dark:text-rose-300'
+          }`}
+        >
+          {isSuccess ? (
+            <CheckCircle2 className="mt-0.5 h-4.5 w-4.5 shrink-0" />
+          ) : (
+            <AlertCircle className="mt-0.5 h-4.5 w-4.5 shrink-0" />
+          )}
+          <span>{alertText}</span>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Username */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
             Username
           </label>
-          <input
-            type="text"
-            name="username"
-            placeholder="e.g. johndoe"
-            value={formData.username}
-            onChange={handleChange}
-            required
-            className="w-full px-4 py-2 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <div className="relative">
+            <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              name="username"
+              placeholder="e.g. johndoe"
+              value={formData.username}
+              onChange={handleChange}
+              required
+              className={baseInputClass}
+            />
+          </div>
         </div>
 
-        {/* Email */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
             Email
           </label>
-          <input
-            type="email"
-            name="email"
-            placeholder="e.g. john@example.com"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            className="w-full px-4 py-2 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <div className="relative">
+            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="email"
+              name="email"
+              placeholder="e.g. john@example.com"
+              value={formData.email}
+              onChange={handleChange}
+              required
+              className={baseInputClass}
+            />
+          </div>
         </div>
 
-        {/* Password */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
             Password
           </label>
-          <input
-            type="text"
-            name="password"
-            placeholder="Strong password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            className="w-full px-4 py-2 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <div className="relative">
+            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="password"
+              name="password"
+              placeholder="Strong password"
+              value={formData.password}
+              onChange={handleChange}
+              required
+              className={baseInputClass}
+            />
+          </div>
         </div>
 
-        {/* Role */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
             Role
           </label>
           {roles.length > 0 ? (
-            <select
-              name="role_id"
-              value={formData.role_id}
-              onChange={handleChange}
-              required
-              disabled={rolesLoading}
-              className="w-full px-4 py-2 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">
-                {rolesLoading ? 'Loading roles...' : '-- Select Role --'}
-              </option>
-              {roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}{rolesError ? ' (default)' : ''}
+            <div className="relative">
+              <ShieldCheck className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <select
+                name="role_id"
+                value={formData.role_id}
+                onChange={handleChange}
+                required
+                disabled={rolesLoading}
+                className={baseInputClass}
+              >
+                <option value="">
+                  {rolesLoading ? 'Loading roles...' : '-- Select Role --'}
                 </option>
-              ))}
-            </select>
+                {roles.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                    {rolesError ? ' (default)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
           ) : (
-            <input
-              type="number"
-              name="role_id"
-              placeholder={rolesLoading ? 'Loading roles...' : 'Enter Role ID (e.g. 1)'}
-              value={formData.role_id}
-              onChange={handleChange}
-              min="1"
-              required
-              disabled={rolesLoading}
-              className="w-full px-4 py-2 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+            <div className="relative">
+              <ShieldCheck className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="number"
+                name="role_id"
+                placeholder={rolesLoading ? 'Loading roles...' : 'Enter Role ID (e.g. 1)'}
+                value={formData.role_id}
+                onChange={handleChange}
+                min="1"
+                required
+                disabled={rolesLoading}
+                className={baseInputClass}
+              />
+            </div>
           )}
         </div>
 
-        {/* Submit Button */}
         <div>
           <button
             type="submit"
-            className="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800 text-white font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            disabled={isSubmitting}
+            className="inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 via-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(37,99,235,0.40)] transition-all duration-200 hover:-translate-y-0.5 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 dark:focus:ring-offset-[#141927]"
           >
-             Create User
+            {isSubmitting ? 'Creating User...' : 'Create User'}
           </button>
         </div>
       </form>
