@@ -61,6 +61,9 @@ export default function Process({
   initialLogs = DEFAULT_INITIAL_LOGS,
   // Optional override sent to the backend (e.g. 'hse', 'hvac') so the generated report header matches the discipline.
   reportCategory,
+  showDocumentTypeSelector = true,
+  // When the selector is hidden, this value is sent as documentType (e.g. General Discipline).
+  implicitDocumentType = 'Engineering Document',
 } = {}) {
   const [documentType, setDocumentType] = useState('');
   const [isDocTypeOpen, setIsDocTypeOpen] = useState(false);
@@ -78,7 +81,8 @@ export default function Process({
   const docTypeDropdownRef = useRef(null);
   const consoleBodyRef = useRef(null);
 
-  const canGenerate = Boolean(documentType && mainDocument && !isGenerating);
+  const resolvedDocumentType = showDocumentTypeSelector ? documentType : implicitDocumentType;
+  const canGenerate = Boolean(resolvedDocumentType && mainDocument && !isGenerating);
   const downloadUrl = useMemo(
     () => (report?.id ? getProcessReportDownloadUrl(report.id) : ''),
     [report],
@@ -118,7 +122,7 @@ export default function Process({
       let receivedReport = null;
       await generateProcessReportStream(
         {
-          documentType,
+          documentType: resolvedDocumentType,
           mainDocument,
           supportDocument,
           reportCategory,
@@ -279,40 +283,42 @@ export default function Process({
 
       <div className="grid grid-cols-12 gap-6">
         <div className="col-span-12 space-y-5 rounded-2xl border border-[#c4d2f0] bg-white p-5 dark:border-[#202a57] dark:bg-[#0d1431] lg:col-span-7">
-          <div>
-            <label className="mb-2 block text-sm font-medium text-[#3c5a95] dark:text-[#c9d3f8]">Engineering Document Type</label>
-            <div ref={docTypeDropdownRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setIsDocTypeOpen((prev) => !prev)}
-                className="flex w-full items-center justify-between rounded-lg border border-[#bdcceb] bg-[#f8fbff] px-3 py-2 text-left text-sm text-[#1f3569] dark:border-[#2b3766] dark:bg-[#111a3d] dark:text-[#e5eaff]"
-              >
-                <span>{documentType || 'Select document type'}</span>
-                <ChevronDown size={16} className="text-[#6f88be] dark:text-[#8ea0d3]" />
-              </button>
-              {isDocTypeOpen ? (
-                <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-[#bdcceb] bg-white shadow-lg dark:border-[#2b3766] dark:bg-[#111a3d]">
-                  {documentTypes.map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => {
-                        setDocumentType(type);
-                        setIsDocTypeOpen(false);
-                      }}
-                      className={`w-full px-3 py-2 text-left text-sm hover:bg-[#e8f0ff] dark:hover:bg-[#182553] ${
-                        documentType === type
-                          ? 'bg-[#1a2d68] text-white'
-                          : 'text-[#29457b] dark:text-[#d7dfff]'
-                      }`}
-                    >
-                      {type}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
+          {showDocumentTypeSelector ? (
+            <div>
+              <label className="mb-2 block text-sm font-medium text-[#3c5a95] dark:text-[#c9d3f8]">Engineering Document Type</label>
+              <div ref={docTypeDropdownRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsDocTypeOpen((prev) => !prev)}
+                  className="flex w-full items-center justify-between rounded-lg border border-[#bdcceb] bg-[#f8fbff] px-3 py-2 text-left text-sm text-[#1f3569] dark:border-[#2b3766] dark:bg-[#111a3d] dark:text-[#e5eaff]"
+                >
+                  <span>{documentType || 'Select document type'}</span>
+                  <ChevronDown size={16} className="text-[#6f88be] dark:text-[#8ea0d3]" />
+                </button>
+                {isDocTypeOpen ? (
+                  <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-[#bdcceb] bg-white shadow-lg dark:border-[#2b3766] dark:bg-[#111a3d]">
+                    {documentTypes.map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => {
+                          setDocumentType(type);
+                          setIsDocTypeOpen(false);
+                        }}
+                        className={`w-full px-3 py-2 text-left text-sm hover:bg-[#e8f0ff] dark:hover:bg-[#182553] ${
+                          documentType === type
+                            ? 'bg-[#1a2d68] text-white'
+                            : 'text-[#29457b] dark:text-[#d7dfff]'
+                        }`}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             </div>
-          </div>
+          ) : null}
 
           <div className="rounded-xl border border-dashed border-[#b9cbed] bg-[#f6f9ff] p-6 text-center dark:border-[#314073] dark:bg-[#10193b]">
             <UploadCloud className="mx-auto mb-3 text-[#6783bf] dark:text-[#7f95d8]" size={34} />
@@ -479,7 +485,7 @@ export default function Process({
                 </div>
                 <div className="flex justify-between gap-3">
                   <span className="text-[#627ab1] dark:text-[#93a2d2]">Document Type</span>
-                  <span className="text-[#1f3a73] dark:text-[#e6ebff]">{documentType || 'N/A'}</span>
+                  <span className="text-[#1f3a73] dark:text-[#e6ebff]">{resolvedDocumentType || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between gap-3">
                   <span className="text-[#627ab1] dark:text-[#93a2d2]">File Size</span>
