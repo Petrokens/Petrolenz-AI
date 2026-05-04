@@ -1,26 +1,25 @@
 const crypto = require('crypto');
-const PDFDocument = require('pdfkit');
 const { extractTextFromFile } = require('../services/documentTextService');
+const { streamProcessReportPdf } = require('../services/processReportPdfService');
 const { generateProcessQcReport } = require('../services/openaiService');
 const ProcessReport = require('../models/ProcessReport');
 const User = require('../models/User');
 
 const processReports = new Map();
 const REPORT_ENGINE_BANNER = [
-  'PETROKENS QA/QC REPORT ENGINE',
-  'WITH INTEGRATED 4000-RULE ENGINEERING QA RULE LIBRAEY',
+  'PETROLENS QA/QC REPORT ENGINE',
+  'WITH INTEGRATED 4000-RULE ENGINEERING QA RULE',
+  'LIBRARY',
 ];
 const REPORT_FOOTER_BLOCK = (generatedAtIso) =>
   [
     '---',
     '',
     `**Report Generated:** ${toHumanDateTime(generatedAtIso)}`,
-    '**Petrolens QA/QC Report Engine v4.2** | Rule Library: 4,000 Rules | Batch Execution: 40/40',
+    '**Report Engine:** Petrolens QA/QC Report Engine v4.2 | Rule Library: 4,000 Rules | Batch Execution: 40/40',
     '**Confidentiality:** Project-Sensitive | Distribution: Authorized Personnel Only',
     '',
     '---',
-    '',
-    `User: Current User | Petrolenz | Date: ${toDdMmYyyy(generatedAtIso)} | Time: ${toAmPmTime(generatedAtIso)}`,
   ].join('\n');
 
 function inferReportCategory(documentType) {
@@ -63,25 +62,6 @@ function toHumanDateTime(dateInput) {
   const hh = String(dt.getHours()).padStart(2, '0');
   const mm = String(dt.getMinutes()).padStart(2, '0');
   return `${day}-${month}-${year} ${hh}:${mm} UTC`;
-}
-
-function toDdMmYyyy(dateInput) {
-  const dt = dateInput ? new Date(dateInput) : new Date();
-  const dd = String(dt.getDate()).padStart(2, '0');
-  const mm = String(dt.getMonth() + 1).padStart(2, '0');
-  const yyyy = dt.getFullYear();
-  return `${dd}/${mm}/${yyyy}`;
-}
-
-function toAmPmTime(dateInput) {
-  const dt = dateInput ? new Date(dateInput) : new Date();
-  let hh = dt.getHours();
-  const mm = String(dt.getMinutes()).padStart(2, '0');
-  const ss = String(dt.getSeconds()).padStart(2, '0');
-  const ampm = hh >= 12 ? 'PM' : 'AM';
-  hh = hh % 12;
-  if (hh === 0) hh = 12;
-  return `${String(hh).padStart(2, '0')}:${mm}:${ss} ${ampm}`;
 }
 
 function extractScoreFromMarkdown(markdown) {
@@ -149,6 +129,7 @@ async function buildProcessReport({
   const report_markdown = [
     `# ${REPORT_ENGINE_BANNER[0]}`,
     `# ${REPORT_ENGINE_BANNER[1]}`,
+    `# ${REPORT_ENGINE_BANNER[2]}`,
     '',
     `# ${reportCategory} QA/QC Report`,
     '',
@@ -383,167 +364,26 @@ exports.downloadProcessReport = async (req, res) => {
   const markdownHeaderMatch = markdown.match(/^#\s*(.+?)\s+QA\/QC\s+Report\s*$/im);
   const reportCategory =
     markdownHeaderMatch?.[1]?.trim() || inferReportCategory(record.document_type);
-  const lines = markdown.split('\n');
 
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="${reportCategory.toLowerCase()}-report-${id}.pdf"`);
-
-  const doc = new PDFDocument({
-    size: 'A4',
-    margin: 50,
-    info: {
-      Title: `${reportCategory} QA/QC Report ${id}`,
-      Author: 'Petrolenz AI',
-      Subject: 'Generated QA/QC report',
-    },
-  });
-
-  doc.pipe(res);
-
-  const cleanInline = (value) => String(value || '').replace(/\*\*/g, '').replace(/`/g, '').trim();
-  const isTableLine = (value) => /^\s*\|.*\|\s*$/.test(value);
-  const isDividerLine = (value) => /^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*$/.test(value);
-  const splitTableCells = (value) =>
-    value
-      .trim()
-      .replace(/^\|/, '')
-      .replace(/\|$/, '')
-      .split('|')
-      .map((cell) => cleanInline(cell));
-
-  const ensureSpace = (requiredHeight) => {
-    const maxY = doc.page.height - doc.page.margins.bottom;
-    if (doc.y + requiredHeight > maxY) {
-      doc.addPage();
-    }
-  };
-
-  const drawTable = (tableLines) => {
-    if (tableLines.length < 2) return;
-
-    const headerCells = splitTableCells(tableLines[0]);
-    const dataLines = isDividerLine(tableLines[1]) ? tableLines.slice(2) : tableLines.slice(1);
-    const dataRows = dataLines.map(splitTableCells);
-    const rowCount = dataRows.length + 1;
-    const colCount = Math.max(1, headerCells.length);
-    const tableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-    const colWidth = tableWidth / colCount;
-    const cellPadding = 6;
-
-    const drawRow = (cells, isHeader = false, isStriped = false) => {
-      doc.font(isHeader ? 'Helvetica-Bold' : 'Helvetica').fontSize(10);
-      const normalizedCells = Array.from({ length: colCount }, (_, idx) => cleanInline(cells[idx] || ''));
-      const contentHeights = normalizedCells.map((cell) =>
-        doc.heightOfString(cell, { width: colWidth - cellPadding * 2, align: 'left' })
-      );
-      const rowHeight = Math.max(24, Math.max(...contentHeights) + cellPadding * 2);
-      ensureSpace(rowHeight + 2);
-
-      const startY = doc.y;
-      normalizedCells.forEach((cell, idx) => {
-        const x = doc.page.margins.left + idx * colWidth;
-        const y = startY;
-        doc
-          .rect(x, y, colWidth, rowHeight)
-          .fillAndStroke(
-            isHeader ? '#E8EEF9' : isStriped ? '#F8FAFC' : '#FFFFFF',
-            '#D1D5DB'
-          );
-        doc
-          .fillColor('#111827')
-          .text(cell, x + cellPadding, y + cellPadding, {
-            width: colWidth - cellPadding * 2,
-            align: 'left',
-          });
-      });
-
-      doc.y = startY + rowHeight;
-    };
-
-    const estimatedHeight = 28 * rowCount + 10;
-    ensureSpace(estimatedHeight);
-    drawRow(headerCells, true, false);
-    dataRows.forEach((row, index) => drawRow(row, false, index % 2 === 1));
-    doc.moveDown(0.6);
-  };
-
-  // Report engine banner block (fixed top text requested by user)
-  doc.font('Helvetica-Bold').fontSize(14).fillColor('#0F172A').text(REPORT_ENGINE_BANNER[0], { align: 'left' });
-  doc.moveDown(0.15);
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(11)
-    .fillColor('#1E293B')
-    .text(REPORT_ENGINE_BANNER[1], { align: 'left' });
-  doc.moveDown(0.45);
-
-  // Document title block
-  doc.font('Helvetica-Bold').fontSize(20).fillColor('#0F172A').text(`${reportCategory} QA/QC Report`);
-  doc.moveDown(0.2);
-  doc.font('Helvetica').fontSize(10).fillColor('#475569').text(`Report ID: ${id}`);
-  doc.moveDown(0.8);
-
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i].trimEnd();
-
-    if (!line) {
-      doc.moveDown(0.4);
-      continue;
-    }
-
-    if (isTableLine(line)) {
-      const tableLines = [line];
-      while (i + 1 < lines.length && isTableLine(lines[i + 1])) {
-        tableLines.push(lines[i + 1].trimEnd());
-        i += 1;
+  let userDisplayName = 'Authorized User';
+  try {
+    if (req.user?.user_id) {
+      const u = await User.findOne({ user_id: req.user.user_id }).lean();
+      if (u) {
+        userDisplayName = String(u.username || u.email || 'Authorized User').trim();
       }
-      drawTable(tableLines);
-      continue;
     }
-
-    if (line.startsWith('# ')) {
-      ensureSpace(34);
-      doc.moveDown(0.2);
-      doc.font('Helvetica-Bold').fontSize(18).fillColor('#0F172A').text(cleanInline(line.replace(/^#\s+/, '')));
-      doc.moveDown(0.35);
-      continue;
-    }
-
-    if (line.startsWith('## ')) {
-      ensureSpace(28);
-      doc.moveDown(0.15);
-      doc.font('Helvetica-Bold').fontSize(13).fillColor('#1E293B').text(cleanInline(line.replace(/^##\s+/, '')));
-      doc.moveDown(0.2);
-      continue;
-    }
-
-    if (line.startsWith('---')) {
-      ensureSpace(16);
-      const y = doc.y;
-      doc
-        .moveTo(doc.page.margins.left, y)
-        .lineTo(doc.page.width - doc.page.margins.right, y)
-        .strokeColor('#CBD5E1')
-        .lineWidth(0.9)
-        .stroke();
-      doc.moveDown(0.6);
-      continue;
-    }
-
-    if (line.startsWith('- ')) {
-      ensureSpace(18);
-      doc.font('Helvetica').fontSize(11).fillColor('#111827').text(`• ${cleanInline(line.replace(/^- /, ''))}`, {
-        indent: 12,
-        align: 'left',
-      });
-      continue;
-    }
-
-    ensureSpace(18);
-    doc.font('Helvetica').fontSize(11).fillColor('#111827').text(cleanInline(line), { align: 'left' });
+  } catch (_e) {
+    userDisplayName = 'Authorized User';
   }
 
-  doc.end();
+  streamProcessReportPdf(res, {
+    markdown,
+    reportCategory,
+    id,
+    userDisplayName,
+    generatedAt: record.created_at ? new Date(record.created_at) : new Date(),
+  });
   return undefined;
 };
 

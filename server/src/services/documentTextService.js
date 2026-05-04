@@ -1,14 +1,46 @@
 const path = require('path');
+const sharp = require('sharp');
 const pdfParse = require('pdf-parse');
 const mammoth = require('mammoth');
 const textract = require('textract');
-const { createCanvas } = require('canvas');
-const Tesseract = require('tesseract.js');
 const OpenAI = require('openai');
+const { extractTextFromResponse } = require('./openaiService');
+const { runOcrOnPagePngBase64 } = require('./pdfPageImageOcrService');
+
+/**
+ * Lazy-load canvas for pdf.js rasterization.
+ * pdf.js 5+ uses @napi-rs/canvas internally (NodeCanvasFactory). Using Automattic `canvas` for the
+ * viewport breaks drawImage when inline images are composited ("Image or Canvas expected").
+ */
+let resolvedCreateCanvas;
+function getCreateCanvas() {
+  if (resolvedCreateCanvas === null) return null;
+  if (typeof resolvedCreateCanvas === 'function') return resolvedCreateCanvas;
+  try {
+    resolvedCreateCanvas = require('@napi-rs/canvas/node-canvas').createCanvas;
+    return resolvedCreateCanvas;
+  } catch (_napiError) {
+    try {
+      resolvedCreateCanvas = require('canvas').createCanvas;
+      console.warn(
+        '[documentTextService] @napi-rs/canvas failed to load; using node-canvas. ' +
+          'Install @napi-rs/canvas for reliable pdf.js 5 rendering (avoids Image/Canvas drawImage errors).',
+      );
+    } catch (_error) {
+      resolvedCreateCanvas = null;
+    }
+  }
+  return resolvedCreateCanvas;
+}
 
 const MIN_NATIVE_TEXT_CHARS_FOR_OCR_SKIP = 120;
 const MAX_PAGES_FOR_OCR = Number(process.env.PDF_OCR_MAX_PAGES || 20);
-const MAX_PAGES_FOR_IMAGE_ANALYSIS = Number(process.env.PDF_IMAGE_ANALYSIS_MAX_PAGES || 8);
+/** Same ceiling as OCR by default so mid-document drawing pages are not skipped. */
+const MAX_PAGES_FOR_IMAGE_ANALYSIS = Number(
+  process.env.PDF_IMAGE_ANALYSIS_MAX_PAGES || process.env.PDF_OCR_MAX_PAGES || 20,
+);
+const PDF_PAGE_RENDER_SCALE = Number(process.env.PDF_PAGE_RENDER_SCALE || 2.5);
+const PDF_OCR_RENDER_SCALE = Number(process.env.PDF_OCR_RENDER_SCALE || PDF_PAGE_RENDER_SCALE || 2.5);
 let cachedPdfJs = null;
 
 async function getPdfJs() {
@@ -79,6 +111,10 @@ async function extractPdfPagesWithPdfJs(buffer) {
 }
 
 async function renderPdfPageToPngBase64(buffer, pageNumber, scale = 2) {
+  const createCanvas = getCreateCanvas();
+  if (!createCanvas) {
+    throw new Error('canvas is not installed or failed to load');
+  }
   const pdfJs = await getPdfJs();
   const loadingTask = pdfJs.getDocument({
     data: new Uint8Array(buffer),
@@ -99,9 +135,35 @@ async function renderPdfPageToPngBase64(buffer, pageNumber, scale = 2) {
   return canvas.toBuffer('image/png').toString('base64');
 }
 
-async function runOcrOnPageImage(base64Png) {
-  const result = await Tesseract.recognize(Buffer.from(base64Png, 'base64'), 'eng');
-  return String(result?.data?.text || '').replace(/\s+\n/g, '\n').trim();
+/**
+ * Downscale large PDF page PNGs before vision API (size limits / latency).
+ * @param {string} base64Png
+ * @returns {Promise<string>}
+ */
+async function preparePdfPagePngBase64ForVision(base64Png) {
+  const trimmed = String(base64Png || '').trim();
+  if (!trimmed) return '';
+
+  const maxLongEdge = Number(process.env.PDF_VISION_MAX_LONG_EDGE || 2048);
+  const buf = Buffer.from(trimmed, 'base64');
+  const meta = await sharp(buf).metadata();
+  const w = meta.width || 0;
+  const h = meta.height || 0;
+  if (!w || !h) return trimmed;
+
+  const longEdge = Math.max(w, h);
+  if (longEdge <= maxLongEdge) return trimmed;
+
+  const scale = maxLongEdge / longEdge;
+  const nw = Math.max(1, Math.round(w * scale));
+  const nh = Math.max(1, Math.round(h * scale));
+
+  const out = await sharp(buf)
+    .resize(nw, nh, { fit: 'fill', kernel: sharp.kernel.lanczos3 })
+    .png({ compressionLevel: 6 })
+    .toBuffer();
+
+  return out.toString('base64');
 }
 
 function getVisionClient() {
@@ -113,6 +175,14 @@ function getVisionClient() {
 async function analyzeDrawingPageWithVision(base64Png, pageNumber) {
   const client = getVisionClient();
   if (!client) return '';
+
+  let imageB64 = String(base64Png || '').trim();
+  try {
+    imageB64 = await preparePdfPagePngBase64ForVision(imageB64);
+  } catch (_error) {
+    /* keep raw canvas PNG if sharp fails */
+  }
+  if (!imageB64) return '';
 
   const prompt =
     `Analyze this engineering drawing page ${pageNumber}. ` +
@@ -127,15 +197,19 @@ async function analyzeDrawingPageWithVision(base64Png, pageNumber) {
           role: 'user',
           content: [
             { type: 'input_text', text: prompt },
-            { type: 'input_image', image_url: `data:image/png;base64,${base64Png}` },
+            { type: 'input_image', image_url: `data:image/png;base64,${imageB64}` },
           ],
         },
       ],
       temperature: 0,
     });
 
-    return String(response?.output_text || '').trim();
-  } catch (_error) {
+    return extractTextFromResponse(response);
+  } catch (error) {
+    const message = error?.message || String(error);
+    if (process.env.NODE_ENV !== 'production' || process.env.LOG_VISION_ERRORS === '1') {
+      console.warn('[documentTextService] drawing vision analysis failed:', message);
+    }
     return '';
   }
 }
@@ -177,12 +251,48 @@ async function extractPdfTextPageWise(buffer, onProgress) {
     const shouldOcr =
       page.pageNumber <= MAX_PAGES_FOR_OCR && nativeText.length < MIN_NATIVE_TEXT_CHARS_FOR_OCR_SKIP;
 
-    if (shouldOcr) {
-      emit(`Page ${page.pageNumber}: native text low, running OCR...`);
+    const shouldAnalyzeDrawing =
+      page.pageNumber <= MAX_PAGES_FOR_IMAGE_ANALYSIS && (!nativeText || nativeText.length < 400);
+
+    /** OCR the canvas raster for drawing-style pages too (native text can be partial / junk). */
+    const ocrWithDrawing = String(process.env.PDF_OCR_WITH_DRAWING || '1') !== '0';
+    const runOcrOnRaster = shouldOcr || (shouldAnalyzeDrawing && ocrWithDrawing);
+
+    const needCanvasRaster = shouldOcr || shouldAnalyzeDrawing;
+
+    let rasterScale = PDF_PAGE_RENDER_SCALE;
+    if (runOcrOnRaster && shouldAnalyzeDrawing) {
+      rasterScale = Math.max(PDF_OCR_RENDER_SCALE, PDF_PAGE_RENDER_SCALE);
+    } else if (runOcrOnRaster) {
+      rasterScale = PDF_OCR_RENDER_SCALE;
+    }
+
+    if (needCanvasRaster) {
+      if (!getCreateCanvas()) {
+        emit(
+          `Page ${page.pageNumber}: @napi-rs/canvas (or node-canvas) not available — install @napi-rs/canvas to rasterize PDF pages for OCR/vision.`,
+        );
+      } else {
+        try {
+          pageImageBase64 = await renderPdfPageToPngBase64(buffer, page.pageNumber, rasterScale);
+        } catch (error) {
+          const msg = error?.message || String(error);
+          emit(`Page ${page.pageNumber}: PDF page raster (canvas) failed: ${msg}`);
+        }
+      }
+    }
+
+    if (runOcrOnRaster && pageImageBase64) {
+      if (shouldOcr) {
+        emit(`Page ${page.pageNumber}: native text low, running OCR on raster...`);
+      } else {
+        emit(`Page ${page.pageNumber}: running OCR on drawing raster...`);
+      }
       try {
-        pageImageBase64 = await renderPdfPageToPngBase64(buffer, page.pageNumber, 2);
-        ocrText = await runOcrOnPageImage(pageImageBase64);
-      } catch (_error) {
+        ocrText = await runOcrOnPagePngBase64(pageImageBase64);
+      } catch (error) {
+        const msg = error?.message || String(error);
+        emit(`Page ${page.pageNumber}: OCR failed: ${msg}`);
         ocrText = '';
       }
       if (ocrText) {
@@ -193,24 +303,26 @@ async function extractPdfTextPageWise(buffer, onProgress) {
       }
     }
 
-    const shouldAnalyzeDrawing =
-      page.pageNumber <= MAX_PAGES_FOR_IMAGE_ANALYSIS && (!nativeText || nativeText.length < 400);
-
     if (shouldAnalyzeDrawing) {
       emit(`Page ${page.pageNumber}: running drawing image analysis...`);
-      try {
-        if (!pageImageBase64) {
-          pageImageBase64 = await renderPdfPageToPngBase64(buffer, page.pageNumber, 2);
-        }
-        visionText = await analyzeDrawingPageWithVision(pageImageBase64, page.pageNumber);
-      } catch (_error) {
-        visionText = '';
-      }
-      if (visionText) {
-        lines.push(`Drawing analysis: ${visionText}`);
-        emit(`Page ${page.pageNumber}: drawing analysis completed.`);
+      if (!pageImageBase64) {
+        emit(`Page ${page.pageNumber}: drawing analysis skipped (no page image — fix canvas raster above).`);
       } else {
-        emit(`Page ${page.pageNumber}: drawing analysis skipped/empty.`);
+        try {
+          visionText = await analyzeDrawingPageWithVision(pageImageBase64, page.pageNumber);
+        } catch (error) {
+          const msg = error?.message || String(error);
+          emit(`Page ${page.pageNumber}: drawing vision request failed: ${msg}`);
+          visionText = '';
+        }
+        if (visionText) {
+          lines.push(`Drawing analysis: ${visionText}`);
+          emit(`Page ${page.pageNumber}: drawing analysis completed.`);
+        } else {
+          emit(
+            `Page ${page.pageNumber}: drawing analysis empty (check OPENAI_API_KEY / OPENAI_VISION_MODEL, or set LOG_VISION_ERRORS=1).`,
+          );
+        }
       }
     }
 

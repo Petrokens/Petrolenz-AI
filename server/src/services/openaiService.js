@@ -327,4 +327,5 @@ Support document extracted text:
 module.exports = {
   MASTER_PROMPT,
   generateProcessQcReport,
+  extractTextFromResponse,
 };
