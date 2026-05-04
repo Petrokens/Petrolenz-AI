@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchProcessHistory, fetchProcessReport, getProcessReportDownloadUrl } from '@/services/processReportService';
+import {
+  fetchProcessHistory,
+  fetchProcessReport,
+  printProcessReportPdf,
+} from '@/services/processReportService';
 import ReportMarkdownView from '@/components/Common/ReportMarkdownView';
 
 const MODAL_BANNER_LINES = [
@@ -165,6 +169,14 @@ export default function AIReview() {
     return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
   };
 
+  const handlePrintRow = async (id) => {
+    try {
+      await printProcessReportPdf(id);
+    } catch (err) {
+      setError(err?.response?.data?.error || err?.message || 'Failed to open print dialog.');
+    }
+  };
+
   return (
     <div className="space-y-5 p-4 text-gray-800 dark:text-gray-100 md:p-6">
       <div className="rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 px-5 py-5 shadow-sm dark:border-blue-900/40 dark:from-[#121d46] dark:to-[#1d2155]">
@@ -172,7 +184,7 @@ export default function AIReview() {
           <div>
             <h1 className="text-2xl font-semibold text-blue-900 dark:text-blue-200">AI Review Inbox</h1>
             <p className="mt-1 text-sm text-blue-700/90 dark:text-blue-300/80">
-              Review generated QA/QC reports, inspect markdown output, and download final files.
+              Review generated QA/QC reports, inspect markdown output, and print final PDFs.
             </p>
           </div>
           <div className="rounded-lg bg-white/70 px-3 py-2 text-xs text-blue-800 shadow-sm dark:bg-black/20 dark:text-blue-200">
@@ -265,12 +277,13 @@ export default function AIReview() {
                         >
                           View
                         </button>
-                        <a
-                          href={getProcessReportDownloadUrl(row.id)}
+                        <button
+                          type="button"
+                          onClick={() => handlePrintRow(row.id)}
                           className="rounded-md border border-gray-300 px-3 py-1.5 hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700 transition-colors"
                         >
-                          Download
-                        </a>
+                          Print
+                        </button>
                       </div>
                     </td>
                   </tr>

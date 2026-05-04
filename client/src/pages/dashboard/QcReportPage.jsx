@@ -2,17 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchProcessReport,
   generateProcessReportStream,
-  getProcessReportDownloadUrl,
+  printProcessReportPdf,
 } from '../../services/processReportService';
 import ReportMarkdownView from '../../components/Common/ReportMarkdownView';
 import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
-  Download,
   FileSearch,
   FileText,
   FileUp,
+  Printer,
   Share2,
   UploadCloud,
 } from 'lucide-react';
@@ -56,11 +56,6 @@ export default function QcReportPage({
   const consoleBodyRef = useRef(null);
 
   const canGenerate = Boolean(documentType && mainDocument && !isGenerating);
-
-  const downloadUrl = useMemo(
-    () => (report?.id ? getProcessReportDownloadUrl(report.id) : ''),
-    [report],
-  );
 
   const activeStep = report ? 4 : isGenerating ? 3 : mainDocument ? 2 : 1;
 
@@ -127,6 +122,17 @@ export default function QcReportPage({
       pushLog(`Error: ${message}`);
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handlePrintReport = async () => {
+    if (!report?.id) return;
+    setError('');
+    try {
+      await printProcessReportPdf(report.id);
+    } catch (err) {
+      const details = err?.response?.data?.details || err?.response?.data?.error || err?.message;
+      setError(details || 'Failed to open print dialog.');
     }
   };
 
@@ -372,17 +378,19 @@ export default function QcReportPage({
             >
               Open Report
             </button>
-            <a
-              href={downloadUrl || '#'}
+            <button
+              type="button"
+              onClick={handlePrintReport}
+              disabled={!report?.id || isGenerating}
               className={`rounded-lg border px-3 py-2 text-sm font-medium text-center inline-flex items-center justify-center gap-1 ${
-                downloadUrl
-                  ? 'border-green-500 text-green-300 hover:bg-green-950/30'
-                  : 'border-gray-500 text-gray-500 pointer-events-none'
+                report?.id
+                  ? 'border-green-500 text-green-300 hover:bg-green-950/30 disabled:opacity-50'
+                  : 'border-gray-500 text-gray-500'
               }`}
             >
-              <Download size={14} />
-              Download
-            </a>
+              <Printer size={14} />
+              Print
+            </button>
           </div>
         </div>
       </div>
@@ -508,17 +516,19 @@ export default function QcReportPage({
                   <FileText size={13} />
                   Open Full Report
                 </button>
-                <a
-                  href={downloadUrl || '#'}
+                <button
+                  type="button"
+                  onClick={handlePrintReport}
+                  disabled={!report?.id}
                   className={`inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs ${
-                    downloadUrl
-                      ? 'border-blue-500 text-blue-300 hover:bg-blue-950/20'
-                      : 'border-[#3a4a83] text-[#7f8dbd] pointer-events-none'
+                    report?.id
+                      ? 'border-blue-500 text-blue-300 hover:bg-blue-950/20 disabled:opacity-50'
+                      : 'border-[#3a4a83] text-[#7f8dbd]'
                   }`}
                 >
-                  <Download size={13} />
-                  Download PDF
-                </a>
+                  <Printer size={13} />
+                  Print PDF
+                </button>
                 <button
                   type="button"
                   className="inline-flex items-center gap-1 rounded-md border border-[#a9bee9] px-3 py-1.5 text-xs text-[#2d4f8f] hover:bg-[#e8f0ff] dark:border-[#3d4d86] dark:text-[#d4ddff] dark:hover:bg-[#182553]"

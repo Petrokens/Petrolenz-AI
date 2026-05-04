@@ -106,3 +106,53 @@ export function getProcessReportDownloadUrl(id) {
   const baseUrl = api.defaults.baseURL || '';
   return `${baseUrl}/qc/process-report/${id}/download`;
 }
+
+/**
+ * Loads the report PDF with the same auth as the app and opens the browser print dialog.
+ */
+export async function printProcessReportPdf(id) {
+  if (!id) return;
+  const response = await api.get(`/qc/process-report/${id}/download`, {
+    responseType: 'blob',
+  });
+  const blob = new Blob([response.data], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute(
+    'style',
+    'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden',
+  );
+  iframe.src = url;
+
+  const cleanup = () => {
+    try {
+      iframe.remove();
+    } catch {
+      /* ignore */
+    }
+    URL.revokeObjectURL(url);
+  };
+
+  return new Promise((resolve, reject) => {
+    iframe.onload = () => {
+      window.setTimeout(() => {
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } catch (err) {
+          cleanup();
+          reject(err);
+          return;
+        }
+        window.setTimeout(cleanup, 2000);
+        resolve();
+      }, 150);
+    };
+    iframe.onerror = () => {
+      cleanup();
+      reject(new Error('Failed to load PDF for printing.'));
+    };
+    document.body.appendChild(iframe);
+  });
+}
