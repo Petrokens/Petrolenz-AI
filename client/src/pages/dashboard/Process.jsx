@@ -5,6 +5,7 @@ import {
   getProcessReportDownloadUrl,
 } from '../../services/processReportService';
 import ReportMarkdownView from '../../components/Common/ReportMarkdownView';
+import DocumentImageReaderSection from '../../components/Common/DocumentImageReaderSection';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
   FileUp,
   Share2,
   UploadCloud,
+  X,
 } from 'lucide-react';
 
 const DEFAULT_ENGINEERING_DOCUMENT_TYPES = [
@@ -78,8 +80,10 @@ export default function Process({
   const [error, setError] = useState('');
   const [mainDocumentPageCount, setMainDocumentPageCount] = useState(null);
   const [isPageCountLoading, setIsPageCountLoading] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const docTypeDropdownRef = useRef(null);
   const consoleBodyRef = useRef(null);
+  const reportMarkdownAnchorRef = useRef(null);
 
   const resolvedDocumentType = showDocumentTypeSelector ? documentType : implicitDocumentType;
   const canGenerate = Boolean(resolvedDocumentType && mainDocument && !isGenerating);
@@ -225,6 +229,24 @@ export default function Process({
       active = false;
     };
   }, [mainDocument]);
+
+  useEffect(() => {
+    if (!isReportModalOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setIsReportModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isReportModalOpen]);
+
+  useEffect(() => {
+    if (!report) setIsReportModalOpen(false);
+  }, [report]);
 
   return (
     <div className="space-y-6 p-4 text-gray-800 dark:text-[#d6dcff] md:p-6">
@@ -389,7 +411,7 @@ export default function Process({
           <div className="mt-4 grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={handlePreviewRefresh}
+              onClick={() => setIsReportModalOpen(true)}
               disabled={!report?.id || isGenerating}
               className="rounded-lg border border-gray-500 px-3 py-2 text-sm font-medium text-gray-200 hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -408,6 +430,16 @@ export default function Process({
             </a>
           </div>
         </div>
+
+        {mainDocument ? (
+          <div className="col-span-12">
+            <DocumentImageReaderSection
+              mainDocument={mainDocument}
+              logs={logs}
+              isGenerating={isGenerating}
+            />
+          </div>
+        ) : null}
       </div>
 
       {isSupportModalOpen ? (
@@ -473,86 +505,127 @@ export default function Process({
         </div>
       ) : null}
 
-      {report ? (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-[#c4d2f0] bg-white p-4 lg:col-span-2 dark:border-[#202a57] dark:bg-[#0d1431]">
-              <h3 className="mb-3 text-sm font-semibold text-[#1b3368] dark:text-[#e7ecff]">Document Information</h3>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between gap-3">
-                  <span className="text-[#627ab1] dark:text-[#93a2d2]">File Name</span>
-                  <span className="truncate text-[#1f3a73] dark:text-[#e6ebff]">{mainDocument?.name || 'N/A'}</span>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-[#627ab1] dark:text-[#93a2d2]">Document Type</span>
-                  <span className="text-[#1f3a73] dark:text-[#e6ebff]">{resolvedDocumentType || 'N/A'}</span>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-[#627ab1] dark:text-[#93a2d2]">File Size</span>
-                  <span className="text-[#1f3a73] dark:text-[#e6ebff]">
-                    {mainDocument ? `${(mainDocument.size / (1024 * 1024)).toFixed(2)} MB` : 'N/A'}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-[#627ab1] dark:text-[#93a2d2]">Upload Time</span>
-                  <span className="text-[#1f3a73] dark:text-[#e6ebff]">{new Date().toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-[#627ab1] dark:text-[#93a2d2]">Number of Pages</span>
-                  <span className="text-[#1f3a73] dark:text-[#e6ebff]">
-                    {isPageCountLoading
-                      ? 'Detecting...'
-                      : mainDocument
-                        ? (mainDocumentPageCount ?? 'N/A')
-                        : 'N/A'}
-                  </span>
-                </div>
+      {isReportModalOpen && report ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6">
+          <button
+            type="button"
+            aria-label="Close report modal"
+            onClick={() => setIsReportModalOpen(false)}
+            className="absolute inset-0 bg-black/55 backdrop-blur-[1px]"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-modal-title"
+            className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#c4d2f0] bg-white shadow-2xl dark:border-[#2a3460] dark:bg-[#0d1431]"
+          >
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#d5e0f5] px-4 py-3 dark:border-[#2a3460]">
+              <div className="min-w-0">
+                <h2 id="report-modal-title" className="truncate text-base font-semibold text-[#153063] dark:text-[#edf1ff]">
+                  Report
+                </h2>
+                <p className="truncate text-xs text-[#627ab1] dark:text-[#93a2d2]">
+                  Report ID {report.id} · Press Esc to close
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setIsReportModalOpen(false)}
+                className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#c3d1ee] p-2 text-[#35508a] hover:bg-[#f0f4ff] dark:border-[#3d4d86] dark:text-[#d4ddff] dark:hover:bg-[#182553]"
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
             </div>
-          </div>
+            <div className="min-h-0 flex-1 overflow-y-auto bg-[#f8fbff] p-4 sm:p-6 dark:bg-[#080d22]">
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-[#c4d2f0] bg-white p-4 dark:border-[#202a57] dark:bg-[#0d1431]">
+                  <h3 className="mb-3 text-sm font-semibold text-[#1b3368] dark:text-[#e7ecff]">Document Information</h3>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between gap-3">
+                      <span className="text-[#627ab1] dark:text-[#93a2d2]">File Name</span>
+                      <span className="truncate text-[#1f3a73] dark:text-[#e6ebff]">{mainDocument?.name || 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-[#627ab1] dark:text-[#93a2d2]">Document Type</span>
+                      <span className="text-[#1f3a73] dark:text-[#e6ebff]">{resolvedDocumentType || 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-[#627ab1] dark:text-[#93a2d2]">File Size</span>
+                      <span className="text-[#1f3a73] dark:text-[#e6ebff]">
+                        {mainDocument ? `${(mainDocument.size / (1024 * 1024)).toFixed(2)} MB` : 'N/A'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-[#627ab1] dark:text-[#93a2d2]">Upload Time</span>
+                      <span className="text-[#1f3a73] dark:text-[#e6ebff]">{new Date().toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-[#627ab1] dark:text-[#93a2d2]">Number of Pages</span>
+                      <span className="text-[#1f3a73] dark:text-[#e6ebff]">
+                        {isPageCountLoading
+                          ? 'Detecting...'
+                          : mainDocument
+                            ? (mainDocumentPageCount ?? 'N/A')
+                            : 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
 
-          <div className="space-y-3 rounded-2xl border border-[#c4d2f0] bg-white p-4 dark:border-[#202a57] dark:bg-[#0d1431]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-lg font-semibold text-[#153063] dark:text-[#edf1ff]">Report Preview</h2>
-                <span className="rounded bg-[#ecf2ff] px-2 py-1 text-xs text-[#5f79b0] dark:bg-[#121d45] dark:text-[#9fb0e3]">
-                  Report ID: {report.id}
-                </span>
-                <span className="rounded bg-[#ecf2ff] px-2 py-1 text-xs text-[#5f79b0] dark:bg-[#121d45] dark:text-[#9fb0e3]">
-                  Stored in DB
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c4d2f0] bg-white p-4 dark:border-[#202a57] dark:bg-[#0d1431]">
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-semibold text-[#153063] dark:text-[#edf1ff]">Report</h3>
+                    <p className="mt-0.5 truncate text-xs text-[#627ab1] dark:text-[#93a2d2]">
+                      Report ID {report.id} · Markdown below
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        reportMarkdownAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
+                    >
+                      <FileText size={16} />
+                      Open report
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handlePreviewRefresh}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#a9bee9] px-3 py-2 text-xs font-medium text-[#2d4f8f] hover:bg-[#e8f0ff] dark:border-[#3d4d86] dark:text-[#d4ddff] dark:hover:bg-[#182553]"
+                    >
+                      Refresh
+                    </button>
+                    <a
+                      href={downloadUrl || '#'}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-xs font-medium ${
+                        downloadUrl
+                          ? 'border-blue-500 text-blue-700 hover:bg-blue-50 dark:text-blue-200 dark:hover:bg-blue-950/30'
+                          : 'border-[#3a4a83] text-[#7f8dbd] pointer-events-none'
+                      }`}
+                    >
+                      <Download size={14} />
+                      Download PDF
+                    </a>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#a9bee9] px-3 py-2 text-xs font-medium text-[#2d4f8f] hover:bg-[#e8f0ff] dark:border-[#3d4d86] dark:text-[#d4ddff] dark:hover:bg-[#182553]"
+                    >
+                      <Share2 size={14} />
+                      Share
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={reportMarkdownAnchorRef}
+                  className="scroll-mt-4 rounded-xl border border-[#e2e9fb] bg-white p-4 shadow-sm dark:border-[#212e5c] dark:bg-[#0a1028]"
+                >
+                  <ReportMarkdownView markdown={report.report_markdown} />
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handlePreviewRefresh}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#a9bee9] px-3 py-1.5 text-xs text-[#2d4f8f] hover:bg-[#e8f0ff] dark:border-[#3d4d86] dark:text-[#d4ddff] dark:hover:bg-[#182553]"
-                >
-                  <FileText size={13} />
-                  Open Full Report
-                </button>
-                <a
-                  href={downloadUrl || '#'}
-                  className={`inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs ${
-                    downloadUrl
-                      ? 'border-blue-500 text-blue-300 hover:bg-blue-950/20'
-                      : 'border-[#3a4a83] text-[#7f8dbd] pointer-events-none'
-                  }`}
-                >
-                  <Download size={13} />
-                  Download PDF
-                </a>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 rounded-md border border-[#a9bee9] px-3 py-1.5 text-xs text-[#2d4f8f] hover:bg-[#e8f0ff] dark:border-[#3d4d86] dark:text-[#d4ddff] dark:hover:bg-[#182553]"
-                >
-                  <Share2 size={13} />
-                  Share Report
-                </button>
-              </div>
-            </div>
-            <div className="max-h-[500px] overflow-auto rounded-lg border border-[#c4d2f0] bg-[#f8fbff] p-4 dark:border-[#212e5c] dark:bg-[#0a1028]">
-              <ReportMarkdownView markdown={report.report_markdown} />
             </div>
           </div>
         </div>
