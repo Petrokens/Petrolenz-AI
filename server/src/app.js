@@ -13,7 +13,25 @@ const sidebarRoutes = require('./routes/content/sidebarRoutes');
 
 
 const app = express();
-app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
+
+// FRONTEND_URL: comma-separated list, e.g. https://petrolenz.com,https://www.petrolenz.com
+// Must match the browser Origin exactly (scheme + host); trailing slashes are ignored.
+const allowedOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((s) => s.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+const corsOrigin =
+  allowedOrigins.length === 0
+    ? process.env.NODE_ENV !== 'production' || false
+    : (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const normalized = origin.replace(/\/$/, '');
+        if (allowedOrigins.includes(normalized)) return callback(null, origin);
+        return callback(null, false);
+      };
+
+app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
 
