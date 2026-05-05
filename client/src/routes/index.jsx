@@ -71,6 +71,10 @@ export default function AppRoutes() {
 
           {/* Others */}
           <Route path="history" element={<History />} />
+          <Route path="templates" element={<AIReview />} />
+          <Route path="score-trends" element={<History />} />
+          <Route path="user-activity" element={<AuditLog />} />
+          <Route path="doc-statistics" element={<History />} />
           <Route path="info" element={<Info />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
