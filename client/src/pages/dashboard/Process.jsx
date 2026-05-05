@@ -74,7 +74,6 @@ export default function Process({
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const [supportModalSeenForMain, setSupportModalSeenForMain] = useState('');
   const [logs, setLogs] = useState(initialLogs);
-  const [typedLogLength, setTypedLogLength] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
@@ -93,10 +92,6 @@ export default function Process({
   };
 
   const terminalOutput = useMemo(() => logs.join('\n'), [logs]);
-  const typedTerminalOutput = useMemo(
-    () => terminalOutput.slice(0, typedLogLength),
-    [terminalOutput, typedLogLength],
-  );
 
   const handleProjectDocumentChange = (file) => {
     setMainDocument(file || null);
@@ -194,23 +189,9 @@ export default function Process({
   }, []);
 
   useEffect(() => {
-    setTypedLogLength((prev) => (terminalOutput.length < prev ? 0 : prev));
-  }, [terminalOutput]);
-
-  useEffect(() => {
-    if (typedLogLength >= terminalOutput.length) return undefined;
-
-    const timer = window.setTimeout(() => {
-      setTypedLogLength((prev) => Math.min(prev + 2, terminalOutput.length));
-    }, 16);
-
-    return () => window.clearTimeout(timer);
-  }, [typedLogLength, terminalOutput.length]);
-
-  useEffect(() => {
     if (!consoleBodyRef.current) return;
     consoleBodyRef.current.scrollTop = consoleBodyRef.current.scrollHeight;
-  }, [typedTerminalOutput]);
+  }, [terminalOutput]);
 
   useEffect(() => {
     let active = true;
@@ -410,7 +391,7 @@ export default function Process({
             className="h-[320px] overflow-auto rounded-lg border border-[#1e2c47] bg-black/60 p-3 font-mono text-xs leading-6 text-green-200"
           >
             <pre className="whitespace-pre-wrap break-words">
-              {typedTerminalOutput}
+              {terminalOutput}
               <span className="inline-block w-2 h-4 align-middle ml-0.5 bg-green-300 animate-pulse" />
             </pre>
           </div>

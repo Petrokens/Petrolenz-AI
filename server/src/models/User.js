@@ -16,6 +16,7 @@ const userSchema = new mongoose.Schema(
     role_id: { type: Number, required: true, index: true },
     refresh_token: { type: String, default: null },
     refresh_token_expires: { type: Date, default: null },
+    last_login_at: { type: Date, default: null },
     reset_token: { type: String, default: null, index: true },
     reset_token_expires: { type: Date, default: null },
   },

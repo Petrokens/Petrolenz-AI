@@ -29,6 +29,43 @@ exports.getUsers = async (req, res) => {
 };
 
 // ------------------------------
+// GET active sessions/users
+// ------------------------------
+exports.getActiveSessions = async (req, res) => {
+  try {
+    const now = new Date();
+    const activeUsers = await User.find({
+      refresh_token: { $ne: null },
+      refresh_token_expires: { $gt: now },
+    })
+      .sort({ last_login_at: -1, updated_at: -1 })
+      .select('user_id username email role_id last_login_at refresh_token_expires updated_at');
+
+    const roles = await Role.find({}).select('id name');
+    const roleMap = new Map(roles.map((role) => [role.id, role.name]));
+
+    const payload = activeUsers.map((user) => ({
+      id: user._id,
+      user_id: user.user_id,
+      username: user.username,
+      email: user.email,
+      role: roleMap.get(user.role_id) || null,
+      last_login_at: user.last_login_at || user.updated_at || null,
+      session_expires_at: user.refresh_token_expires || null,
+      is_active: true,
+    }));
+
+    res.status(200).json({
+      total_active: payload.length,
+      users: payload,
+    });
+  } catch (error) {
+    console.error('Error fetching active sessions: ', error);
+    res.status(500).json({ error: 'Failed to fetch active sessions' });
+  }
+};
+
+// ------------------------------
 // GET user by ID (UUID)
 // ------------------------------
 exports.getUserById = async (req, res) => {

@@ -30,6 +30,7 @@ import AIReview from '@/pages/dashboard/AIReview';
 import Profile from '@/pages/dashboard/Profile';
 import Settings from '@/pages/dashboard/Settings';
 import Info from '@/pages/dashboard/Info';
+import AuditLog from '@/pages/dashboard/AuditLog';
 import ForgotPasswordDash from '@/pages/dashboard/ForgotPassword';
 import CreateUserDash from '@/pages/dashboard/CreateUser';
 import DepartmentChecklist from '@/pages/dashboard/DepartmentChecklist';
@@ -73,6 +74,7 @@ export default function AppRoutes() {
           <Route path="info" element={<Info />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="audit-log" element={<AuditLog />} />
           <Route path="forgot-password" element={<ForgotPasswordDash />} />
           <Route path="create-user" element={<CreateUserDash />} />
         </Route>

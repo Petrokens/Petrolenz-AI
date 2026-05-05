@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { logoutUser } from '@/services/authService';
 import { getSidebarData } from '@/services/sidebarService';
@@ -8,7 +8,7 @@ import {
   Brain, ClipboardList, BarChart, MessageSquare, UploadCloud,
   AlertCircle, History, FileText, TrendingUp, Clipboard,
   PieChart, Server, Sliders, Flame, Wrench, Route, Building,
-  Cog, Cpu, Zap, Thermometer, Activity, RadioTower, Shield, Info, Sparkles
+  Cog, Cpu, Zap, Thermometer, Activity, RadioTower, Shield, Info
 } from 'lucide-react';
 
 // Icon mapping
@@ -62,9 +62,28 @@ export default function Sidebar() {
           ...section,
           items: section.items.map((item) => ({
             ...item,
+            label: item.label === 'General Discipline' ? 'General' : item.label,
             icon: getIconComponent(item.icon_key),
           })),
         }));
+        const hasAuditLog = transformed.some((section) =>
+          section.items?.some((item) => item.path === '/dashboard/audit-log')
+        );
+
+        if (!hasAuditLog) {
+          transformed.push({
+            id: 'audit-system',
+            title: 'System',
+            items: [
+              {
+                label: 'Audit Log',
+                path: '/dashboard/audit-log',
+                icon: getIconComponent('history'),
+              },
+            ],
+          });
+        }
+
         setSidebarSections(transformed);
       } catch (error) {
         console.error('Error fetching sidebar:', error);
@@ -83,20 +102,17 @@ export default function Sidebar() {
     <aside className="flex h-screen w-64 flex-col border-r border-[#c4d2f0] bg-gradient-to-b from-[#edf3ff] via-[#eaf0ff] to-[#e2ebff] text-gray-900 dark:border-gray-700 dark:from-[#23243a] dark:via-[#23243a] dark:to-[#1d1f32] dark:text-gray-200">
       {/* Logo */}
       <div className="border-b border-[#c4d2f0] px-4 py-4 dark:border-gray-700">
-        <div className="relative overflow-hidden rounded-2xl border border-[#bfd4fb] bg-gradient-to-r from-[#f8fbff] via-[#edf4ff] to-[#e3efff] px-3 py-3 shadow-[0_6px_20px_rgba(11,77,153,0.14)] dark:border-[#3b4b76] dark:from-[#30395a] dark:via-[#2c3452] dark:to-[#28304b]">
+        <div className="relative overflow-hidden rounded-2xl border border-[#bfd4fb] bg-gradient-to-r from-[#f8fbff] via-[#edf4ff] to-[#e3efff] px-4 py-4 shadow-[0_6px_20px_rgba(11,77,153,0.14)] dark:border-[#3b4b76] dark:from-[#30395a] dark:via-[#2c3452] dark:to-[#28304b]">
           <div className="pointer-events-none absolute -right-4 -top-5 h-16 w-16 rounded-full bg-blue-200/40 blur-2xl dark:bg-blue-500/20" />
-          <div className="relative flex items-start gap-2.5">
-            <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B4D99] text-white shadow-[0_4px_12px_rgba(11,77,153,0.3)] dark:bg-blue-500">
-              <Sparkles className="h-4 w-4" />
-            </span>
+          <div className="relative flex items-center gap-3">
             <div className="leading-tight">
-              <p className="text-[0.58rem] font-bold uppercase tracking-[0.16em] text-[#5874aa] dark:text-blue-200/80">
+              <p className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[#5874aa] dark:text-blue-200/80">
                 AI-Powered QA/QC
               </p>
-              <p className="text-[1.28rem] font-black tracking-[0.1em] text-[#0B4D99] dark:text-blue-200">
+              <p className="text-[1.55rem] font-black tracking-[0.1em] text-[#0B4D99] dark:text-blue-200">
                 PETROLENZ
               </p>
-              <p className="mt-1 text-[0.65rem] font-medium text-[#4f6490] dark:text-blue-100/80">
+              <p className="mt-1 text-[0.72rem] font-medium text-[#4f6490] dark:text-blue-100/80">
                 Engineering Excellence
               </p>
             </div>
@@ -106,9 +122,9 @@ export default function Sidebar() {
 
       {/* Sidebar Sections */}
       <div className="flex-1 overflow-y-auto">
-        {sidebarSections.map((section) => (
+        {sidebarSections.map((section, sectionIndex) => (
           <SidebarSection
-            key={section.title}
+            key={section._id || section.id || `${section.title}-${sectionIndex}`}
             title={section.title}
             items={section.items}
           />
@@ -151,8 +167,8 @@ function renderNavLink(item) {
     }`;
 
   return (
-    <>
-      <NavLink key={item.path} to={item.path} className={navClass}>
+    <Fragment key={item.path || item.label}>
+      <NavLink to={item.path} className={navClass}>
         {item.icon}
         {item.label}
       </NavLink>
@@ -162,6 +178,6 @@ function renderNavLink(item) {
           Info
         </NavLink>
       )}
-    </>
+    </Fragment>
   );
 } 

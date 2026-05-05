@@ -64,6 +64,7 @@ exports.login = async (req, res) => {
     // Store refresh token in DB
     user.refresh_token = refreshToken;
     user.refresh_token_expires = expiresAt;
+    user.last_login_at = new Date();
     await user.save();
 
     // Set HTTP-only secure cookie

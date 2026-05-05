@@ -3,10 +3,10 @@ import Process from './Process';
 export default function GeneralDeliverables() {
   return (
     <Process
-      pageTitle="General Discipline Document QA/QC"
-      pageDescription="Upload your general discipline engineering document and generate a structured QA/QC report."
+      pageTitle="General Document QA/QC"
+      pageDescription="Upload your general engineering document and generate a structured QA/QC report."
       showDocumentTypeSelector={false}
-      implicitDocumentType="General Discipline Document"
+      implicitDocumentType="General Document"
       reportCategory="general-discipline"
     />
   );
