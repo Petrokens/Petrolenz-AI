@@ -13,8 +13,8 @@ export default function ForgotPassword() {
     e.preventDefault();
     setLoading(true);
     try {
-      await sendForgotPasswordEmail(email);
-      toast.success('Password reset link sent!');
+      const data = await sendForgotPasswordEmail(email);
+      toast.success(data?.message || 'If an account exists, check your email for a reset link.');
     } catch (err) {
       toast.error(err?.response?.data?.error || 'Failed to send email');
     } finally {

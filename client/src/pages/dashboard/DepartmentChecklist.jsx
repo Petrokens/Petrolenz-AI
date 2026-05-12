@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
+import { QA_QC_BASE } from '@/lib/dashboardPaths';
 import { getChecklistItemsForDepartment } from './departmentChecklistData';
 
 export default function DepartmentChecklist({
@@ -14,7 +15,7 @@ export default function DepartmentChecklist({
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {checklistItems.map((item, index) => (
           <Link
-            to={`/dashboard/${basePath}/${index}`}
+            to={`${QA_QC_BASE}/${basePath}/${index}`}
             key={index}
             className="flex bg-white dark:bg-gray-800 rounded-xl shadow border dark:border-gray-700 hover:shadow-md transition"
           >

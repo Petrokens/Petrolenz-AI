@@ -2,6 +2,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Bot, ClipboardPaste, Copy, FileText, Loader2, Paperclip, Send, User } from 'lucide-react';
 import api from '@/lib/axios';
+import { QA_QC_BASE } from '@/lib/dashboardPaths';
 import { getChecklistItemsForDepartment } from '../departmentChecklistData';
 
 let messageId = 0;
@@ -701,7 +702,7 @@ export default function ChecklistDetail() {
       })()}
 
       <div className="shrink-0 mt-6">
-        <Link to={`/dashboard/${department}`} className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+        <Link to={`${QA_QC_BASE}/${department}`} className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
           ← Back to all checklists
         </Link>
       </div>

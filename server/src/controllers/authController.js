@@ -5,6 +5,13 @@ const { sendEmail } = require('../utils/sendEmail');
 const { generateAccessToken, generateRefreshToken } = require('../utils/generateTokens');
 const User = require('../models/User');
 
+// Valid bcrypt hash (password "x") — used only to keep compare work when email is unknown
+const DUMMY_PASSWORD_HASH =
+  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+
+// Generic message avoids confirming whether an email is registered
+const INVALID_LOGIN_MESSAGE = 'Invalid email or password.';
+
 // Password strength regex
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 
@@ -14,6 +21,18 @@ const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 exports.register = async (req, res) => {
   const { username, email, password, role_id } = req.body;
 
+  if (
+    username == null ||
+    email == null ||
+    password == null ||
+    role_id == null ||
+    typeof username !== 'string' ||
+    typeof email !== 'string' ||
+    typeof password !== 'string'
+  ) {
+    return res.status(400).json({ error: 'username, email, password, and role_id are required.' });
+  }
+
   if (!passwordRegex.test(password)) {
     return res.status(400).json({ error: 'Password must be strong and meet complexity requirements.' });
   }
@@ -21,8 +40,8 @@ exports.register = async (req, res) => {
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await User.create({
-      username,
-      email: String(email).toLowerCase(),
+      username: String(username).trim(),
+      email: String(email).trim().toLowerCase(),
       password: hashedPassword,
       role_id,
     });
@@ -49,13 +68,29 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   const { email, password } = req.body;
 
+  if (
+    email == null ||
+    password == null ||
+    typeof email !== 'string' ||
+    typeof password !== 'string'
+  ) {
+    return res.status(400).json({ error: 'Email and password are required.' });
+  }
+
+  const normalizedEmail = String(email).trim().toLowerCase();
+  if (!normalizedEmail || !password) {
+    return res.status(400).json({ error: 'Email and password are required.' });
+  }
+
   try {
-    const user = await User.findOne({ email: String(email).toLowerCase() });
+    const user = await User.findOne({ email: normalizedEmail });
 
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    const hashToCompare = user ? user.password : DUMMY_PASSWORD_HASH;
+    const isMatch = await bcrypt.compare(password, hashToCompare);
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(401).json({ error: 'Invalid credentials' });
+    if (!user || !isMatch) {
+      return res.status(401).json({ error: INVALID_LOGIN_MESSAGE });
+    }
 
     const accessToken = generateAccessToken(user);
     const refreshToken = generateRefreshToken(user);
@@ -72,7 +107,8 @@ exports.login = async (req, res) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'Strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.json({ message: 'Login successful', accessToken });
@@ -97,7 +133,12 @@ exports.logout = async (req, res) => {
       );
     }
 
-    res.clearCookie('refreshToken', { httpOnly: true, sameSite: 'Strict', secure: process.env.NODE_ENV === 'production' });
+    res.clearCookie('refreshToken', {
+      httpOnly: true,
+      sameSite: 'Strict',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+    });
     res.json({ message: 'Logout successful' });
   } catch (error) {
     res.status(500).json({ error: 'Logout failed', details: error.message });
@@ -112,20 +153,20 @@ exports.refresh = async (req, res) => {
     const token = req.cookies.refreshToken;
     if (!token) return res.status(401).json({ error: 'Refresh token missing' });
 
-    // Check DB for token validity
     const user = await User.findOne({
       refresh_token: token,
       refresh_token_expires: { $gt: new Date() },
     });
     if (!user) return res.status(403).json({ error: 'Invalid or expired refresh token' });
 
-    // Verify token signature
-    jwt.verify(token, process.env.REFRESH_TOKEN_SECRET, (err, decoded) => {
-      if (err) return res.status(403).json({ error: 'Invalid refresh token' });
+    try {
+      jwt.verify(token, process.env.REFRESH_TOKEN_SECRET);
+    } catch {
+      return res.status(403).json({ error: 'Invalid refresh token' });
+    }
 
-      const accessToken = generateAccessToken(user);
-      return res.json({ accessToken });
-    });
+    const accessToken = generateAccessToken(user);
+    return res.json({ accessToken });
   } catch (error) {
     res.status(500).json({ error: 'Token refresh failed', details: error.message });
   }
@@ -136,10 +177,19 @@ exports.refresh = async (req, res) => {
 // =====================
 exports.forgotPassword = async (req, res) => {
   const { email } = req.body;
+  const genericResponse = {
+    message: 'If an account exists for that email, a reset link has been sent.',
+  };
 
   try {
-    const user = await User.findOne({ email: String(email).toLowerCase() });
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (email == null || typeof email !== 'string' || !String(email).trim()) {
+      return res.status(400).json({ error: 'A valid email is required.' });
+    }
+
+    const user = await User.findOne({ email: String(email).trim().toLowerCase() });
+    if (!user) {
+      return res.json(genericResponse);
+    }
 
     const token = crypto.randomBytes(32).toString('hex');
     const expires = new Date(Date.now() + 3600000); // 1 hour
@@ -149,9 +199,9 @@ exports.forgotPassword = async (req, res) => {
     await user.save();
 
     const resetLink = `${process.env.FRONTEND_URL}/reset-password/${token}`;
-    await sendEmail(email, 'Reset Password', `Click the link to reset your password: ${resetLink}`);
+    await sendEmail(user.email, 'Reset Password', `Click the link to reset your password: ${resetLink}`);
 
-    res.json({ message: 'Reset link sent to email' });
+    res.json(genericResponse);
   } catch (error) {
     res.status(500).json({ error: 'Failed to send reset email', details: error.message });
   }

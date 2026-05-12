@@ -105,6 +105,7 @@ export default function DocumentImageReaderSection({
   mainDocument,
   logs = [],
   isGenerating = false,
+  workflow = 'qaqc',
 }) {
   const [pageNum, setPageNum] = useState(1);
   const [numPages, setNumPages] = useState(0);
@@ -428,7 +429,11 @@ export default function DocumentImageReaderSection({
                     Waiting for OCR / raster / drawing lines from the engine…
                   </span>
                 ) : isGenerating && textExtractionDone ? (
-                  'Document text extracted. Finishing QA/QC report…'
+                  workflow === 'tgi_tbr'
+                    ? 'Document text extracted. Finishing TGI/TBR report…'
+                    : 'Document text extracted. Finishing QA/QC report…'
+                ) : workflow === 'tgi_tbr' ? (
+                  'Run TGI/TBR analysis to stream line-by-line extraction activity here.'
                 ) : (
                   'Run QA/QC analysis to stream line-by-line extraction activity here.'
                 )}

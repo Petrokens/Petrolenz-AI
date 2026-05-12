@@ -32,19 +32,24 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    const url = originalRequest.url || '';
+    const isAuthPublic = url.includes('/auth/login') || url.includes('/auth/refresh');
+
     if (
       error.response?.status === 401 &&
-      !originalRequest._retry // Prevent infinite retry loop
+      !originalRequest._retry &&
+      !isAuthPublic
     ) {
       originalRequest._retry = true;
       try {
-        // Refresh the access token
         accessToken = await refreshAccessToken();
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-        return api(originalRequest); // Retry the original request
-      } catch (refreshError) {
+        return api(originalRequest);
+      } catch {
         console.error('Session expired. Redirecting to login...');
-        window.location.href = '/login'; // Optional: redirect on failure
+        localStorage.removeItem('accessToken');
+        accessToken = null;
+        window.location.href = '/login';
       }
     }
 

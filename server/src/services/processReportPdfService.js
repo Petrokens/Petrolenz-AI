@@ -123,7 +123,7 @@ function parseMarkdownBlocks(markdown) {
 /**
  * Streams a PDF of the QC report markdown to an Express response.
  * @param {import('express').Response} res
- * @param {{ markdown: string; reportCategory: string; id: string; userDisplayName: string; generatedAt: Date|string }} opts
+ * @param {{ markdown: string; reportCategory: string; reportKind?: 'qaqc'|'tgi_tbr'; id: string; userDisplayName: string; generatedAt: Date|string }} opts
  */
 function streamProcessReportPdf(res, opts) {
   const markdown = String(opts?.markdown || '');
@@ -131,13 +131,21 @@ function streamProcessReportPdf(res, opts) {
   const id = String(opts?.id || '');
   const userDisplayName = String(opts?.userDisplayName || 'Authorized User').trim() || 'Authorized User';
   const generatedAt = opts?.generatedAt;
-  const toolName = 'Petrolenz QA/QC Report Engine';
+  const reportKind =
+    opts?.reportKind === 'tgi_tbr' || /TGI\/TBR\s+Report/i.test(markdown) ? 'tgi_tbr' : 'qaqc';
+  const toolName =
+    reportKind === 'tgi_tbr' ? 'Petrolenz TGI/TBR Report Engine' : 'Petrolenz QA/QC Report Engine';
   const userToolLabel = `User: ${userDisplayName} | Tool: ${toolName}`;
   const companyName = userToolLabel;
   const legalCompanyName = 'Petrokens Engineering and Services Pvt Ltd';
   const copyrightText = `Copyright © ${new Date().getFullYear()} ${legalCompanyName}`;
 
-  const filename = `${safeFilenamePart(id)}-qa-qc-report.pdf`;
+  const pdfTitle =
+    reportKind === 'tgi_tbr' ? `${reportCategory} TGI/TBR Report` : `${reportCategory} QA/QC Report`;
+  const filename =
+    reportKind === 'tgi_tbr'
+      ? `${safeFilenamePart(id)}-tgi-tbr-report.pdf`
+      : `${safeFilenamePart(id)}-qa-qc-report.pdf`;
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
 
@@ -155,7 +163,7 @@ function streamProcessReportPdf(res, opts) {
     margin,
     size: 'LETTER',
     info: {
-      Title: `${reportCategory} QA/QC Report`,
+      Title: pdfTitle,
       Author: userDisplayName,
       CreationDate: generatedAt instanceof Date ? generatedAt : new Date(generatedAt),
     },

@@ -66,6 +66,10 @@ export default function Process({
   showDocumentTypeSelector = true,
   // When the selector is hidden, this value is sent as documentType (e.g. General Discipline).
   implicitDocumentType = 'Engineering Document',
+  generateButtonLabel = 'Start QA/QC Analysis',
+  generatingButtonLabel = 'Generating QA/QC Report...',
+  /** 'qaqc' | 'tgi_tbr' — selects backend prompt and report header */
+  workflow = 'qaqc',
 } = {}) {
   const [documentType, setDocumentType] = useState('');
   const [isDocTypeOpen, setIsDocTypeOpen] = useState(false);
@@ -121,6 +125,7 @@ export default function Process({
           mainDocument,
           supportDocument,
           reportCategory,
+          workflow,
         },
         {
           onLog: (line) => {
@@ -376,7 +381,7 @@ export default function Process({
               disabled={!canGenerate}
               className="rounded-lg bg-blue-600 text-white px-4 py-2 font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isGenerating ? 'Generating QA/QC Report...' : 'Start QA/QC Analysis'}
+              {isGenerating ? generatingButtonLabel : generateButtonLabel}
             </button>
           </div>
         </div>
@@ -427,6 +432,7 @@ export default function Process({
               mainDocument={mainDocument}
               logs={logs}
               isGenerating={isGenerating}
+              workflow={workflow}
             />
           </div>
         ) : null}

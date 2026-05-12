@@ -6,11 +6,15 @@ export async function generateProcessReport({
   mainDocument,
   supportDocument,
   reportCategory,
+  workflow,
 }) {
   const formData = new FormData();
   formData.append('documentType', documentType);
   if (reportCategory) {
     formData.append('reportCategory', reportCategory);
+  }
+  if (workflow) {
+    formData.append('workflow', workflow);
   }
   formData.append('mainDocument', mainDocument);
   if (supportDocument) {
@@ -27,13 +31,16 @@ export async function generateProcessReport({
 }
 
 export async function generateProcessReportStream(
-  { documentType, mainDocument, supportDocument, reportCategory },
+  { documentType, mainDocument, supportDocument, reportCategory, workflow },
   { onLog, onReport, onError } = {},
 ) {
   const formData = new FormData();
   formData.append('documentType', documentType);
   if (reportCategory) {
     formData.append('reportCategory', reportCategory);
+  }
+  if (workflow) {
+    formData.append('workflow', workflow);
   }
   formData.append('mainDocument', mainDocument);
   if (supportDocument) {

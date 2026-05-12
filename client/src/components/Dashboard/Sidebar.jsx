@@ -1,14 +1,15 @@
-import { Fragment, useEffect, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { logoutUser } from '@/services/authService';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { DASHBOARD_HUB, QA_QC_BASE, isQaQcWorkspace, MAIN_INFO } from '@/lib/dashboardPaths';
+import { BRAND_EYEBROW, BRAND_TAGLINE } from '@/lib/brandCopy';
 import { getSidebarData } from '@/services/sidebarService';
 
 import {
-  Layers, Clock, User, Settings, KeyRound, PlusCircle, LogOut,
+  Layers, Clock, User, Settings, KeyRound, PlusCircle,
   Brain, ClipboardList, BarChart, MessageSquare, UploadCloud,
   AlertCircle, History, FileText, TrendingUp, Clipboard,
   PieChart, Server, Sliders, Flame, Wrench, Route, Building,
-  Cog, Cpu, Zap, Thermometer, Activity, RadioTower, Shield, Info
+  Cog, Cpu, Zap, Thermometer, Activity, RadioTower, Shield, Info, Home
 } from 'lucide-react';
 
 // Icon mapping
@@ -43,15 +44,74 @@ const iconMap = {
   piechart: <PieChart className="w-4 h-4 mr-2" />,
   server: <Server className="w-4 h-4 mr-2" />,
   sliders: <Sliders className="w-4 h-4 mr-2" />,
+  info: <Info className="w-4 h-4 mr-2" />,
 };
 
 // Returns a React element based on icon key
 const getIconComponent = (iconKey) =>
   iconMap[iconKey?.toLowerCase()] || <Layers className="w-4 h-4 mr-2" />;
 
+const backNavClass = ({ isActive }) =>
+  `flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors duration-150 ${
+    isActive
+      ? 'bg-[#DCEBFF] text-[#0B4D99] dark:bg-[#4E8CFB] dark:text-white'
+      : 'hover:bg-[#F2F6FF] dark:hover:bg-[#2a2b4f]'
+  }`;
+
+const HUB_ONLY_PATHS = new Set([
+  '/dashboard',
+  '/dashboard/profile',
+  '/dashboard/settings',
+  `${QA_QC_BASE}/profile`,
+  `${QA_QC_BASE}/settings`,
+]);
+
+function stripHubNavFromWorkspaceItems(items) {
+  return (items ?? []).filter((item) => {
+    const path = (item.path || '').replace(/\/$/, '');
+    if (HUB_ONLY_PATHS.has(path)) return false;
+    const L = (item.label || '').toLowerCase();
+    if (['products', 'profile', 'settings'].includes(L)) return false;
+    return true;
+  });
+}
+
 export default function Sidebar() {
-  const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarSections, setSidebarSections] = useState([]);
+
+  const visibleSections = useMemo(() => {
+    if (!isQaQcWorkspace(location.pathname)) {
+      return sidebarSections;
+    }
+    const stripped = sidebarSections.map((section) => {
+      const title = (section.title || '').toLowerCase();
+      if (title !== 'workspace') return section;
+      let items = stripHubNavFromWorkspaceItems(section.items);
+      const hasInfo = items.some((i) => i.path === MAIN_INFO);
+      if (!hasInfo) {
+        items = [
+          ...items,
+          {
+            label: 'Info',
+            path: MAIN_INFO,
+            icon: getIconComponent('info'),
+          },
+        ];
+      }
+      return { ...section, items };
+    });
+
+    return stripped
+      .filter((section) => {
+        if (section.title === 'Administration') return false;
+        if (section.title !== 'System') return true;
+        const paths = (section.items ?? []).map((i) => i.path).join('|');
+        if (paths.includes('/system-status') || paths.includes('/env-settings')) return false;
+        return true;
+      })
+      .filter((section) => (section.items?.length ?? 0) > 0);
+  }, [sidebarSections, location.pathname]);
 
   // Fetch sidebar data from API
   useEffect(() => {
@@ -66,8 +126,9 @@ export default function Sidebar() {
             icon: getIconComponent(item.icon_key),
           })),
         }));
+        const auditPath = `${QA_QC_BASE}/audit-log`;
         const hasAuditLog = transformed.some((section) =>
-          section.items?.some((item) => item.path === '/dashboard/audit-log')
+          section.items?.some((item) => item.path === auditPath)
         );
 
         if (!hasAuditLog) {
@@ -77,7 +138,7 @@ export default function Sidebar() {
             items: [
               {
                 label: 'Audit Log',
-                path: '/dashboard/audit-log',
+                path: auditPath,
                 icon: getIconComponent('history'),
               },
             ],
@@ -92,12 +153,6 @@ export default function Sidebar() {
     fetchSidebar();
   }, []);
 
-  // Logout
-  const handleLogout = async () => {
-    await logoutUser();
-    navigate('/');
-  };
-
   return (
     <aside className="flex h-screen w-64 flex-col border-r border-[#c4d2f0] bg-gradient-to-b from-[#edf3ff] via-[#eaf0ff] to-[#e2ebff] text-gray-900 dark:border-gray-700 dark:from-[#23243a] dark:via-[#23243a] dark:to-[#1d1f32] dark:text-gray-200">
       {/* Logo */}
@@ -106,14 +161,14 @@ export default function Sidebar() {
           <div className="pointer-events-none absolute -right-4 -top-5 h-16 w-16 rounded-full bg-blue-200/40 blur-2xl dark:bg-blue-500/20" />
           <div className="relative flex items-center gap-3">
             <div className="leading-tight">
-              <p className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[#5874aa] dark:text-blue-200/80">
-                AI-Powered QA/QC
+              <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#5874aa] dark:text-blue-200/80">
+                {BRAND_EYEBROW}
               </p>
-              <p className="text-[1.55rem] font-black tracking-[0.1em] text-[#0B4D99] dark:text-blue-200">
+              <p className="text-[1.55rem] font-black tracking-[0.08em] text-[#0B4D99] dark:text-blue-200">
                 PETROLENZ
               </p>
-              <p className="mt-1 text-[0.72rem] font-medium text-[#4f6490] dark:text-blue-100/80">
-                Engineering Excellence
+              <p className="mt-1 text-[0.72rem] font-medium leading-snug text-[#4f6490] dark:text-blue-100/80">
+                {BRAND_TAGLINE}
               </p>
             </div>
           </div>
@@ -122,24 +177,19 @@ export default function Sidebar() {
 
       {/* Sidebar Sections */}
       <div className="flex-1 overflow-y-auto">
-        {sidebarSections.map((section, sectionIndex) => (
+        <div className="border-b border-[#c4d2f0] bg-[#eef4ff]/90 px-4 py-3 dark:border-gray-700 dark:bg-[#1a1c2e]/90">
+          <NavLink to={DASHBOARD_HUB} end className={backNavClass}>
+            <Home className="mr-2 h-4 w-4 shrink-0" />
+            Back to main page
+          </NavLink>
+        </div>
+        {visibleSections.map((section, sectionIndex) => (
           <SidebarSection
             key={section._id || section.id || `${section.title}-${sectionIndex}`}
             title={section.title}
             items={section.items}
           />
         ))}
-      </div>
-
-      {/* Logout */}
-      <div className="border-t border-[#c4d2f0] px-1 py-1 dark:border-gray-400">
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center px-3 py-2 rounded-md text-sm font-medium text-left text-red-600 hover:bg-[#FFECEC] dark:hover:bg-[#661111]"
-        >
-          <LogOut className="w-4 h-4 mr-2" />
-          Logout
-        </button>
       </div>
     </aside>
   );
@@ -168,16 +218,10 @@ function renderNavLink(item) {
 
   return (
     <Fragment key={item.path || item.label}>
-      <NavLink to={item.path} className={navClass}>
+      <NavLink to={item.path} end={item.path === DASHBOARD_HUB} className={navClass}>
         {item.icon}
         {item.label}
       </NavLink>
-      {item.label?.toLowerCase() === 'settings' && (
-        <NavLink to="/dashboard/info" className={navClass}>
-          <Info className="w-4 h-4 mr-2" />
-          Info
-        </NavLink>
-      )}
     </Fragment>
   );
 } 

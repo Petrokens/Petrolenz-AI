@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { loginUser } from '../../../services/authService';
+import { useSessionAuth } from '@/context/SessionAuthContext';
 import { toast } from 'react-hot-toast';
 import { ArrowRight, Eye, EyeOff, Facebook, Loader2, Lock, Mail, Shield } from 'lucide-react';
 import icon from '@/assets/icon.png';
@@ -11,6 +12,7 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const navigate = useNavigate();
+  const { markLoggedIn } = useSessionAuth();
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -20,12 +22,13 @@ export default function LoginForm() {
     e.preventDefault();
     setLoading(true);
     try {
-      await loginUser(form);
+      const data = await loginUser(form);
+      markLoggedIn(data.accessToken);
       toast.success('Login successful!');
       rememberMe
         ? localStorage.setItem('savedEmail', form.email)
         : localStorage.removeItem('savedEmail');
-      navigate('/dashboard/process');
+      navigate('/dashboard');
     } catch (err) {
       toast.error(err?.response?.data?.error || 'Login failed');
     } finally {

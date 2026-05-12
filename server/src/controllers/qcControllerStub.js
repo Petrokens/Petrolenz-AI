@@ -11,19 +11,34 @@ const REPORT_ENGINE_BANNER = [
   'WITH INTEGRATED 4000-RULE ENGINEERING QA RULE',
   'LIBRARY',
 ];
-const REPORT_FOOTER_BLOCK = (generatedAtIso) =>
-  [
+const REPORT_ENGINE_BANNER_TGI = [
+  'PETROLENS TGI/TBR REPORT ENGINE',
+  'TECHNICAL GAP IDENTIFICATION & TECHNICAL BASIS REVIEW',
+  'PROCESS DELIVERABLE REVIEW WORKFLOW',
+];
+const REPORT_FOOTER_BLOCK = (generatedAtIso, workflow) => {
+  const engineLine =
+    workflow === 'tgi_tbr'
+      ? '**Report Engine:** Petrolens TGI/TBR Report Engine v1.0 | Workflow: Gap identification & technical basis review'
+      : '**Report Engine:** Petrolens QA/QC Report Engine v4.2 | Rule Library: 4,000 Rules | Batch Execution: 40/40';
+  return [
     '---',
     '',
     `**Report Generated:** ${toHumanDateTime(generatedAtIso)}`,
-    '**Report Engine:** Petrolens QA/QC Report Engine v4.2 | Rule Library: 4,000 Rules | Batch Execution: 40/40',
+    engineLine,
     '**Confidentiality:** Project-Sensitive | Distribution: Authorized Personnel Only',
     '',
     '---',
   ].join('\n');
+};
+
+function normalizeWorkflow(value) {
+  const v = String(value || '').trim().toLowerCase().replace(/-/g, '_');
+  if (v === 'tgi_tbr' || v === 'tgitbr') return 'tgi_tbr';
+  return 'qaqc';
+}
 
 function inferReportCategory(documentType) {
-  const dt = String(documentType || '');
   if (/piping/i.test(dt)) return 'Piping';
   if (/pipeline/i.test(dt)) return 'Pipeline';
   if (/instrument/i.test(dt)) return 'Instrumentation';
@@ -79,7 +94,9 @@ async function buildProcessReport({
   sup,
   checkedByUserId,
   onProgress,
+  workflow: workflowInput,
 }) {
+  const workflow = normalizeWorkflow(workflowInput);
   const emit = (line) => {
     if (typeof onProgress === 'function') onProgress(line);
   };
@@ -114,6 +131,7 @@ async function buildProcessReport({
       mainText,
       supportText,
       onProgress: emit,
+      workflow,
     });
   } finally {
     clearInterval(aiPulseTimer);
@@ -121,17 +139,20 @@ async function buildProcessReport({
   emit('AI response received. Building structured report...');
 
   const generatedAtIso = new Date().toISOString();
-  const footerBlock = REPORT_FOOTER_BLOCK(generatedAtIso);
+  const footerBlock = REPORT_FOOTER_BLOCK(generatedAtIso, workflow);
 
   // Keep disclaimer section produced by AI, then append fixed final footer block.
   const aiMarkdownWithFooter = `${String(aiMarkdown || '').trim()}\n\n${footerBlock}`;
 
+  const bannerLines = workflow === 'tgi_tbr' ? REPORT_ENGINE_BANNER_TGI : REPORT_ENGINE_BANNER;
+  const reportTitleSuffix = workflow === 'tgi_tbr' ? 'TGI/TBR Report' : 'QA/QC Report';
+
   const report_markdown = [
-    `# ${REPORT_ENGINE_BANNER[0]}`,
-    `# ${REPORT_ENGINE_BANNER[1]}`,
-    `# ${REPORT_ENGINE_BANNER[2]}`,
+    `# ${bannerLines[0]}`,
+    `# ${bannerLines[1]}`,
+    `# ${bannerLines[2]}`,
     '',
-    `# ${reportCategory} QA/QC Report`,
+    `# ${reportCategory} ${reportTitleSuffix}`,
     '',
     `**Document type:** ${documentType}`,
     `**Main document:** ${main.originalname}`,
@@ -207,6 +228,7 @@ exports.generateProcessReport = async (req, res) => {
   try {
     const documentType = String(req.body?.documentType || '').trim() || 'Process Document';
     const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
+    const workflow = normalizeWorkflow(req.body?.workflow);
     const main = req.files?.mainDocument?.[0];
     const sup = req.files?.supportDocument?.[0];
 
@@ -221,6 +243,7 @@ exports.generateProcessReport = async (req, res) => {
       main,
       sup,
       checkedByUserId,
+      workflow,
     });
 
     return res.status(200).json({ report: record });
@@ -248,6 +271,7 @@ exports.generateProcessReportStream = async (req, res) => {
   try {
     const documentType = String(req.body?.documentType || '').trim() || 'Process Document';
     const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
+    const workflow = normalizeWorkflow(req.body?.workflow);
     const main = req.files?.mainDocument?.[0];
     const sup = req.files?.supportDocument?.[0];
     const checkedByUserId = String(req.user?.user_id || '').trim();
@@ -262,7 +286,12 @@ exports.generateProcessReportStream = async (req, res) => {
     sendEvent('log', { line: `Document type: ${documentType}` });
     sendEvent('log', { line: `Project document: ${main.originalname}` });
     sendEvent('log', { line: `Support document: ${sup?.originalname || 'Not provided'}` });
-    sendEvent('log', { line: 'Submitting request to QA/QC engine...' });
+    sendEvent('log', {
+      line:
+        workflow === 'tgi_tbr'
+          ? 'Submitting request to TGI/TBR engine...'
+          : 'Submitting request to QA/QC engine...',
+    });
 
     const record = await buildProcessReport({
       documentType,
@@ -271,6 +300,7 @@ exports.generateProcessReportStream = async (req, res) => {
       sup,
       checkedByUserId,
       onProgress: (line) => sendEvent('log', { line }),
+      workflow,
     });
 
     sendEvent('report', { report: record });
@@ -361,9 +391,11 @@ exports.downloadProcessReport = async (req, res) => {
   if (!record) return res.status(404).json({ error: 'Report not found' });
 
   const markdown = String(record.report_markdown || '').trim();
-  const markdownHeaderMatch = markdown.match(/^#\s*(.+?)\s+QA\/QC\s+Report\s*$/im);
+  const qaqcHeader = markdown.match(/^#\s*(.+?)\s+QA\/QC\s+Report\s*$/im);
+  const tgiHeader = markdown.match(/^#\s*(.+?)\s+TGI\/TBR\s+Report\s*$/im);
   const reportCategory =
-    markdownHeaderMatch?.[1]?.trim() || inferReportCategory(record.document_type);
+    tgiHeader?.[1]?.trim() || qaqcHeader?.[1]?.trim() || inferReportCategory(record.document_type);
+  const reportKind = tgiHeader ? 'tgi_tbr' : 'qaqc';
 
   let userDisplayName = 'Authorized User';
   try {
@@ -380,6 +412,7 @@ exports.downloadProcessReport = async (req, res) => {
   streamProcessReportPdf(res, {
     markdown,
     reportCategory,
+    reportKind,
     id,
     userDisplayName,
     generatedAt: record.created_at ? new Date(record.created_at) : new Date(),

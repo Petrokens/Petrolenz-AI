@@ -125,7 +125,7 @@ export default function Settings() {
       >
         <nav className="space-y-1" aria-label="Account links">
           <Link
-            to="/dashboard/profile"
+            to="../profile"
             className="flex items-center justify-between rounded-lg border border-transparent px-3 py-3 text-sm text-gray-900 dark:text-gray-100 hover:bg-[#F2F6FF] dark:hover:bg-gray-700/50 transition"
           >
             <span className="flex items-center gap-3">
@@ -135,7 +135,7 @@ export default function Settings() {
             <ChevronRight className="w-4 h-4 text-gray-400" aria-hidden />
           </Link>
           <Link
-            to="/dashboard/forgot-password"
+            to="../forgot-password"
             className="flex items-center justify-between rounded-lg border border-transparent px-3 py-3 text-sm text-gray-900 dark:text-gray-100 hover:bg-[#F2F6FF] dark:hover:bg-gray-700/50 transition"
           >
             <span className="flex items-center gap-3">

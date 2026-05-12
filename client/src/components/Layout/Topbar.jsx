@@ -1,9 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 import { Moon, Sun, UserCircle2 } from 'lucide-react';
-import { logoutUser, getUserProfile } from '@/services/authService';
+import { getUserProfile } from '@/services/authService';
+import { useSessionAuth } from '@/context/SessionAuthContext';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
+import { accountBasePath, isTgiTbrWorkspace } from '@/lib/dashboardPaths';
+import { BRAND_EYEBROW, BRAND_TAGLINE } from '@/lib/brandCopy';
 
 function formatTimezoneDisplay(date = new Date()) {
   const time = date.toLocaleTimeString([], {
@@ -22,6 +25,10 @@ function formatTimezoneDisplay(date = new Date()) {
 
 export default function Topbar() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const base = accountBasePath(pathname);
+  const tgi = isTgiTbrWorkspace(pathname);
+  const { logout } = useSessionAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(() => resolveIsDark());
   const [user, setUser] = useState(null);
@@ -104,19 +111,19 @@ export default function Topbar() {
   };
 
   const handleLogout = async () => {
-    await logoutUser();
-    navigate('/');
+    await logout();
+    navigate('/login');
   };
 
   return (
     <header className="relative flex items-center justify-between border-b border-[#DCEBFF] bg-gradient-to-r from-[#f4f8ff] via-[#eef4ff] to-[#f7faff] px-6 py-3.5 shadow-sm dark:border-[#2a2b4f] dark:from-[#1c1e33] dark:via-[#1b1d31] dark:to-[#1a1a2e]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#72a6ff] to-transparent opacity-70 dark:via-blue-400/70" />
       <div className="min-w-0 rounded-xl border border-[#d4e4ff] bg-white/75 px-3.5 py-2 shadow-[0_4px_14px_rgba(78,140,251,0.14)] backdrop-blur dark:border-[#32406d] dark:bg-[#23243a]/85">
-        <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#4f6fa3] dark:text-blue-200/80">
-          PETROLENZ
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#4f6fa3] dark:text-blue-200/80">
+          {BRAND_EYEBROW}
         </p>
-        <p className="truncate text-[11px] font-semibold tracking-[0.035em] text-[#163b73] dark:text-blue-100">
-          AI-Powered QA/QC for Engineering Excellence
+        <p className="truncate text-[11px] font-semibold tracking-[0.02em] text-[#163b73] dark:text-blue-100">
+          {tgi ? `${BRAND_TAGLINE} · TGI/TBR` : BRAND_TAGLINE}
         </p>
       </div>
 
@@ -157,7 +164,7 @@ export default function Topbar() {
               <button
                 type="button"
                 onClick={() => {
-                  navigate('/dashboard/profile');
+                  navigate(`${base}/profile`);
                   setMenuOpen(false);
                 }}
                 className="w-full px-4 py-2 text-left text-[#1a1a1a] transition hover:bg-[#E6EFFF] dark:text-gray-100 dark:hover:bg-[#2a2b4f]"
@@ -167,7 +174,7 @@ export default function Topbar() {
               <button
                 type="button"
                 onClick={() => {
-                  navigate('/dashboard/settings');
+                  navigate(`${base}/settings`);
                   setMenuOpen(false);
                 }}
                 className="w-full px-4 py-2 text-left text-[#1a1a1a] transition hover:bg-[#E6EFFF] dark:text-gray-100 dark:hover:bg-[#2a2b4f]"

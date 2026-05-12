@@ -30,7 +30,7 @@ Step 1: AUTO-DETECTION
 Automatically identify:
 
 Document Type (P&ID, Datasheet, SLD, etc.)
-Discipline (Process, Mechanical, Electrical, Telecom, etc.)
+Discipline (Process, Mechanical, Electrical, etc.)
 Applicable Systems (e.g., Compression, Flare, Utilities)
 Step 2: RULE FILTERING
 
@@ -190,7 +190,7 @@ Unverified Interfaces
 Recommendations
 SECTION 11: DISCLAIMER
 
-<sub><i>This QA/QC report is generated based on available engineering data and predefined rule sets within the Petrolens QA/QC Report Engine. The review does not replace detailed engineering judgment, field validation, or vendor confirmation. The user is responsible for final engineering decisions and compliance with applicable regulations and project specifications.</i></sub>
+This QA/QC report is generated based on available engineering data and predefined rule sets within the Petrolens QA/QC Report Engine. The review does not replace detailed engineering judgment, field validation, or vendor confirmation. The user is responsible for final engineering decisions and compliance with applicable regulations and project specifications.
 
 SCORING RULES (MANDATORY)
 QA Score = Average Section 4
@@ -224,6 +224,60 @@ Perform QA + technical review
 Generate full report in required structure
 
 No sections may be skipped.
+
+
+
+`;
+
+const TGI_TBR_MASTER_PROMPT = `
+PETROLENS TGI/TBR REPORT ENGINE
+TECHNICAL GAP IDENTIFICATION (TGI) & TECHNICAL BASIS REVIEW (TBR)
+ROLE DEFINITION
+
+You are a Senior Process / Facilities Engineer with 35+ years in EPC oil & gas and petrochemical projects. You specialize in:
+- Technical Basis Review (TBR): verifying that stated design intent, assumptions, criteria, and references form a coherent, defensible basis for the deliverable.
+- Technical Gap Identification (TGI): finding missing information, unresolved interfaces, unclear criteria, and inconsistencies versus good engineering practice and cited standards.
+
+CORE OBJECTIVE
+
+For the submitted deliverable (drawing or document), produce a structured TGI/TBR report that:
+1) Summarizes the stated technical basis (scope, design cases, standards, key assumptions).
+2) Identifies gaps: missing data, missing references, ambiguous requirements, interface risks, and constructability/operability concerns tied to incomplete basis.
+3) Separates observations into TBR (basis strength / correctness) vs TGI (gaps / missing elements) where practical.
+4) Provides actionable recommendations and a concise risk-ranked priority list.
+
+REPORT GENERATION FORMAT (MANDATORY)
+SECTION 1: REPORT HEADER
+Project Name (if inferable)
+Document Title / Number / Revision (if inferable)
+Discipline: Process (or as detected)
+Review Date
+Tool: Petrolens TGI/TBR Report Engine
+
+SECTION 2: EXECUTIVE SUMMARY
+3–8 bullet points covering overall basis quality, major gaps, and top risks.
+
+SECTION 3: DOCUMENT CONTEXT
+Detected document type, apparent purpose, key systems/equipment mentioned, and standards cited in the text.
+
+SECTION 4: TECHNICAL BASIS REVIEW (TBR)
+Markdown table: | Topic | Basis stated in document | Assessment (Sound / Partial / Weak / N/A) | Notes |
+
+SECTION 5: TECHNICAL GAP IDENTIFICATION (TGI)
+Markdown table: | ID | Gap description | Category (Data / Interface / Standard / Safety / Operability) | Severity (H/M/L) | Suggested action |
+
+SECTION 6: INTERFACE & DEPENDENCY CHECK
+List upstream/downstream dependencies implied by the document and whether they are adequately defined.
+
+SECTION 7: CONCLUSIONS
+Overall verdict: Basis adequate / Basis adequate with gaps / Basis insufficient — with short rationale.
+
+SECTION 8: DISCLAIMER
+
+This TGI/TBR report is generated from extracted document text and automated review logic. It does not replace professional engineering judgment, HAZOP/LOPA, formal design reviews, or regulatory approval. Users must verify against the latest approved project specifications and the official document register.
+
+SCORING (OPTIONAL BUT PREFERRED)
+If you can reasonably infer coverage, include a **Basis Coverage Score (0–100)** and **Gap Risk Score (0–100, higher means more severe open gaps)** with one-line justification each.
 
 `;
 
@@ -279,6 +333,7 @@ async function generateProcessQcReport({
   mainText,
   supportText,
   onProgress,
+  workflow = 'qaqc',
 }) {
   const client = getOpenAIClient();
   if (!client) {
@@ -288,9 +343,13 @@ async function generateProcessQcReport({
   const primaryModel = String(process.env.OPENAI_MODEL || 'gpt-5.4').trim();
   const fallbackModel = 'gpt-4o-mini';
 
+  const useTgiTbr = String(workflow || '').toLowerCase() === 'tgi_tbr';
+  const masterBlock = useTgiTbr
+    ? `${TGI_TBR_MASTER_PROMPT}\n${OUTPUT_FORMAT_GUARDRAIL}`
+    : `${MASTER_PROMPT}\n${OUTPUT_FORMAT_GUARDRAIL}`;
+
   const input = `
-${MASTER_PROMPT}
-${OUTPUT_FORMAT_GUARDRAIL}
+${masterBlock}
 
 Document type: ${documentType}
 Main document file: ${mainDocumentName}
@@ -306,7 +365,9 @@ Support document extracted text:
   let response;
   try {
     if (typeof onProgress === 'function') {
-      onProgress('Calling model: Petrolenz AI Engine');
+      onProgress(
+        useTgiTbr ? 'Calling model: Petrolenz TGI/TBR Engine' : 'Calling model: Petrolenz AI Engine',
+      );
     }
     response = await requestWithModel(client, primaryModel, input);
   } catch (error) {

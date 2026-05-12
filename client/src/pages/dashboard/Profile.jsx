@@ -199,14 +199,14 @@ export default function Profile() {
 
           <div className="px-6 py-4 bg-[#FAFBFF] dark:bg-[#16172a] border-t border-[#DCEBFF] dark:border-gray-600 flex flex-wrap gap-3">
             <Link
-              to="/dashboard/settings"
+              to="../settings"
               className="inline-flex items-center gap-2 rounded-lg border border-[#DCEBFF] dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2 text-sm font-medium text-[#0B4D99] dark:text-blue-300 hover:bg-[#F2F6FF] dark:hover:bg-gray-700 transition"
             >
               <Settings className="w-4 h-4" aria-hidden />
               Settings
             </Link>
             <Link
-              to="/dashboard/forgot-password"
+              to="../forgot-password"
               className="inline-flex items-center gap-2 rounded-lg border border-[#DCEBFF] dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2 text-sm font-medium text-[#0B4D99] dark:text-blue-300 hover:bg-[#F2F6FF] dark:hover:bg-gray-700 transition"
             >
               <KeyRound className="w-4 h-4" aria-hidden />
