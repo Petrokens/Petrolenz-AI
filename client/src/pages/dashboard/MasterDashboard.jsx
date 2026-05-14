@@ -1,65 +1,225 @@
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardCheck, Route } from 'lucide-react';
-import { QA_QC_PROCESS, TBE_TQ_DASHBOARD } from '@/lib/dashboardPaths';
+import {
+  ArrowUpRight,
+  ClipboardCheck,
+  Gauge,
+  Layers,
+  Route,
+  Settings,
+  Shield,
+  Sparkles,
+} from 'lucide-react';
+import {
+  QA_QC_PROCESS,
+  TBE_TQ_DASHBOARD,
+  MAIN_INFO,
+  MAIN_SETTINGS,
+  MAIN_SYSTEM_STATUS,
+} from '@/lib/dashboardPaths';
+import { BRAND_TAGLINE } from '@/lib/brandCopy';
+import logop from '@/assets/Petrokens-favicon.png';
 
 const PRODUCTS = [
   {
     id: 'qaqc',
-    title: 'QA/QC',
+    title: 'QA / QC',
+    subtitle: 'Multi-discipline engineering assurance',
     description:
-      'Engineering QA/QC across all disciplines—process, piping, mechanical, electrical, instrumentation, HVAC, telecom, HSE, civil & structural, and general deliverables. Upload project documents and generate a structured QA/QC report from the workspace that matches your department.',
+      'Upload project documents and generate structured QA/QC reports aligned to process, piping, mechanical, electrical, instrumentation, HVAC, telecom, HSE, civil & structural, and general deliverables.',
     to: QA_QC_PROCESS,
     icon: ClipboardCheck,
-    accent: 'from-[#4E8CFB] to-[#306fe0]',
+    badge: 'Workspace',
+    highlights: ['Department-aware checklists', 'Document-to-report pipeline', 'Score & trend views'],
+    topStripeClass: 'bg-[#0c2340]',
+    iconWrapClass: 'bg-[#eceef1] text-[#0c2340]',
   },
   {
     id: 'tbe-tq',
     title: 'TBE & TQ',
+    subtitle: 'Procurement & technical correspondence',
     description:
-      'Technical Bid Evaluation (TBE) and Technical Query (TQ) for procurement and project packages—upload enquiry documents, vendor proposals, tabulations, or technical correspondence and run the structured TBE & TQ report engine.',
+      'Evaluate bids and technical packages—upload enquiry documents, vendor proposals, tabulations, or correspondence and run the structured TBE & TQ engine.',
     to: TBE_TQ_DASHBOARD,
     icon: Route,
-    accent: 'from-[#0B4D99] to-[#1e6fd9]',
+    badge: 'Workspace',
+    highlights: ['Bid comparison workflows', 'TQ traceability', 'Package-ready outputs'],
+    topStripeClass: 'bg-[#1e4d73]',
+    iconWrapClass: 'bg-[#d9dde2]/90 text-[#0c2340]',
   },
+];
+
+const QUICK_LINKS = [
+  { label: 'Settings', to: MAIN_SETTINGS, icon: Settings },
+  { label: 'System status', to: MAIN_SYSTEM_STATUS, icon: Gauge },
+  { label: 'About & info', to: MAIN_INFO, icon: Shield },
 ];
 
 export default function MasterDashboard() {
   const navigate = useNavigate();
 
+  const formattedDate = useMemo(
+    () =>
+      new Date().toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+    []
+  );
+
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight text-[#0f172a] dark:text-white">
-          Products
-        </h1>
+    <div className="relative mx-auto max-w-6xl pb-10">
+      <div
+        className="pointer-events-none absolute -inset-x-4 -top-4 h-64 rounded-3xl bg-gradient-to-b from-[#dce4ee]/60 to-transparent"
+        aria-hidden
+      />
+
+      {/* Light header — logo navy typography on soft neutral (not dark fill) */}
+      <div className="relative mb-8 overflow-hidden rounded-2xl border border-[#d9dde2] bg-gradient-to-br from-white via-[#f8fafc] to-[#eef2f7] shadow-[0_8px_30px_rgba(12,35,64,0.08)] ring-1 ring-white/80">
+        <div
+          className="pointer-events-none absolute -right-12 top-0 h-48 w-48 rounded-full bg-[#0c2340]/[0.06] blur-2xl"
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute -bottom-16 left-0 h-40 w-40 rounded-full bg-[#1e4d73]/[0.07] blur-2xl"
+          aria-hidden
+        />
+        <div className="relative flex flex-col gap-8 px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-10 sm:py-9">
+          <div className="flex min-w-0 flex-col gap-6 sm:flex-row sm:items-center">
+            <div className="flex shrink-0 items-center justify-center rounded-2xl border border-[#d9dde2] bg-white p-3 shadow-sm">
+              <img src={logop} alt="PetroLenz" className="h-14 w-14 object-contain sm:h-16 sm:w-16" width={64} height={64} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#5a6b7d]">Product hub</p>
+              <h1 className="mt-1 font-serif text-3xl font-normal tracking-tight text-[#0c2340] sm:text-[2.125rem] sm:leading-tight">
+                Choose your workspace
+              </h1>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#4a5563]">
+                {BRAND_TAGLINE}. Each workspace opens its own navigation and tools—stay inside one product at a
+                time for a focused workflow.
+              </p>
+            </div>
+          </div>
+          <div className="shrink-0 rounded-xl border border-[#d9dde2] bg-white px-5 py-4 text-left shadow-sm sm:text-right">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7a8794]">Today</p>
+            <p className="mt-1 text-sm font-semibold text-[#0c2340]">{formattedDate}</p>
+          </div>
+        </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        {PRODUCTS.map((product) => {
-          const Icon = product.icon;
-          return (
-            <button
-              key={product.id}
-              type="button"
-              onClick={() => navigate(product.to)}
-              className="group relative overflow-hidden rounded-2xl border border-[#c4d2f0] bg-white p-6 text-left shadow-[0_8px_30px_rgba(11,77,153,0.08)] transition hover:border-[#8eb4ff] hover:shadow-[0_12px_36px_rgba(11,77,153,0.12)] dark:border-[#2a3460] dark:bg-[#0d1431] dark:hover:border-[#4E8CFB]/50"
-            >
-              <div
-                className={`mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${product.accent} text-white shadow-md`}
+      <section className="relative mb-10 grid gap-4 sm:grid-cols-3" aria-label="At a glance">
+        <div className="flex items-center gap-4 rounded-xl border border-[#d9dde2] bg-white p-4 shadow-sm">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#eceef1] text-[#0c2340]">
+            <Layers className="h-5 w-5" aria-hidden />
+          </div>
+          <div>
+            <p className="text-2xl font-semibold tabular-nums text-[#0c2340]">2</p>
+            <p className="text-xs font-medium text-[#4a5563]">Active products</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-4 rounded-xl border border-[#d9dde2] bg-white p-4 shadow-sm">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#eceef1] text-[#0c2340]">
+            <ClipboardCheck className="h-5 w-5" aria-hidden />
+          </div>
+          <div>
+            <p className="text-2xl font-semibold tabular-nums text-[#0c2340]">11+</p>
+            <p className="text-xs font-medium text-[#4a5563]">QA/QC disciplines</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-4 rounded-xl border border-[#d9dde2] bg-white p-4 shadow-sm">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#eceef1] text-[#0c2340]">
+            <Sparkles className="h-5 w-5" aria-hidden />
+          </div>
+          <div>
+            <p className="text-sm font-semibold leading-snug text-[#0c2340]">AI-assisted</p>
+            <p className="text-xs font-medium text-[#4a5563]">Report generation</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="relative space-y-5" aria-labelledby="products-heading">
+        <h2 id="products-heading" className="sr-only">
+          Products
+        </h2>
+        <div className="grid gap-6 lg:grid-cols-2">
+          {PRODUCTS.map((product) => {
+            const Icon = product.icon;
+            return (
+              <article
+                key={product.id}
+                className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#d9dde2] bg-white shadow-sm transition hover:shadow-md"
               >
-                <Icon className="h-6 w-6" aria-hidden />
-              </div>
-              <h2 className="text-lg font-semibold text-[#0B4D99] dark:text-blue-200">{product.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#4f6490] dark:text-[#9aa8d6]">
-                {product.description}
-              </p>
-              <span className="mt-4 inline-flex items-center text-sm font-medium text-[#306fe0] group-hover:underline dark:text-blue-300">
-                Open dashboard →
-              </span>
+                <div className={`h-1.5 w-full ${product.topStripeClass}`} aria-hidden />
+                <div className="flex flex-1 flex-col border-t border-[#eef1f4] p-6 sm:p-7">
+                  <div className="flex gap-4 border-l-4 border-[#d9dde2] pl-4">
+                    <span
+                      className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ring-1 ring-[#e2e8f0] ${product.iconWrapClass}`}
+                    >
+                      <Icon className="h-6 w-6" aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="inline-block rounded border border-[#d9dde2] bg-[#f4f6f8] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#0c2340]">
+                        {product.badge}
+                      </span>
+                      <h3 className="mt-2 font-serif text-xl font-normal tracking-tight text-[#0c2340] sm:text-2xl">
+                        {product.title}
+                      </h3>
+                      <p className="text-sm font-medium text-[#4a5563]">{product.subtitle}</p>
+                    </div>
+                  </div>
+
+                  <p className="mt-5 flex-1 text-sm leading-relaxed text-[#4a5563]">{product.description}</p>
+
+                  <ul className="mt-6 space-y-2 border-t border-[#eef1f4] pt-5">
+                    {product.highlights.map((line) => (
+                      <li
+                        key={line}
+                        className="flex items-start gap-2 text-xs font-medium text-[#0c2340] sm:text-sm"
+                      >
+                        <span
+                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1e4d73]"
+                          aria-hidden
+                        />
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate(product.to)}
+                    className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0c2340] px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#14324d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e4d73] sm:w-auto"
+                  >
+                    Open workspace
+                    <ArrowUpRight className="h-4 w-4 opacity-90" aria-hidden />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <footer className="relative mt-12 rounded-2xl border border-[#d9dde2] bg-[#f8fafc] p-5">
+        <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5a6b7d]">
+          Account &amp; platform
+        </p>
+        <nav className="flex flex-wrap gap-2" aria-label="Quick links">
+          {QUICK_LINKS.map(({ label, to, icon: LinkIcon }) => (
+            <button
+              key={to}
+              type="button"
+              onClick={() => navigate(to)}
+              className="inline-flex items-center gap-2 rounded-lg border border-[#d9dde2] bg-white px-3 py-2 text-xs font-medium text-[#0c2340] transition hover:border-[#0c2340]/25 hover:bg-[#f1f4f8]"
+            >
+              <LinkIcon className="h-3.5 w-3.5 text-[#1e4d73]" aria-hidden />
+              {label}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </nav>
+      </footer>
     </div>
   );
 }

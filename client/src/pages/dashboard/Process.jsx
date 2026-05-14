@@ -70,7 +70,14 @@ export default function Process({
   generatingButtonLabel = 'Generating QA/QC Report...',
   /** 'qaqc' | 'tbe_tq' — selects backend prompt and report header */
   workflow = 'qaqc',
+  /** Overrides the label above the document type selector (e.g. TBE workspace). */
+  documentTypeFieldLabel = 'Engineering Document Type',
+  /** Optional copy for the support-document modal subtitle. */
+  supportModalDescription = 'Optional references to improve report quality.',
+  /** When set, swaps blue “QA shell” styling for teal/slate procurement UI (TBE workspace). */
+  workspaceSkin = 'default',
 } = {}) {
+  const procurement = workspaceSkin === 'procurement';
   const [documentType, setDocumentType] = useState('');
   const [isDocTypeOpen, setIsDocTypeOpen] = useState(false);
   const [mainDocument, setMainDocument] = useState(null);
@@ -242,12 +249,46 @@ export default function Process({
   }, [report]);
 
   return (
-    <div className="space-y-6 p-4 text-gray-800 dark:text-[#d6dcff] md:p-6">
-      <div className="rounded-2xl border border-[#c4d2f0] bg-white shadow-lg shadow-blue-100/50 dark:border-[#202a57] dark:bg-[#0d1431] dark:shadow-[#040816]/40">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#cfd9ee] px-5 py-4 dark:border-[#1d2750]">
+    <div
+      className={
+        procurement
+          ? 'space-y-6 text-slate-800 dark:text-slate-200'
+          : 'space-y-6 p-4 text-gray-800 dark:text-[#d6dcff] md:p-6'
+      }
+    >
+      <div
+        className={
+          procurement
+            ? 'rounded-2xl border border-teal-200/80 bg-white shadow-lg shadow-teal-900/5 dark:border-teal-800/40 dark:bg-[#0b1211] dark:shadow-black/30'
+            : 'rounded-2xl border border-[#c4d2f0] bg-white shadow-lg shadow-blue-100/50 dark:border-[#202a57] dark:bg-[#0d1431] dark:shadow-[#040816]/40'
+        }
+      >
+        <div
+          className={
+            procurement
+              ? 'flex flex-wrap items-start justify-between gap-3 border-b border-teal-100 px-5 py-4 dark:border-teal-900/40'
+              : 'flex flex-wrap items-start justify-between gap-3 border-b border-[#cfd9ee] px-5 py-4 dark:border-[#1d2750]'
+          }
+        >
           <div>
-            <h1 className="text-xl font-semibold text-[#0f1d44] dark:text-[#e9edff] md:text-2xl">{pageTitle}</h1>
-            <p className="mt-1 text-sm text-[#5d6f9d] dark:text-[#9aa8d6]">{pageDescription}</p>
+            <h1
+              className={
+                procurement
+                  ? 'text-xl font-semibold tracking-tight text-teal-950 dark:text-teal-50 md:text-2xl'
+                  : 'text-xl font-semibold text-[#0f1d44] dark:text-[#e9edff] md:text-2xl'
+              }
+            >
+              {pageTitle}
+            </h1>
+            <p
+              className={
+                procurement
+                  ? 'mt-1 text-sm text-teal-800/85 dark:text-teal-200/75'
+                  : 'mt-1 text-sm text-[#5d6f9d] dark:text-[#9aa8d6]'
+              }
+            >
+              {pageDescription}
+            </p>
           </div>
           {report ? (
             <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -272,22 +313,49 @@ export default function Process({
                   key={step.id}
                   className={`rounded-xl border px-3 py-2 ${
                     done || active
-                      ? 'border-blue-400/60 bg-blue-500/15'
-                      : 'border-[#c3d1ee] bg-[#f7faff] dark:border-[#2a3460] dark:bg-[#10193b]'
+                      ? procurement
+                        ? 'border-teal-400/55 bg-teal-500/12 dark:border-teal-500/35 dark:bg-teal-950/40'
+                        : 'border-blue-400/60 bg-blue-500/15'
+                      : procurement
+                        ? 'border-teal-200/90 bg-teal-50/60 dark:border-teal-900/50 dark:bg-[#0a1412]'
+                        : 'border-[#c3d1ee] bg-[#f7faff] dark:border-[#2a3460] dark:bg-[#10193b]'
                   }`}
                 >
                   <div className="flex items-center gap-2">
                     <span
                       className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
                         done || active
-                          ? 'bg-blue-500 text-white'
-                          : 'bg-[#e5ecff] text-[#5570aa] dark:bg-[#1c2548] dark:text-[#9aa8d6]'
+                          ? procurement
+                            ? 'bg-teal-600 text-white dark:bg-teal-500'
+                            : 'bg-blue-500 text-white'
+                          : procurement
+                            ? 'bg-teal-100 text-teal-900 dark:bg-[#132922] dark:text-teal-300'
+                            : 'bg-[#e5ecff] text-[#5570aa] dark:bg-[#1c2548] dark:text-[#9aa8d6]'
                       }`}
                     >
                       {step.id}
                     </span>
-                    <Icon size={14} className={done || active ? 'text-blue-300' : 'text-[#6480bc] dark:text-[#7f8dbb]'} />
-                    <span className="text-xs font-medium text-[#415e99] dark:text-[#d2d9f8]">{step.label}</span>
+                    <Icon
+                      size={14}
+                      className={
+                        done || active
+                          ? procurement
+                            ? 'text-teal-600 dark:text-teal-300'
+                            : 'text-blue-300'
+                          : procurement
+                            ? 'text-teal-700/70 dark:text-teal-400/70'
+                            : 'text-[#6480bc] dark:text-[#7f8dbb]'
+                      }
+                    />
+                    <span
+                      className={
+                        procurement
+                          ? 'text-xs font-medium text-teal-950 dark:text-teal-100/90'
+                          : 'text-xs font-medium text-[#415e99] dark:text-[#d2d9f8]'
+                      }
+                    >
+                      {step.label}
+                    </span>
                   </div>
                 </div>
               );
@@ -297,21 +365,50 @@ export default function Process({
       </div>
 
       <div className="grid grid-cols-12 gap-6">
-        <div className="col-span-12 space-y-5 rounded-2xl border border-[#c4d2f0] bg-white p-5 dark:border-[#202a57] dark:bg-[#0d1431] lg:col-span-7">
+        <div
+          className={
+            procurement
+              ? 'col-span-12 space-y-5 rounded-2xl border border-teal-200/80 bg-white p-5 dark:border-teal-800/45 dark:bg-[#0b1211] lg:col-span-7'
+              : 'col-span-12 space-y-5 rounded-2xl border border-[#c4d2f0] bg-white p-5 dark:border-[#202a57] dark:bg-[#0d1431] lg:col-span-7'
+          }
+        >
           {showDocumentTypeSelector ? (
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#3c5a95] dark:text-[#c9d3f8]">Engineering Document Type</label>
+              <label
+                className={
+                  procurement
+                    ? 'mb-2 block text-sm font-medium text-teal-900 dark:text-teal-200/90'
+                    : 'mb-2 block text-sm font-medium text-[#3c5a95] dark:text-[#c9d3f8]'
+                }
+              >
+                {documentTypeFieldLabel}
+              </label>
               <div ref={docTypeDropdownRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setIsDocTypeOpen((prev) => !prev)}
-                  className="flex w-full items-center justify-between rounded-lg border border-[#bdcceb] bg-[#f8fbff] px-3 py-2 text-left text-sm text-[#1f3569] dark:border-[#2b3766] dark:bg-[#111a3d] dark:text-[#e5eaff]"
+                  className={
+                    procurement
+                      ? 'flex w-full items-center justify-between rounded-lg border border-teal-200/90 bg-teal-50/50 px-3 py-2 text-left text-sm text-teal-950 dark:border-teal-800/50 dark:bg-[#0a1412] dark:text-teal-50'
+                      : 'flex w-full items-center justify-between rounded-lg border border-[#bdcceb] bg-[#f8fbff] px-3 py-2 text-left text-sm text-[#1f3569] dark:border-[#2b3766] dark:bg-[#111a3d] dark:text-[#e5eaff]'
+                  }
                 >
                   <span>{documentType || 'Select document type'}</span>
-                  <ChevronDown size={16} className="text-[#6f88be] dark:text-[#8ea0d3]" />
+                  <ChevronDown
+                    size={16}
+                    className={
+                      procurement ? 'text-teal-600/80 dark:text-teal-400/80' : 'text-[#6f88be] dark:text-[#8ea0d3]'
+                    }
+                  />
                 </button>
                 {isDocTypeOpen ? (
-                  <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-[#bdcceb] bg-white shadow-lg dark:border-[#2b3766] dark:bg-[#111a3d]">
+                  <div
+                    className={
+                      procurement
+                        ? 'absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-teal-200/90 bg-white shadow-lg dark:border-teal-800/50 dark:bg-[#0a1412]'
+                        : 'absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-[#bdcceb] bg-white shadow-lg dark:border-[#2b3766] dark:bg-[#111a3d]'
+                    }
+                  >
                     {documentTypes.map((type) => (
                       <button
                         key={type}
@@ -320,11 +417,15 @@ export default function Process({
                           setDocumentType(type);
                           setIsDocTypeOpen(false);
                         }}
-                        className={`w-full px-3 py-2 text-left text-sm hover:bg-[#e8f0ff] dark:hover:bg-[#182553] ${
+                        className={
                           documentType === type
-                            ? 'bg-[#1a2d68] text-white'
-                            : 'text-[#29457b] dark:text-[#d7dfff]'
-                        }`}
+                            ? procurement
+                              ? 'w-full bg-teal-700 px-3 py-2 text-left text-sm text-white dark:bg-teal-600'
+                              : 'w-full bg-[#1a2d68] px-3 py-2 text-left text-sm text-white'
+                            : procurement
+                              ? 'w-full px-3 py-2 text-left text-sm text-teal-950 hover:bg-teal-50 dark:text-teal-100 dark:hover:bg-[#132922]'
+                              : 'w-full px-3 py-2 text-left text-sm text-[#29457b] hover:bg-[#e8f0ff] dark:text-[#d7dfff] dark:hover:bg-[#182553]'
+                        }
                       >
                         {type}
                       </button>
@@ -335,14 +436,39 @@ export default function Process({
             </div>
           ) : null}
 
-          <div className="rounded-xl border border-dashed border-[#b9cbed] bg-[#f6f9ff] p-6 text-center dark:border-[#314073] dark:bg-[#10193b]">
-            <UploadCloud className="mx-auto mb-3 text-[#6783bf] dark:text-[#7f95d8]" size={34} />
-            <p className="mb-3 text-sm text-[#385793] dark:text-[#d6defe]">Drag and drop your file here</p>
+          <div
+            className={
+              procurement
+                ? 'rounded-xl border border-dashed border-teal-300/70 bg-teal-50/40 p-6 text-center dark:border-teal-700/50 dark:bg-[#0a1412]'
+                : 'rounded-xl border border-dashed border-[#b9cbed] bg-[#f6f9ff] p-6 text-center dark:border-[#314073] dark:bg-[#10193b]'
+            }
+          >
+            <UploadCloud
+              className={
+                procurement
+                  ? 'mx-auto mb-3 text-teal-600 dark:text-teal-400/90'
+                  : 'mx-auto mb-3 text-[#6783bf] dark:text-[#7f95d8]'
+              }
+              size={34}
+            />
+            <p
+              className={
+                procurement
+                  ? 'mb-3 text-sm text-teal-900 dark:text-teal-100/85'
+                  : 'mb-3 text-sm text-[#385793] dark:text-[#d6defe]'
+              }
+            >
+              Drag and drop your file here
+            </p>
             <input
               type="file"
               accept=".pdf,.docx,.txt,.csv,.md"
               onChange={(e) => handleProjectDocumentChange(e.target.files?.[0] || null)}
-              className="mx-auto block w-full max-w-xs text-xs text-[#5c77af] dark:text-[#99a9da] file:mr-3 file:rounded-md file:border-0 file:bg-blue-600 file:px-3 file:py-2 file:text-white hover:file:bg-blue-700"
+              className={
+                procurement
+                  ? 'mx-auto block w-full max-w-xs text-xs text-teal-800/80 file:mr-3 file:rounded-md file:border-0 file:bg-teal-600 file:px-3 file:py-2 file:text-white hover:file:bg-teal-700 dark:text-teal-300/80 dark:file:bg-teal-500 dark:hover:file:bg-teal-400'
+                  : 'mx-auto block w-full max-w-xs text-xs text-[#5c77af] dark:text-[#99a9da] file:mr-3 file:rounded-md file:border-0 file:bg-blue-600 file:px-3 file:py-2 file:text-white hover:file:bg-blue-700'
+              }
             />
             {mainDocument ? (
               <p className="mt-3 truncate text-xs text-emerald-600 dark:text-emerald-300">{mainDocument.name}</p>
@@ -350,17 +476,41 @@ export default function Process({
           </div>
 
           {mainDocument ? (
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#c3d1ee] bg-[#f7faff] px-3 py-2 dark:border-[#2b3766] dark:bg-[#10193b]">
+            <div
+              className={
+                procurement
+                  ? 'flex items-center justify-between gap-3 rounded-lg border border-teal-200/80 bg-teal-50/35 px-3 py-2 dark:border-teal-800/45 dark:bg-[#0a1412]'
+                  : 'flex items-center justify-between gap-3 rounded-lg border border-[#c3d1ee] bg-[#f7faff] px-3 py-2 dark:border-[#2b3766] dark:bg-[#10193b]'
+              }
+            >
               <div className="min-w-0">
-                <div className="text-sm font-medium text-[#1a3062] dark:text-[#e2e8ff]">Support Document</div>
-                <div className="truncate text-xs text-[#647eb4] dark:text-[#92a1cf]">
+                <div
+                  className={
+                    procurement
+                      ? 'text-sm font-medium text-teal-950 dark:text-teal-50'
+                      : 'text-sm font-medium text-[#1a3062] dark:text-[#e2e8ff]'
+                  }
+                >
+                  Support Document
+                </div>
+                <div
+                  className={
+                    procurement
+                      ? 'truncate text-xs text-teal-800/75 dark:text-teal-300/80'
+                      : 'truncate text-xs text-[#647eb4] dark:text-[#92a1cf]'
+                  }
+                >
                   {supportDocument ? supportDocument.name : 'Not attached'}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsSupportModalOpen(true)}
-                className="shrink-0 rounded-lg border border-[#9bb3e4] px-3 py-2 text-sm font-medium text-[#2e4f8f] hover:bg-[#e8f0ff] dark:border-[#3a497f] dark:text-[#d6defd] dark:hover:bg-[#192551]"
+                className={
+                  procurement
+                    ? 'shrink-0 rounded-lg border border-teal-400/50 px-3 py-2 text-sm font-medium text-teal-900 hover:bg-teal-100/60 dark:border-teal-600/50 dark:text-teal-100 dark:hover:bg-[#132922]'
+                    : 'shrink-0 rounded-lg border border-[#9bb3e4] px-3 py-2 text-sm font-medium text-[#2e4f8f] hover:bg-[#e8f0ff] dark:border-[#3a497f] dark:text-[#d6defd] dark:hover:bg-[#192551]'
+                }
               >
                 {supportDocument ? 'Change' : 'Add'}
               </button>
@@ -379,25 +529,57 @@ export default function Process({
               type="button"
               onClick={handleGenerate}
               disabled={!canGenerate}
-              className="rounded-lg bg-blue-600 text-white px-4 py-2 font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className={
+                procurement
+                  ? 'rounded-lg bg-teal-600 px-4 py-2 font-medium text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-500 dark:hover:bg-teal-400'
+                  : 'rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50'
+              }
             >
               {isGenerating ? generatingButtonLabel : generateButtonLabel}
             </button>
           </div>
         </div>
 
-        <div className="col-span-12 rounded-2xl border border-[#c4d2f0] bg-[#0b1220] p-4 dark:border-[#202a57] dark:bg-black lg:col-span-5">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-green-300 font-semibold">Processing Console</h2>
-            <span className="text-[11px] text-green-200/80">{isGenerating ? 'Running' : 'Idle'}</span>
+        <div
+          className={
+            procurement
+              ? 'col-span-12 rounded-2xl border border-sky-900/40 bg-[#050a0e] p-4 shadow-inner shadow-black/40 dark:border-sky-800/35 lg:col-span-5'
+              : 'col-span-12 rounded-2xl border border-[#c4d2f0] bg-[#0b1220] p-4 dark:border-[#202a57] dark:bg-black lg:col-span-5'
+          }
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <h2
+              className={
+                procurement ? 'font-semibold text-sky-300' : 'font-semibold text-green-300'
+              }
+            >
+              {procurement ? 'Run telemetry' : 'Processing Console'}
+            </h2>
+            <span
+              className={
+                procurement ? 'text-[11px] text-amber-200/85' : 'text-[11px] text-green-200/80'
+              }
+            >
+              {isGenerating ? 'Running' : 'Idle'}
+            </span>
           </div>
           <div
             ref={consoleBodyRef}
-            className="h-[320px] overflow-auto rounded-lg border border-[#1e2c47] bg-black/60 p-3 font-mono text-xs leading-6 text-green-200"
+            className={
+              procurement
+                ? 'h-[320px] overflow-auto rounded-lg border border-sky-900/45 bg-[#020608] p-3 font-mono text-xs leading-6 text-sky-100/95'
+                : 'h-[320px] overflow-auto rounded-lg border border-[#1e2c47] bg-black/60 p-3 font-mono text-xs leading-6 text-green-200'
+            }
           >
             <pre className="whitespace-pre-wrap break-words">
               {terminalOutput}
-              <span className="inline-block w-2 h-4 align-middle ml-0.5 bg-green-300 animate-pulse" />
+              <span
+                className={
+                  procurement
+                    ? 'ml-0.5 inline-block h-4 w-2 animate-pulse bg-amber-300 align-middle'
+                    : 'ml-0.5 inline-block h-4 w-2 animate-pulse bg-green-300 align-middle'
+                }
+              />
             </pre>
           </div>
 
@@ -406,7 +588,11 @@ export default function Process({
               type="button"
               onClick={() => setIsReportModalOpen(true)}
               disabled={!report?.id || isGenerating}
-              className="rounded-lg border border-gray-500 px-3 py-2 text-sm font-medium text-gray-200 hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+              className={
+                procurement
+                  ? 'rounded-lg border border-slate-600 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800/80 disabled:cursor-not-allowed disabled:opacity-50'
+                  : 'rounded-lg border border-gray-500 px-3 py-2 text-sm font-medium text-gray-200 hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50'
+              }
             >
               Open Report
             </button>
@@ -414,10 +600,14 @@ export default function Process({
               type="button"
               onClick={handlePrintReport}
               disabled={!report?.id || isGenerating}
-              className={`rounded-lg border px-3 py-2 text-sm font-medium text-center inline-flex items-center justify-center gap-1 ${
+              className={`rounded-lg border px-3 py-2 text-center text-sm font-medium inline-flex items-center justify-center gap-1 ${
                 report?.id
-                  ? 'border-green-500 text-green-300 hover:bg-green-950/30 disabled:opacity-50'
-                  : 'border-gray-500 text-gray-500'
+                  ? procurement
+                    ? 'border-amber-500/70 text-amber-200 hover:bg-amber-950/25 disabled:opacity-50'
+                    : 'border-green-500 text-green-300 hover:bg-green-950/30 disabled:opacity-50'
+                  : procurement
+                    ? 'border-slate-600 text-slate-500'
+                    : 'border-gray-500 text-gray-500'
               }`}
             >
               <Printer size={14} />
@@ -450,9 +640,7 @@ export default function Process({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Add Support Document</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                  Optional references to improve report quality.
-                </p>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{supportModalDescription}</p>
               </div>
               <button
                 type="button"
@@ -492,7 +680,11 @@ export default function Process({
               <button
                 type="button"
                 onClick={() => setIsSupportModalOpen(false)}
-                className="rounded-lg bg-blue-600 text-white px-4 py-2 font-medium hover:bg-blue-700"
+                className={
+                  procurement
+                    ? 'rounded-lg bg-teal-600 px-4 py-2 font-medium text-white hover:bg-teal-700'
+                    : 'rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700'
+                }
               >
                 Continue
               </button>

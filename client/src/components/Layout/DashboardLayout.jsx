@@ -20,8 +20,16 @@ export default function DashboardLayout() {
     sidebar = <Sidebar />;
   }
 
+  const lightHubShell = isMainDashboardShell(pathname);
+
   return (
-    <div className="flex h-screen overflow-hidden bg-[#F2F6FF] dark:bg-[#0f0f1b] text-gray-900 dark:text-white">
+    <div
+      className={
+        lightHubShell
+          ? 'flex h-screen overflow-hidden bg-[#eef1f5] text-[#0c2340]'
+          : 'flex h-screen overflow-hidden bg-[#F2F6FF] dark:bg-[#0f0f1b] text-gray-900 dark:text-white'
+      }
+    >
       {sidebar}
 
       <div className="flex flex-col flex-1 overflow-hidden">

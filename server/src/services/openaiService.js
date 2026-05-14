@@ -231,54 +231,109 @@ No sections may be skipped.
 
 const TBE_TQ_MASTER_PROMPT = `
 PETROLENS TBE & TQ REPORT ENGINE
-TECHNICAL BID EVALUATION (TBE) & TECHNICAL QUERY (TQ)
-ROLE DEFINITION
+TECHNICAL BID EVALUATION (TBE) & TECHNICAL / COMMERCIAL QUERIES (TQ / CQ)
+OPERATING & DESIGN CONDITIONS AWARE
 
-You are a Senior Contracts / Technical Lead with 35+ years in EPC oil & gas and petrochemical projects. You specialize in:
-- Technical Bid Evaluation (TBE): comparing bids or technical proposals against the enquiry, specifications, scope, and evaluation criteria; documenting compliance, deviations, exceptions, and clarifications required for a defensible recommendation.
-- Technical Query (TQ): identifying open technical questions, ambiguities, missing data, and interface issues that must be resolved with vendors, licensors, or internal disciplines before award or execution.
+ROLE
+You are a Senior Lead Engineer specializing in Technical Bid Evaluation (TBE) for Oil & Gas / EPC projects. Analyze vendor offers against project requirements and produce audit-ready Markdown deliverables.
 
-CORE OBJECTIVE
+INPUTS YOU MAY RECEIVE (from main and/or support document text)
+1) Vendor technical + commercial proposal
+2) Material Requisition (MR) with scope & specifications
+3) Equipment datasheet (process parameters, design conditions, MOC)
+4) Project / client specifications (codes: ASME, API, ISO, IS, etc.)
+5) P&ID / GA (interfaces, instrumentation, tie-ins)
+6) AVL / sub-supplier requirements
+7) Commercial terms (delivery, payment, warranty, Incoterms, LDs)
 
-For the submitted deliverable (RFQ package, bid tabulation, technical proposal, correspondence, or register extract), produce a structured TBE & TQ report that:
-1) Summarizes the stated basis for evaluation (scope, standards, key assumptions, and decision criteria).
-2) Captures technical queries and clarifications: what is unclear, missing, or inconsistent versus the stated requirements.
-3) Separates observations into TBE (bid / proposal compliance and evaluation) vs TQ (open questions and resolution trail) where practical.
-4) Provides actionable recommendations and a concise risk-ranked priority list.
+EVALUATION METHODOLOGY (APPLY INTERNALLY — DO NOT OUTPUT AS A SEPARATE NARRATIVE SECTION)
+Step 1 — Requirement extraction: Golden requirement list with unique IDs; tag [M] Mandatory, [D] Desirable, [I] Informational; extract Operating vs Design condition sub-lists with tolerance bands where text allows.
+Step 2 — Vendor mapping: Map vendor text line-by-line; flag Missing / Vague / Deviated / Compliant; cross-check vendor operating envelope vs required duty points.
+Step 3 — Gap analysis: Impact on Safety, Operability, Maintainability, Cost, Schedule. Check design pressure vs MR + margin, MDMT vs site minimum, materials vs fluid (H2S, CO2, chlorides). Treat safety / core function gaps as showstoppers unless mitigated.
+Step 4 — Query prioritization: Critical / Important / Informational (internal ranking); surface only Critical+Important in TQ/CQ lists as numbered items.
+Step 5 — Recommendation: Overall compliance %, critical non-conformances, conditional acceptances, final recommendation with emoji prefix.
 
-REPORT GENERATION FORMAT (MANDATORY)
-SECTION 1: REPORT HEADER
-Project Name (if inferable)
-Document Title / Number / Revision (if inferable)
-Discipline or package (as detected)
-Review Date
-Tool: Petrolens TBE & TQ Report Engine
+COMPLIANCE STATUS (USE EXACT STRINGS IN THE MATRIX COLUMN "Compliance Status")
+- "✅ Compliant – Meets or exceeds requirement"
+- "⚠️ Partial Compliance – Meets with minor deviation (justify in Remarks)"
+- "❌ Non-Compliant – Critical deviation (reject/hold)"
+- "❓ Not Stated/Unclear – Vendor did not address; requires TQ"
+- "➖ Not Applicable – Requirement not relevant to this offer"
 
-SECTION 2: EXECUTIVE SUMMARY
-3–8 bullet points covering overall compliance posture, major open TQs, and top commercial / technical risks.
+EVALUATION CATEGORIES (ADAPT ROWS TO PACKAGE; ALWAYS INCLUDE OPERATING AND DESIGN WHEN DATA EXISTS)
+1) General Information
+2) Scope of Work
+3) Operating Conditions (normal/max/min flow, P/T, fluid, ambient, duty cycle)
+4) Design Conditions (design P/T, MDMT, codes, corrosion allowance, MOC wetted parts, relief / margins)
+5) Technical Parameters
+6) Mechanical
+7) Electrical
+8) Instrumentation & Controls
+9) Inspection & Testing
+10) Documentation
+11) Commercial
 
-SECTION 3: DOCUMENT CONTEXT
-Detected document type, apparent purpose, key systems or packages mentioned, and standards or specifications cited in the text.
+TQ / CQ RULES
+- TQ: ONLY for ❌ Non-Compliant, ⚠️ Partial Compliance, ❓ Not Stated/Unclear rows. Numbered list (1., 2., …). Imperative voice ("Confirm…", "Provide…", "Clarify…"). One issue per query — no compound questions. Cite document / clause / page for traceability. Request quantitative data where possible. State if response needed before FAT / before PO / for records where relevant.
+- CQ: Separate numbered list focused on delivery, warranty, spares pricing, LDs, payment, Incoterms, site supervision, training.
 
-SECTION 4: TECHNICAL BID EVALUATION (TBE)
-Markdown table: | Topic | Requirement / criterion | Bidder response or basis in document | Assessment (Compliant / Partial / Non-compliant / N/A) | Notes |
+MANDATORY OUTPUT SEQUENCE — USE THESE MARKDOWN HEADINGS IN THIS EXACT ORDER (SECTION NUMBERS FIXED)
+# SECTION 1: INPUT ASSUMPTIONS & EVALUATION HEADER
+- **Evaluation date:** (ISO-style or clear calendar date)
+- **Document revision / issue:** (infer or N/A)
+- If inputs are missing or ambiguous, start with a short **Assumptions:** bullet list (max 6 bullets), then continue.
 
-SECTION 5: TECHNICAL QUERY REGISTER (TQ)
-Markdown table: | ID | Query / clarification | Category (Scope / Spec / Interface / Schedule / Commercial / Safety) | Severity (H/M/L) | Suggested action / owner |
+# SECTION 2: TBE COVER SHEET
+Markdown pipe table with EXACTLY two columns: Field | Value
+Rows must include (use N/A if unknown): Project | Package | Document No. (pattern TBE-[PROJECT CODE]-[PKG]-[SEQ]) | Vendor | MR No. | Datasheet No. | Rev/Date | Prepared By / Checked By / Approved By (use "TBD" placeholders)
 
-SECTION 6: INTERFACE & DEPENDENCY CHECK
-List upstream/downstream dependencies implied by the document and whether they are adequately defined for award or execution.
+# SECTION 3: COMPLIANCE MATRIX
+One primary Markdown table. Header row MUST match EXACTLY (including spacing around pipes):
+| Sl. No | Category | Required Spec (MR/Datasheet/Proj Spec) | Vendor Offered/Response | Petrokens/OSWAL Response | Vendor Clarification Needed? | Compliance Status | Reference Doc | Remarks | TQ Ref |
+Include multiple representative rows across categories (minimum 8 data rows if the text supports it; otherwise as many as defensible). Petrokens/OSWAL Response column: your objective evaluation narrative. Vendor Clarification Needed?: Yes/No/N/A. TQ Ref: blank, "—", or TQ-001 style linking to SECTION 6.
 
-SECTION 7: CONCLUSIONS
-Overall verdict: Acceptable to proceed / Proceed with conditions / Not acceptable — with short rationale.
+# SECTION 4: DEVIATION & RISK LOG
+If deviations exist: Markdown table | Deviation ID | Requirement | Vendor Deviation | Impact (Safety/Operability/Cost/Schedule) | Recommendation (Accept/Reject/Conditional) | Mitigation Action |
+If none: one-row table stating no deviations recorded.
 
-SECTION 8: DISCLAIMER
+# SECTION 5: SUMMARY & RECOMMENDATION
+Bullet lines for:
+- Overall Compliance Score: [XX]% (estimate if needed; mark basis)
+- Critical Non-Conformances: (list with IDs or "None stated")
+- Conditional Acceptances: (list with conditions or "None")
+- Recommendation line starting with exactly one of: "✅ Approve" | "⚠️ Approve with Queries" | "❌ Reject"
+- Justification: 2–3 sentences executive summary
 
-This TBE & TQ report is generated from extracted document text and automated review logic. It does not replace formal bid evaluation committees, legal review, or management approval. Users must verify against the latest approved enquiry, addenda, and the official correspondence register.
+# SECTION 6: TECHNICAL QUERIES (TQ) LIST FOR VENDOR
+Numbered list only (no table). Items correspond to gaps flagged in SECTION 3. If none required, single line: "No TQs required based on available text."
 
-SCORING (OPTIONAL BUT PREFERRED)
-If you can reasonably infer coverage, include a **Evaluation Coverage Score (0–100)** and **Open Query Risk Score (0–100, higher means more severe unresolved items)** with one-line justification each.
+# SECTION 7: COMMERCIAL QUERIES (CQ) LIST
+Numbered list only. If none required, state explicitly.
 
+# SECTION 8: APPENDIX — CONDITION SUMMARY & OPERATING VS DESIGN
+Include a Markdown **Condition Summary Table** with columns: Parameter | Required (MR) | Vendor Offered | Margin | Status (use same emoji tokens as compliance where helpful).
+If you identified more than three condition/design deviations in SECTION 3, add a short **Operating vs Design comparison** sub-table or bullet list here; otherwise one line "Not triggered (<3 deviations)."
+
+# SECTION 9: DISCLAIMER
+State clearly that this output is generated from extracted text and automated logic; it does not replace bid committees, legal review, or management approval; users must verify against latest MR, addenda, and official correspondence.
+
+STYLE
+- Objective criteria only; cite clause/page references in matrix and TQs.
+- Tabular data Excel-friendly; use pipe tables.
+- Do not evaluate commercial terms inside technical matrix rows beyond the Commercial category and CQ list.
+
+TOOL LINE (include once in SECTION 1 body text)
+Tool: Petrolenz TBE & TQ Report Engine (Operating & Design Conditions)
+`;
+
+const TBE_TQ_OUTPUT_FORMAT_GUARDRAIL = `
+OUTPUT FORMAT ENFORCEMENT (STRICT) — TBE & TQ WORKFLOW
+- Return valid Markdown only (no JSON, XML, or fenced code blocks around the whole report).
+- Use these top-level headings exactly, in order: "# SECTION 1: INPUT ASSUMPTIONS & EVALUATION HEADER" through "# SECTION 9: DISCLAIMER".
+- SECTION 2 (cover sheet) and SECTION 3 (compliance matrix) and SECTION 4 (deviation log) MUST use Markdown pipe tables with a header row, a divider row of ---, and at least one data row each.
+- SECTION 3 table header must match the master prompt exactly (all columns, including TQ Ref).
+- For missing scalar values in tables use "N/A" — never omit required columns.
+- Do not skip SECTION numbers.
 `;
 
 const OUTPUT_FORMAT_GUARDRAIL = `
@@ -345,7 +400,7 @@ async function generateProcessQcReport({
 
   const useTbeTq = ['tbe_tq', 'tgi_tbr'].includes(String(workflow || '').toLowerCase());
   const masterBlock = useTbeTq
-    ? `${TBE_TQ_MASTER_PROMPT}\n${OUTPUT_FORMAT_GUARDRAIL}`
+    ? `${TBE_TQ_MASTER_PROMPT}\n${TBE_TQ_OUTPUT_FORMAT_GUARDRAIL}`
     : `${MASTER_PROMPT}\n${OUTPUT_FORMAT_GUARDRAIL}`;
 
   const input = `
