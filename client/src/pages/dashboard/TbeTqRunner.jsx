@@ -87,6 +87,9 @@ export default function TbeTqRunner({
   supportModalDescription,
   pageTitle = 'TBE / TQ',
   pageDescription,
+  /** Short product intro shown as a compact card (preferred over a long pageDescription). */
+  introLead,
+  introBullets,
   generateButtonLabel = 'Run TBE (phase 1)',
   generatingButtonLabel = 'Generating…',
   initialLogs = [],
@@ -599,11 +602,30 @@ export default function TbeTqRunner({
   return (
     <div className="space-y-6">
       <section className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-950">
-        <div className="border-b border-stone-100 px-5 py-5 dark:border-zinc-800 sm:px-6">
+        <div className="border-b border-stone-100 px-6 py-6 dark:border-zinc-800 sm:px-8 sm:py-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-bold tracking-tight text-stone-900 dark:text-stone-50 sm:text-2xl">{pageTitle}</h2>
-              {pageDescription ? (
+            <div className="min-w-0 flex-1">
+              <h2 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-50 sm:text-3xl">{pageTitle}</h2>
+              {introLead || (introBullets && introBullets.length > 0) ? (
+                <div className="mt-3 max-w-2xl rounded-xl border border-stone-200/90 bg-gradient-to-br from-stone-50/95 via-white to-violet-50/40 px-5 py-4 shadow-sm dark:border-zinc-700 dark:from-zinc-900/80 dark:via-zinc-950 dark:to-violet-950/20">
+                  {introLead ? (
+                    <p className="text-base font-semibold leading-snug text-stone-800 dark:text-stone-100">{introLead}</p>
+                  ) : null}
+                  {introBullets && introBullets.length > 0 ? (
+                    <ul className={`space-y-2 ${introLead ? 'mt-3' : ''}`}>
+                      {introBullets.map((line) => (
+                        <li key={line} className="flex gap-2 text-sm leading-snug text-stone-600 dark:text-zinc-400">
+                          <Check
+                            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                            aria-hidden
+                          />
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              ) : pageDescription ? (
                 <p className="mt-1 max-w-3xl text-sm leading-relaxed text-stone-600 dark:text-zinc-400">{pageDescription}</p>
               ) : null}
             </div>
@@ -620,7 +642,7 @@ export default function TbeTqRunner({
         </div>
 
         <div
-          className="border-b border-stone-200 bg-gradient-to-br from-stone-50 via-white to-amber-50/30 px-3 py-4 dark:border-zinc-800 dark:from-zinc-950 dark:via-zinc-950 dark:to-amber-950/25 sm:px-5"
+          className="border-b border-stone-200 bg-gradient-to-br from-stone-50 via-white to-amber-50/30 px-4 py-5 dark:border-zinc-800 dark:from-zinc-950 dark:via-zinc-950 dark:to-amber-950/25 sm:px-7 sm:py-6"
           aria-label="TBE bundle progress"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -633,7 +655,7 @@ export default function TbeTqRunner({
                   {TBE_PHASE1_STEPS.length} TBE + {TBE_PHASE2_STEPS.length} TQ
                 </span>
               </div>
-              <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-stone-600 dark:text-zinc-400">
+              <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-stone-600 dark:text-zinc-400">
                 {progressUi.statusLine}
               </p>
             </div>
@@ -687,8 +709,8 @@ export default function TbeTqRunner({
             })}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-0.5 gap-y-3 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-x-1">
-            <span className="mr-0.5 shrink-0 self-center rounded-full bg-amber-100/90 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-amber-950 dark:bg-amber-950/50 dark:text-amber-100">
+          <div className="mt-3 flex flex-nowrap items-center gap-x-0 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:thin] sm:gap-x-0.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-stone-300/80 dark:[&::-webkit-scrollbar-thumb]:bg-zinc-600">
+            <span className="mr-0.5 shrink-0 rounded-full bg-amber-100/90 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-amber-950 dark:bg-amber-950/50 dark:text-amber-100">
               TBE
             </span>
             {ALL_RUN_STEPS.map((s, i) => {
@@ -699,20 +721,20 @@ export default function TbeTqRunner({
               return (
                 <div key={s.key} className="flex shrink-0 items-center">
                   {i > 0 ? (
-                    <ChevronRight className="mx-0.5 h-3.5 w-3.5 shrink-0 self-center text-stone-300 dark:text-zinc-600" aria-hidden />
+                    <ChevronRight className="mx-0.5 h-3 w-3 shrink-0 text-stone-300 dark:text-zinc-600 sm:h-3.5 sm:w-3.5" aria-hidden />
                   ) : null}
                   {showTqBadge ? (
-                    <span className="mx-1 shrink-0 self-center rounded-full bg-emerald-100/90 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-emerald-950 dark:bg-emerald-950/45 dark:text-emerald-100">
+                    <span className="mx-0.5 shrink-0 rounded-full bg-emerald-100/90 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-emerald-950 dark:bg-emerald-950/45 dark:text-emerald-100 sm:mx-1 sm:px-2 sm:py-1 sm:text-[9px]">
                       TQ
                     </span>
                   ) : null}
                   <div
                     title={s.detail}
                     aria-current={active ? 'step' : undefined}
-                    className="flex w-[4.75rem] flex-col items-center gap-1 sm:w-[5.5rem]"
+                    className="flex w-[3.85rem] flex-col items-center gap-0.5 sm:w-[4.5rem]"
                   >
                     <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold tabular-nums shadow-sm transition sm:h-11 sm:w-11 ${
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-bold tabular-nums shadow-sm transition sm:h-10 sm:w-10 sm:text-xs ${
                         done
                           ? 'border-emerald-500 bg-emerald-500 text-white dark:border-emerald-400 dark:bg-emerald-600'
                           : active && isGenerating
@@ -723,17 +745,17 @@ export default function TbeTqRunner({
                       }`}
                     >
                       {done ? (
-                        <Check className="h-4 w-4 text-white dark:text-white" aria-hidden />
+                        <Check className="h-3.5 w-3.5 text-white dark:text-white sm:h-4 sm:w-4" aria-hidden />
                       ) : active && isGenerating ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-amber-700 dark:text-amber-300" aria-hidden />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-700 dark:text-amber-300 sm:h-4 sm:w-4" aria-hidden />
                       ) : (
                         <span>{i + 1}</span>
                       )}
                     </div>
-                    <span className="text-[9px] font-bold tabular-nums text-stone-500 dark:text-zinc-500">
+                    <span className="text-[8px] font-bold tabular-nums text-stone-500 dark:text-zinc-500 sm:text-[9px]">
                       {i + 1}/{ALL_RUN_STEPS.length}
                     </span>
-                    <span className="line-clamp-2 min-h-[2.25rem] w-full text-center text-[10px] font-semibold leading-snug text-stone-900 dark:text-stone-50">
+                    <span className="line-clamp-2 min-h-[2rem] w-full text-center text-[9px] font-semibold leading-tight text-stone-900 dark:text-stone-50 sm:min-h-[2.25rem] sm:text-[10px] sm:leading-snug">
                       {s.label}
                     </span>
                   </div>
@@ -743,13 +765,13 @@ export default function TbeTqRunner({
           </div>
         </div>
 
-        <div className="p-5 sm:p-6">
-          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-            <div className="min-w-0 space-y-5">
+        <div className="p-6 sm:p-8">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)]">
+            <div className="min-w-0 space-y-6">
             <div>
               <label
                 htmlFor="tbe-doc-type"
-                className="mb-2 block text-sm font-semibold text-stone-800 dark:text-stone-200"
+                className="mb-2.5 block text-base font-semibold text-stone-800 dark:text-stone-200"
               >
                 {documentTypeFieldLabel}
               </label>
@@ -757,7 +779,7 @@ export default function TbeTqRunner({
                 id="tbe-doc-type"
                 value={documentType}
                 onChange={(e) => setDocumentType(e.target.value)}
-                className="w-full appearance-none rounded-xl border-2 border-stone-200 bg-stone-50/80 px-4 py-3 text-sm font-medium text-stone-900 shadow-sm outline-none transition focus:border-amber-600 focus:ring-2 focus:ring-amber-600/20 dark:border-zinc-600 dark:bg-zinc-900 dark:text-stone-100 dark:focus:border-amber-500"
+                className="w-full appearance-none rounded-xl border-2 border-stone-200 bg-stone-50/80 px-4 py-3.5 text-base font-medium text-stone-900 shadow-sm outline-none transition focus:border-amber-600 focus:ring-2 focus:ring-amber-600/20 dark:border-zinc-600 dark:bg-zinc-900 dark:text-stone-100 dark:focus:border-amber-500 sm:py-4"
               >
                 <option value="">Select…</option>
                 {documentTypes.map((type) => (
@@ -768,9 +790,9 @@ export default function TbeTqRunner({
               </select>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-stone-500 dark:text-zinc-500">
+                <p className="mb-2.5 text-sm font-bold uppercase tracking-[0.12em] text-stone-500 dark:text-zinc-500">
                   Primary
                 </p>
                 <label
@@ -787,7 +809,7 @@ export default function TbeTqRunner({
                   }}
                   onDragLeave={() => setDragPrimary(false)}
                   onDrop={onPrimaryDrop}
-                  className={`flex min-h-[9.5rem] cursor-pointer flex-col justify-center rounded-2xl border-2 border-dashed px-4 py-5 text-center transition ${
+                  className={`flex min-h-[12.5rem] cursor-pointer flex-col justify-center rounded-2xl border-2 border-dashed px-5 py-6 text-center transition sm:min-h-[14rem] ${
                     isValidatingPrimaryFile ? 'pointer-events-none opacity-60' : ''
                   } ${
                     dragPrimary
@@ -795,9 +817,9 @@ export default function TbeTqRunner({
                       : 'border-stone-300 bg-stone-50/60 hover:border-amber-400/70 dark:border-zinc-600 dark:bg-zinc-900/50'
                   }`}
                 >
-                  <Paperclip className="mx-auto mb-2 h-8 w-8 text-amber-700 dark:text-amber-400" aria-hidden />
-                  <span className="text-sm font-semibold text-stone-800 dark:text-stone-100">Primary file</span>
-                  <span className="mt-1 text-xs text-stone-500 dark:text-zinc-500">
+                  <Paperclip className="mx-auto mb-3 h-10 w-10 text-amber-700 dark:text-amber-400 sm:h-12 sm:w-12" aria-hidden />
+                  <span className="text-base font-semibold text-stone-800 dark:text-stone-100">Primary file</span>
+                  <span className="mt-2 text-sm text-stone-500 dark:text-zinc-500">
                     One file only · drag & drop or browse · PDF, DOCX, TXT, CSV, MD
                   </span>
                   <input
@@ -813,13 +835,13 @@ export default function TbeTqRunner({
                       e.target.value = '';
                     }}
                   />
-                  <span className="mt-3 inline-flex items-center justify-center rounded-lg bg-amber-700 px-3 py-2 text-xs font-bold uppercase tracking-wide text-white dark:bg-amber-600">
+                  <span className="mt-4 inline-flex items-center justify-center rounded-lg bg-amber-700 px-5 py-3 text-sm font-bold uppercase tracking-wide text-white dark:bg-amber-600">
                     {isValidatingPrimaryFile ? 'Checking…' : 'Browse files'}
                   </span>
                 </label>
                 {mainDocuments.length > 0 ? (
                   <div className="mt-2 space-y-2">
-                    <ul className="max-h-36 space-y-1.5 overflow-y-auto text-left text-xs">
+                    <ul className="max-h-40 space-y-2 overflow-y-auto text-left text-sm sm:max-h-44">
                       {mainDocuments.map((f, i) => (
                         <li
                           key={primaryFileKey(f)}
@@ -861,16 +883,16 @@ export default function TbeTqRunner({
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-stone-500 dark:text-zinc-500">
+                <p className="mb-2.5 text-sm font-bold uppercase tracking-[0.12em] text-stone-500 dark:text-zinc-500">
                   Reference (optional)
                 </p>
-                <div className="flex min-h-[9.5rem] flex-col justify-between rounded-2xl border border-stone-200 bg-white px-4 py-4 dark:border-zinc-700 dark:bg-zinc-900/60">
-                  <div className="max-h-32 min-h-[3rem] space-y-1.5 overflow-y-auto text-left">
+                <div className="flex min-h-[12.5rem] flex-col justify-between rounded-2xl border border-stone-200 bg-white px-5 py-5 dark:border-zinc-700 dark:bg-zinc-900/60 sm:min-h-[14rem]">
+                  <div className="max-h-44 min-h-[4rem] space-y-2 overflow-y-auto text-left sm:max-h-52">
                     {supportDocuments.length > 0 ? (
                       supportDocuments.map((f, i) => (
                         <div
                           key={supportFileKey(f)}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50/80 px-2 py-1.5 text-xs dark:border-zinc-600 dark:bg-zinc-900/60"
+                          className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50/80 px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-900/60"
                         >
                           <span className="min-w-0 flex-1 truncate font-medium text-stone-800 dark:text-stone-200" title={f.name}>
                             {f.name}
@@ -885,19 +907,19 @@ export default function TbeTqRunner({
                         </div>
                       ))
                     ) : (
-                      <p className="text-xs leading-relaxed text-stone-500 dark:text-zinc-400">
+                      <p className="text-sm leading-relaxed text-stone-500 dark:text-zinc-400">
                         No reference files yet. Optional — add specs, addenda, prior correspondence, or other context (up to{' '}
                         {MAX_REFERENCE_FILES} files).
                       </p>
                     )}
                   </div>
-                  <p className="mt-2 text-[11px] text-stone-500 dark:text-zinc-500">
+                  <p className="mt-3 text-xs font-medium text-stone-500 dark:text-zinc-500 sm:text-sm">
                     {supportDocuments.length}/{MAX_REFERENCE_FILES} attached
                   </p>
                   <button
                     type="button"
                     onClick={() => setIsSupportModalOpen(true)}
-                    className="mt-3 w-full rounded-lg border border-amber-700/40 bg-amber-50 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-950/70"
+                    className="mt-4 w-full rounded-lg border border-amber-700/40 bg-amber-50 py-3 text-base font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-950/70"
                   >
                     {supportDocuments.length ? 'Manage references' : 'Attach'}
                   </button>
@@ -916,11 +938,11 @@ export default function TbeTqRunner({
               type="button"
               onClick={runTbe}
               disabled={!canRunTbe}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-700 to-orange-700 px-4 py-3.5 text-sm font-bold uppercase tracking-wide text-white shadow-lg shadow-amber-900/25 transition hover:from-amber-600 hover:to-orange-600 disabled:cursor-not-allowed disabled:opacity-45 dark:from-amber-600 dark:to-orange-600"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-700 to-orange-700 px-5 py-4 text-base font-bold uppercase tracking-wide text-white shadow-lg shadow-amber-900/25 transition hover:from-amber-600 hover:to-orange-600 disabled:cursor-not-allowed disabled:opacity-45 dark:from-amber-600 dark:to-orange-600 sm:py-5 sm:text-lg"
             >
               {isGenerating && genPhase === 'tbe' ? (
                 <>
-                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                  <Loader2 className="h-6 w-6 animate-spin sm:h-7 sm:w-7" aria-hidden />
                   {generatingButtonLabel}
                 </>
               ) : (
@@ -1002,7 +1024,7 @@ export default function TbeTqRunner({
               </div>
             ) : null}
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <button
                 type="button"
                 onClick={() => {
@@ -1011,7 +1033,7 @@ export default function TbeTqRunner({
                   setIsReportModalOpen(true);
                 }}
                 disabled={!(tbeReport?.id || tqReport?.id) || isGenerating}
-                className="rounded-xl border-2 border-stone-200 bg-white py-2.5 text-sm font-semibold text-stone-800 hover:border-amber-600/50 hover:bg-amber-50/50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-zinc-600 dark:bg-zinc-900 dark:text-stone-100 dark:hover:border-amber-500/40"
+                className="min-h-[3.25rem] rounded-xl border-2 border-stone-200 bg-white py-3 text-base font-semibold text-stone-800 hover:border-amber-600/50 hover:bg-amber-50/50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-zinc-600 dark:bg-zinc-900 dark:text-stone-100 dark:hover:border-amber-500/40 sm:min-h-[3.5rem]"
               >
                 View report
               </button>
@@ -1019,25 +1041,25 @@ export default function TbeTqRunner({
                 type="button"
                 onClick={handlePrintReport}
                 disabled={!(tbeReport?.id || tqReport?.id) || isGenerating}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-stone-800 bg-stone-900 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-45 dark:border-zinc-500 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+                className="inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-xl border-2 border-stone-800 bg-stone-900 py-3 text-base font-semibold text-white hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-45 dark:border-zinc-500 dark:bg-zinc-800 dark:hover:bg-zinc-700 sm:min-h-[3.5rem]"
               >
-                <Printer className="h-4 w-4" aria-hidden />
+                <Printer className="h-5 w-5" aria-hidden />
                 Print PDF
               </button>
             </div>
             </div>
 
             <aside className="flex min-h-0 flex-col lg:sticky lg:top-4">
-            <div className="flex min-h-[14rem] flex-1 flex-col rounded-2xl border border-stone-200 bg-gradient-to-b from-stone-50 to-white dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-950">
-              <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3 dark:border-zinc-800">
-                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">Log</h3>
-                <span className="rounded-md bg-stone-200/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
+            <div className="flex min-h-[20rem] flex-1 flex-col rounded-2xl border border-stone-200 bg-gradient-to-b from-stone-50 to-white dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-950 lg:min-h-[26rem]">
+              <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4 dark:border-zinc-800">
+                <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">Log</h3>
+                <span className="rounded-md bg-stone-200/80 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
                   {isGenerating ? 'Working' : tqReport || (tqSkipped && tbeReport) ? 'Done' : 'Standby'}
                 </span>
               </div>
               <ul
                 ref={activityRef}
-                className="max-h-[min(32rem,60vh)] flex-1 space-y-2 overflow-y-auto px-4 py-3 text-sm lg:max-h-[min(40rem,70vh)]"
+                className="max-h-[min(36rem,65vh)] flex-1 space-y-2.5 overflow-y-auto px-5 py-4 text-base leading-relaxed lg:max-h-[min(48rem,78vh)]"
               >
                 {logs.map((line, i) => (
                   <li
