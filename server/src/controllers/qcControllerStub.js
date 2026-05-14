@@ -11,15 +11,15 @@ const REPORT_ENGINE_BANNER = [
   'WITH INTEGRATED 4000-RULE ENGINEERING QA RULE',
   'LIBRARY',
 ];
-const REPORT_ENGINE_BANNER_TGI = [
-  'PETROLENS TGI/TBR REPORT ENGINE',
-  'TECHNICAL GAP IDENTIFICATION & TECHNICAL BASIS REVIEW',
-  'PROCESS DELIVERABLE REVIEW WORKFLOW',
+const REPORT_ENGINE_BANNER_TBE_TQ = [
+  'PETROLENS TBE & TQ REPORT ENGINE',
+  'TECHNICAL BID EVALUATION & TECHNICAL QUERY WORKFLOW',
+  'BID / PROPOSAL AND TECHNICAL CORRESPONDENCE REVIEW',
 ];
 const REPORT_FOOTER_BLOCK = (generatedAtIso, workflow) => {
   const engineLine =
-    workflow === 'tgi_tbr'
-      ? '**Report Engine:** Petrolens TGI/TBR Report Engine v1.0 | Workflow: Gap identification & technical basis review'
+    workflow === 'tbe_tq'
+      ? '**Report Engine:** Petrolenz TBE & TQ Report Engine v1.0 | Workflow: Technical bid evaluation & technical query resolution'
       : '**Report Engine:** Petrolens QA/QC Report Engine v4.2 | Rule Library: 4,000 Rules | Batch Execution: 40/40';
   return [
     '---',
@@ -34,11 +34,13 @@ const REPORT_FOOTER_BLOCK = (generatedAtIso, workflow) => {
 
 function normalizeWorkflow(value) {
   const v = String(value || '').trim().toLowerCase().replace(/-/g, '_');
-  if (v === 'tgi_tbr' || v === 'tgitbr') return 'tgi_tbr';
+  if (v === 'tbe_tq' || v === 'tbetq') return 'tbe_tq';
+  if (v === 'tgi_tbr' || v === 'tgitbr') return 'tbe_tq';
   return 'qaqc';
 }
 
 function inferReportCategory(documentType) {
+  const dt = String(documentType || '').trim();
   if (/piping/i.test(dt)) return 'Piping';
   if (/pipeline/i.test(dt)) return 'Pipeline';
   if (/instrument/i.test(dt)) return 'Instrumentation';
@@ -144,8 +146,8 @@ async function buildProcessReport({
   // Keep disclaimer section produced by AI, then append fixed final footer block.
   const aiMarkdownWithFooter = `${String(aiMarkdown || '').trim()}\n\n${footerBlock}`;
 
-  const bannerLines = workflow === 'tgi_tbr' ? REPORT_ENGINE_BANNER_TGI : REPORT_ENGINE_BANNER;
-  const reportTitleSuffix = workflow === 'tgi_tbr' ? 'TGI/TBR Report' : 'QA/QC Report';
+  const bannerLines = workflow === 'tbe_tq' ? REPORT_ENGINE_BANNER_TBE_TQ : REPORT_ENGINE_BANNER;
+  const reportTitleSuffix = workflow === 'tbe_tq' ? 'TBE & TQ Report' : 'QA/QC Report';
 
   const report_markdown = [
     `# ${bannerLines[0]}`,
@@ -288,8 +290,8 @@ exports.generateProcessReportStream = async (req, res) => {
     sendEvent('log', { line: `Support document: ${sup?.originalname || 'Not provided'}` });
     sendEvent('log', {
       line:
-        workflow === 'tgi_tbr'
-          ? 'Submitting request to TGI/TBR engine...'
+        workflow === 'tbe_tq'
+          ? 'Submitting request to TBE & TQ engine...'
           : 'Submitting request to QA/QC engine...',
     });
 
@@ -392,10 +394,14 @@ exports.downloadProcessReport = async (req, res) => {
 
   const markdown = String(record.report_markdown || '').trim();
   const qaqcHeader = markdown.match(/^#\s*(.+?)\s+QA\/QC\s+Report\s*$/im);
-  const tgiHeader = markdown.match(/^#\s*(.+?)\s+TGI\/TBR\s+Report\s*$/im);
+  const tbeTqHeader = markdown.match(/^#\s*(.+?)\s+TBE\s*(?:&|and)\s*TQ\s+Report\s*$/im);
+  const legacyTgiHeader = markdown.match(/^#\s*(.+?)\s+TGI\/TBR\s+Report\s*$/im);
   const reportCategory =
-    tgiHeader?.[1]?.trim() || qaqcHeader?.[1]?.trim() || inferReportCategory(record.document_type);
-  const reportKind = tgiHeader ? 'tgi_tbr' : 'qaqc';
+    tbeTqHeader?.[1]?.trim() ||
+    legacyTgiHeader?.[1]?.trim() ||
+    qaqcHeader?.[1]?.trim() ||
+    inferReportCategory(record.document_type);
+  const reportKind = tbeTqHeader || legacyTgiHeader ? 'tbe_tq' : 'qaqc';
 
   let userDisplayName = 'Authorized User';
   try {

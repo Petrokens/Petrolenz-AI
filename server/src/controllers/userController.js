@@ -1,5 +1,9 @@
+const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const Role = require('../models/Role');
+
+/** Same rule as auth registration — optional on admin user update. */
+const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 
 // ------------------------------
 // GET all users
@@ -18,6 +22,7 @@ exports.getUsers = async (req, res) => {
       user_id: user.user_id,
       username: user.username,
       email: user.email,
+      role_id: user.role_id,
       role: roleMap.get(user.role_id) || null,
     }));
 
@@ -97,22 +102,32 @@ exports.getUserById = async (req, res) => {
 // ------------------------------
 exports.updateUser = async (req, res) => {
   const { user_id } = req.params;
-  const { username, email, role_id } = req.body;
+  const { username, email, role_id, password } = req.body;
 
   if (!username || !email || !role_id) {
     return res.status(400).json({ error: 'Username, email, and role_id are required' });
   }
 
+  const setDoc = {
+    username,
+    email: String(email).toLowerCase(),
+    role_id,
+  };
+
+  if (password != null && String(password).trim() !== '') {
+    const raw = String(password);
+    if (!passwordRegex.test(raw)) {
+      return res.status(400).json({ error: 'Password must be strong and meet complexity requirements.' });
+    }
+    setDoc.password = await bcrypt.hash(raw, 10);
+    setDoc.refresh_token = null;
+    setDoc.refresh_token_expires = null;
+  }
+
   try {
     const user = await User.findOneAndUpdate(
       { user_id },
-      {
-        $set: {
-          username,
-          email: String(email).toLowerCase(),
-          role_id,
-        },
-      },
+      { $set: setDoc },
       { new: true }
     ).select('user_id username email role_id');
 

@@ -68,7 +68,7 @@ export default function Process({
   implicitDocumentType = 'Engineering Document',
   generateButtonLabel = 'Start QA/QC Analysis',
   generatingButtonLabel = 'Generating QA/QC Report...',
-  /** 'qaqc' | 'tgi_tbr' — selects backend prompt and report header */
+  /** 'qaqc' | 'tbe_tq' — selects backend prompt and report header */
   workflow = 'qaqc',
 } = {}) {
   const [documentType, setDocumentType] = useState('');

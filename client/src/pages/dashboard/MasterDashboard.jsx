@@ -1,23 +1,23 @@
 import { useNavigate } from 'react-router-dom';
 import { ClipboardCheck, Route } from 'lucide-react';
-import { QA_QC_PROCESS, TGI_TBR_DASHBOARD } from '@/lib/dashboardPaths';
+import { QA_QC_PROCESS, TBE_TQ_DASHBOARD } from '@/lib/dashboardPaths';
 
 const PRODUCTS = [
   {
     id: 'qaqc',
     title: 'QA/QC',
     description:
-      'Process engineering document QA/QC: upload drawings and datasheets, then generate a structured QA/QC report.',
+      'Engineering QA/QC across all disciplines—process, piping, mechanical, electrical, instrumentation, HVAC, telecom, HSE, civil & structural, and general deliverables. Upload project documents and generate a structured QA/QC report from the workspace that matches your department.',
     to: QA_QC_PROCESS,
     icon: ClipboardCheck,
     accent: 'from-[#4E8CFB] to-[#306fe0]',
   },
   {
-    id: 'tgi-tbr',
-    title: 'TGI/TBR',
+    id: 'tbe-tq',
+    title: 'TBE & TQ',
     description:
-      'Technical query and technical bulletin register workflow: upload documents and run the TGI/TBR report engine.',
-    to: TGI_TBR_DASHBOARD,
+      'Technical Bid Evaluation (TBE) and Technical Query (TQ) for procurement and project packages—upload enquiry documents, vendor proposals, tabulations, or technical correspondence and run the structured TBE & TQ report engine.',
+    to: TBE_TQ_DASHBOARD,
     icon: Route,
     accent: 'from-[#0B4D99] to-[#1e6fd9]',
   },
@@ -32,13 +32,6 @@ export default function MasterDashboard() {
         <h1 className="text-2xl font-bold tracking-tight text-[#0f172a] dark:text-white">
           Products
         </h1>
-        <p className="mt-1 text-sm text-[#5d6f9d] dark:text-[#9aa8d6]">
-          Account pages use <span className="font-mono text-xs">/dashboard/profile</span> and{' '}
-          <span className="font-mono text-xs">/dashboard/settings</span>. System and Administration links go to{' '}
-          <span className="font-mono text-xs">/dashboard/qa-qc/…</span>. Open QA/QC from the cards or sidebar (
-          <span className="font-mono text-xs">/dashboard/qa-qc/process</span>); TGI/TBR at{' '}
-          <span className="font-mono text-xs">/dashboard/tgi-tbr/dashboard</span>.
-        </p>
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">

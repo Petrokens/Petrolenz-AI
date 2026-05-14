@@ -4,7 +4,10 @@ const SidebarItem = require('../../models/SidebarItem');
 /** Map legacy flat /dashboard/* paths to product namespaces (Mongo may still have old values). */
 function normalizeDashboardItemPath(path) {
   if (!path || typeof path !== 'string') return path;
-  const t = path.trim();
+  let t = path.trim();
+  if (t.startsWith('/dashboard/tgi-tbr')) {
+    t = t.replace(/^\/dashboard\/tgi-tbr/i, '/dashboard/tbe-tq');
+  }
   if (t === '/dashboard') return '/dashboard';
 
   const accountFromQaQc = {
@@ -16,17 +19,18 @@ function normalizeDashboardItemPath(path) {
   if (accountFromQaQc[t]) return accountFromQaQc[t];
   if (/^\/dashboard\/(profile|settings|info|forgot-password)(\/|$)/.test(t)) return t;
 
-  if (t.startsWith('/dashboard/qa-qc/') || t.startsWith('/dashboard/tgi-tbr/')) return t;
+  if (t.startsWith('/dashboard/qa-qc/') || t.startsWith('/dashboard/tbe-tq/')) return t;
+  if (t === '/dashboard/tbe-tq') return t;
   if (/^\/dashboard\/QA-QC(\/|$)/i.test(t)) {
     return t.replace(/^\/dashboard\/QA-QC/i, '/dashboard/qa-qc');
   }
   if (/^\/dashboard\/TGI-TBR(\/|$)/i.test(t) || /^\/dashboard\/TGR-TBR(\/|$)/i.test(t)) {
     return t
-      .replace(/^\/dashboard\/TGI-TBR/i, '/dashboard/tgi-tbr')
-      .replace(/^\/dashboard\/TGR-TBR/i, '/dashboard/tgi-tbr');
+      .replace(/^\/dashboard\/TGI-TBR/i, '/dashboard/tbe-tq')
+      .replace(/^\/dashboard\/TGR-TBR/i, '/dashboard/tbe-tq');
   }
   if (t === '/dashboard/product-tgi-tbr' || t.startsWith('/dashboard/product-tgi-tbr/')) {
-    return '/dashboard/tgi-tbr/dashboard';
+    return '/dashboard/tbe-tq/dashboard';
   }
   if (t.startsWith('/dashboard/')) {
     const suffix = t.slice('/dashboard/'.length).replace(/^\/+/, '');

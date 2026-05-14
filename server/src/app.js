@@ -7,10 +7,11 @@ require('dotenv').config({ path: require('path').resolve(__dirname, '../.env'), 
 const documentRoutes = require('./routes/documentRoutes');
 const authRoutes  = require('./routes/authRoutes');
 const roleRoutes = require('./routes/roleRoutes');
+const permissionRoutes = require('./routes/permissionRoutes');
 const qcRoutes = require('./routes/qcRoutes');
 const userRoutes = require('./routes/userRoutes');
 const sidebarRoutes = require('./routes/content/sidebarRoutes');
-
+const healthRoutes = require('./routes/healthRoutes');
 
 const app = express();
 
@@ -47,9 +48,11 @@ try {
   // Swagger is optional (missing ./docs/swagger or dependency)
 }
 
+app.use('/api/health', healthRoutes);
 app.use('/api/auth',authRoutes );
 app.use('/api/documents', documentRoutes);
 app.use('/api/roles', roleRoutes);
+app.use('/api/permissions', permissionRoutes);
 app.use('/api/qc', qcRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/sidebar', sidebarRoutes);

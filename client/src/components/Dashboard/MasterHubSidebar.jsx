@@ -1,7 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { logoutUser } from '@/services/authService';
 import {
-  ClipboardCheck,
   FileCode,
   FileSearch,
   History,
@@ -9,7 +8,6 @@ import {
   Layers,
   Lock,
   LogOut,
-  Route,
   Server,
   Settings,
   Sliders,
@@ -19,11 +17,17 @@ import {
 } from 'lucide-react';
 import {
   DASHBOARD_HUB,
-  QA_QC_BASE,
-  QA_QC_PROCESS,
-  TGI_TBR_DASHBOARD,
   MAIN_PROFILE,
   MAIN_SETTINGS,
+  MAIN_SYSTEM_STATUS,
+  MAIN_ENV_SETTINGS,
+  MAIN_USERS,
+  MAIN_ROLES,
+  MAIN_PERMISSIONS,
+  MAIN_AUDIT_REPORTS,
+  MAIN_SYSTEM_LOGS,
+  MAIN_CREATE_USER,
+  MAIN_AUDIT_LOG,
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW, BRAND_TAGLINE } from '@/lib/brandCopy';
 
@@ -43,7 +47,7 @@ function SectionTitle({ children }) {
 }
 
 /**
- * `/dashboard` only — product shortcuts plus System / Administration / Audit (matches hub sidebar list).
+ * `/dashboard` only — product entry is the Product list; QA/QC and TBE & TQ are opened from that page.
  * Full QA/QC sidebar (disciplines, workspace, etc.) shows under `/dashboard/qa-qc/*`.
  */
 export default function MasterHubSidebar() {
@@ -53,8 +57,6 @@ export default function MasterHubSidebar() {
     await logoutUser();
     navigate('/');
   };
-
-  const q = QA_QC_BASE;
 
   return (
     <aside className="flex h-screen w-64 flex-col border-r border-[#c4d2f0] bg-gradient-to-b from-[#edf3ff] via-[#eaf0ff] to-[#e2ebff] text-gray-900 dark:border-gray-700 dark:from-[#23243a] dark:via-[#23243a] dark:to-[#1d1f32] dark:text-gray-200">
@@ -74,7 +76,7 @@ export default function MasterHubSidebar() {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <nav className="pb-2" aria-label="Product shortcuts">
+        <nav className="pb-2" aria-label="Products">
           <p className="mt-4 px-4 text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
             Products
           </p>
@@ -82,14 +84,6 @@ export default function MasterHubSidebar() {
             <NavLink to={DASHBOARD_HUB} end className={navClass}>
               <Layers className="mr-2 h-4 w-4 shrink-0" />
               Product list
-            </NavLink>
-            <NavLink to={QA_QC_PROCESS} className={navClass}>
-              <ClipboardCheck className="mr-2 h-4 w-4 shrink-0" />
-              QA/QC
-            </NavLink>
-            <NavLink to={TGI_TBR_DASHBOARD} className={navClass}>
-              <Route className="mr-2 h-4 w-4 shrink-0" />
-              TGI/TBR
             </NavLink>
           </div>
 
@@ -111,11 +105,11 @@ export default function MasterHubSidebar() {
         <nav aria-label="System and administration">
           <SectionTitle>System</SectionTitle>
           <div className="mt-1 space-y-1 px-4">
-            <NavLink to={`${q}/system-status`} className={navClass}>
+            <NavLink to={MAIN_SYSTEM_STATUS} className={navClass}>
               <Server className="mr-2 h-4 w-4 shrink-0" />
               System Status
             </NavLink>
-            <NavLink to={`${q}/env-settings`} className={navClass}>
+            <NavLink to={MAIN_ENV_SETTINGS} className={navClass}>
               <Sliders className="mr-2 h-4 w-4 shrink-0" />
               Environment Config
             </NavLink>
@@ -123,27 +117,27 @@ export default function MasterHubSidebar() {
 
           <SectionTitle>Administration</SectionTitle>
           <div className="mt-1 space-y-1 px-4">
-            <NavLink to={`${q}/users`} className={navClass}>
+            <NavLink to={MAIN_USERS} className={navClass}>
               <Users className="mr-2 h-4 w-4 shrink-0" />
               User Management
             </NavLink>
-            <NavLink to={`${q}/roles`} className={navClass}>
+            <NavLink to={MAIN_ROLES} className={navClass}>
               <KeyRound className="mr-2 h-4 w-4 shrink-0" />
               Role Management
             </NavLink>
-            <NavLink to={`${q}/permissions`} className={navClass}>
+            <NavLink to={MAIN_PERMISSIONS} className={navClass}>
               <Lock className="mr-2 h-4 w-4 shrink-0" />
               Access Control
             </NavLink>
-            <NavLink to={`${q}/audit-reports`} className={navClass}>
+            <NavLink to={MAIN_AUDIT_REPORTS} className={navClass}>
               <FileSearch className="mr-2 h-4 w-4 shrink-0" />
               Audit Reports
             </NavLink>
-            <NavLink to={`${q}/system-logs`} className={navClass}>
+            <NavLink to={MAIN_SYSTEM_LOGS} className={navClass}>
               <FileCode className="mr-2 h-4 w-4 shrink-0" />
               System Logs
             </NavLink>
-            <NavLink to={`${q}/create-user`} className={navClass}>
+            <NavLink to={MAIN_CREATE_USER} className={navClass}>
               <UserPlus className="mr-2 h-4 w-4 shrink-0" />
               Create User
             </NavLink>
@@ -151,7 +145,7 @@ export default function MasterHubSidebar() {
 
           <SectionTitle>System</SectionTitle>
           <div className="mt-1 space-y-1 px-4">
-            <NavLink to={`${q}/audit-log`} className={navClass}>
+            <NavLink to={MAIN_AUDIT_LOG} className={navClass}>
               <History className="mr-2 h-4 w-4 shrink-0" />
               Audit Log
             </NavLink>

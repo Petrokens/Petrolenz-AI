@@ -429,11 +429,11 @@ export default function DocumentImageReaderSection({
                     Waiting for OCR / raster / drawing lines from the engine…
                   </span>
                 ) : isGenerating && textExtractionDone ? (
-                  workflow === 'tgi_tbr'
-                    ? 'Document text extracted. Finishing TGI/TBR report…'
+                  workflow === 'tbe_tq'
+                    ? 'Document text extracted. Finishing TBE & TQ report…'
                     : 'Document text extracted. Finishing QA/QC report…'
-                ) : workflow === 'tgi_tbr' ? (
-                  'Run TGI/TBR analysis to stream line-by-line extraction activity here.'
+                ) : workflow === 'tbe_tq' ? (
+                  'Run TBE & TQ analysis to stream line-by-line extraction activity here.'
                 ) : (
                   'Run QA/QC analysis to stream line-by-line extraction activity here.'
                 )}

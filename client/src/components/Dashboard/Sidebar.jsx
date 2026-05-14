@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { DASHBOARD_HUB, QA_QC_BASE, isQaQcWorkspace, MAIN_INFO } from '@/lib/dashboardPaths';
+import { DASHBOARD_HUB, QA_QC_BASE, isQaQcWorkspace, MAIN_INFO, MAIN_AUDIT_LOG } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW, BRAND_TAGLINE } from '@/lib/brandCopy';
 import { getSidebarData } from '@/services/sidebarService';
 
@@ -126,9 +126,9 @@ export default function Sidebar() {
             icon: getIconComponent(item.icon_key),
           })),
         }));
-        const auditPath = `${QA_QC_BASE}/audit-log`;
+        const legacyAuditPath = `${QA_QC_BASE}/audit-log`;
         const hasAuditLog = transformed.some((section) =>
-          section.items?.some((item) => item.path === auditPath)
+          section.items?.some((item) => item.path === MAIN_AUDIT_LOG || item.path === legacyAuditPath)
         );
 
         if (!hasAuditLog) {
@@ -138,7 +138,7 @@ export default function Sidebar() {
             items: [
               {
                 label: 'Audit Log',
-                path: auditPath,
+                path: MAIN_AUDIT_LOG,
                 icon: getIconComponent('history'),
               },
             ],

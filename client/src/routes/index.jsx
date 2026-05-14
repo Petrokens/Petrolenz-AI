@@ -1,7 +1,7 @@
 // Application routes: session is restored from refresh cookie; dashboard requires a valid access token.
 // Product hub: /dashboard (same sidebar + top bar as workspace)
 // QA/QC workspace: /dashboard/qa-qc/...
-// TGI/TBR workspace: /dashboard/tgi-tbr/dashboard (and account routes under tgi-tbr).
+// TBE & TQ workspace: /dashboard/tbe-tq/dashboard (and account routes under tbe-tq).
 
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams, Outlet } from 'react-router-dom';
 import { SessionAuthProvider, useSessionAuth } from '@/context/SessionAuthContext';
@@ -36,6 +36,15 @@ import AIReview from '@/pages/dashboard/AIReview';
 import Profile from '@/pages/dashboard/Profile';
 import Settings from '@/pages/dashboard/Settings';
 import Info from '@/pages/dashboard/Info';
+import SystemStatus from '@/pages/dashboard/SystemStatus';
+import {
+  EnvSettings,
+  UserManagement,
+  RoleManagement,
+  AccessControl,
+  AuditReports,
+  SystemLogs,
+} from '@/pages/dashboard/adminHubPages';
 import AuditLog from '@/pages/dashboard/AuditLog';
 import ForgotPasswordDash from '@/pages/dashboard/ForgotPassword';
 import CreateUserDash from '@/pages/dashboard/CreateUser';
@@ -43,7 +52,7 @@ import DepartmentChecklist from '@/pages/dashboard/DepartmentChecklist';
 
 function LegacyDeptChecklistRedirect() {
   const { department, id } = useParams();
-  if (department === 'qa-qc' || department === 'tgi-tbr') {
+  if (department === 'qa-qc' || department === 'tbe-tq' || department === 'tgi-tbr') {
     return <Navigate to="/dashboard" replace />;
   }
   return <Navigate to={`/dashboard/qa-qc/${department}/${id}`} replace />;
@@ -51,6 +60,14 @@ function LegacyDeptChecklistRedirect() {
 
 function LegacyFlatRedirect({ to }) {
   return <Navigate to={to} replace />;
+}
+
+/** Maps legacy /dashboard/tgi-tbr/… URLs to /dashboard/tbe-tq/… */
+function LegacyTgiTbrPathRedirect() {
+  const { '*': splat } = useParams();
+  const suffix = splat ? String(splat).replace(/^\/+/, '') : '';
+  const to = suffix ? `/dashboard/tbe-tq/${suffix}` : '/dashboard/tbe-tq';
+  return <Navigate to={to.replace(/\/+/g, '/')} replace />;
 }
 
 /** Accepts /dashboard/QA-QC/… or /dashboard/TGI-TBR/… (capital letters) and redirects to canonical paths. */
@@ -128,17 +145,25 @@ function AppRoutesInner() {
         <Route path="profile" element={<Profile />} />
         <Route path="settings" element={<Settings />} />
         <Route path="info" element={<Info />} />
+        <Route path="system-status" element={<SystemStatus />} />
+        <Route path="env-settings" element={<EnvSettings />} />
+        <Route path="users" element={<UserManagement />} />
+        <Route path="roles" element={<RoleManagement />} />
+        <Route path="permissions" element={<AccessControl />} />
+        <Route path="audit-reports" element={<AuditReports />} />
+        <Route path="system-logs" element={<SystemLogs />} />
+        <Route path="create-user" element={<CreateUserDash />} />
+        <Route path="audit-log" element={<AuditLog />} />
         <Route path="forgot-password" element={<ForgotPasswordDash />} />
 
         <Route path="QA-QC/*" element={<ProductNamespaceCaseRedirect targetPrefix="/dashboard/qa-qc" />} />
-        <Route path="TGI-TBR/*" element={<ProductNamespaceCaseRedirect targetPrefix="/dashboard/tgi-tbr" />} />
-        <Route path="TGR-TBR/*" element={<ProductNamespaceCaseRedirect targetPrefix="/dashboard/tgi-tbr" />} />
+        <Route path="TGI-TBR/*" element={<ProductNamespaceCaseRedirect targetPrefix="/dashboard/tbe-tq" />} />
+        <Route path="TGR-TBR/*" element={<ProductNamespaceCaseRedirect targetPrefix="/dashboard/tbe-tq" />} />
         <Route path="user-activity" element={<LegacyFlatRedirect to="/dashboard/qa-qc/user-activity" />} />
         <Route path="doc-statistics" element={<LegacyFlatRedirect to="/dashboard/qa-qc/doc-statistics" />} />
-        <Route path="audit-log" element={<LegacyFlatRedirect to="/dashboard/qa-qc/audit-log" />} />
-        <Route path="create-user" element={<LegacyFlatRedirect to="/dashboard/qa-qc/create-user" />} />
+        <Route path="audit-log" element={<LegacyFlatRedirect to="/dashboard/audit-log" />} />
 
-        
+
         <Route path="qa-qc" element={<Outlet />}>
           <Route index element={<Navigate to="process" replace />} />
           <Route path="process" element={<Process />} />
@@ -170,12 +195,21 @@ function AppRoutesInner() {
           <Route path="info" element={<Navigate to="/dashboard/info" replace />} />
           <Route path="profile" element={<Navigate to="/dashboard/profile" replace />} />
           <Route path="settings" element={<Navigate to="/dashboard/settings" replace />} />
-          <Route path="audit-log" element={<AuditLog />} />
+          <Route path="audit-log" element={<Navigate to="/dashboard/audit-log" replace />} />
           <Route path="forgot-password" element={<Navigate to="/dashboard/forgot-password" replace />} />
-          <Route path="create-user" element={<CreateUserDash />} />
+          <Route path="create-user" element={<Navigate to="/dashboard/create-user" replace />} />
+          <Route path="system-status" element={<Navigate to="/dashboard/system-status" replace />} />
+          <Route path="env-settings" element={<Navigate to="/dashboard/env-settings" replace />} />
+          <Route path="users" element={<Navigate to="/dashboard/users" replace />} />
+          <Route path="roles" element={<Navigate to="/dashboard/roles" replace />} />
+          <Route path="permissions" element={<Navigate to="/dashboard/permissions" replace />} />
+          <Route path="audit-reports" element={<Navigate to="/dashboard/audit-reports" replace />} />
+          <Route path="system-logs" element={<Navigate to="/dashboard/system-logs" replace />} />
         </Route>
 
-        <Route path="tgi-tbr" element={<Outlet />}>
+        <Route path="tgi-tbr/*" element={<LegacyTgiTbrPathRedirect />} />
+
+        <Route path="tbe-tq" element={<Outlet />}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<ProductTgiTbr />} />
           <Route path="profile" element={<Profile />} />
@@ -183,7 +217,7 @@ function AppRoutesInner() {
 
         {/* Legacy flat URLs → new namespaces */}
         <Route path="process" element={<LegacyFlatRedirect to="/dashboard/qa-qc/process" />} />
-        <Route path="product-tgi-tbr" element={<LegacyFlatRedirect to="/dashboard/tgi-tbr/dashboard" />} />
+        <Route path="product-tgi-tbr" element={<LegacyFlatRedirect to="/dashboard/tbe-tq/dashboard" />} />
         <Route path="piping" element={<LegacyFlatRedirect to="/dashboard/qa-qc/piping" />} />
         <Route path="pipeline" element={<LegacyFlatRedirect to="/dashboard/qa-qc/pipeline" />} />
         <Route path="civil" element={<LegacyFlatRedirect to="/dashboard/qa-qc/civil" />} />

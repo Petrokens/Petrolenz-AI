@@ -6,7 +6,7 @@ import Topbar from '@/components/Layout/Topbar';
 import DashboardFooter from '@/components/Layout/DashboardFooter';
 import { Outlet } from 'react-router-dom';
 import { useDashboardTheme } from '@/lib/useDashboardTheme';
-import { isMainDashboardShell, isTgiTbrWorkspace } from '@/lib/dashboardPaths';
+import { isMainDashboardShell, isTbeTqWorkspace } from '@/lib/dashboardPaths';
 
 export default function DashboardLayout() {
   useDashboardTheme();
@@ -14,7 +14,7 @@ export default function DashboardLayout() {
   let sidebar;
   if (isMainDashboardShell(pathname)) {
     sidebar = <MasterHubSidebar />;
-  } else if (isTgiTbrWorkspace(pathname)) {
+  } else if (isTbeTqWorkspace(pathname)) {
     sidebar = <TgiTbrSidebar />;
   } else {
     sidebar = <Sidebar />;

@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { Home, Info, Route, Settings, User } from 'lucide-react';
-import { DASHBOARD_HUB, TGI_TBR_BASE, TGI_TBR_DASHBOARD } from '@/lib/dashboardPaths';
+import { DASHBOARD_HUB, TBE_TQ_BASE, TBE_TQ_DASHBOARD, MAIN_SETTINGS, MAIN_INFO } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW, BRAND_TAGLINE } from '@/lib/brandCopy';
 
 const navClass = ({ isActive }) =>
@@ -21,7 +21,7 @@ export default function TgiTbrSidebar() {
               {BRAND_EYEBROW}
             </p>
             <p className="text-[1.35rem] font-black tracking-[0.06em] text-[#0B4D99] dark:text-blue-200">
-              TGI / TBR
+              TBE & TQ
             </p>
             <p className="mt-1 text-[0.72rem] font-medium leading-snug text-[#4f6490] dark:text-blue-100/80">
               {BRAND_TAGLINE}
@@ -30,24 +30,24 @@ export default function TgiTbrSidebar() {
         </div>
       </div>
 
-      <nav className="mt-4 flex-1 space-y-1 border-b border-[#c4d2f0] px-4 pb-4 dark:border-gray-700" aria-label="TGI/TBR">
+      <nav className="mt-4 flex-1 space-y-1 border-b border-[#c4d2f0] px-4 pb-4 dark:border-gray-700" aria-label="TBE and TQ">
         <NavLink to={DASHBOARD_HUB} end className={navClass}>
           <Home className="mr-2 h-4 w-4 shrink-0" />
           Back to main page
         </NavLink>
-        <NavLink to={TGI_TBR_DASHBOARD} className={navClass}>
+        <NavLink to={TBE_TQ_DASHBOARD} className={navClass}>
           <Route className="mr-2 h-4 w-4 shrink-0" />
           Dashboard
         </NavLink>
-        <NavLink to={`${TGI_TBR_BASE}/profile`} className={navClass}>
+        <NavLink to={`${TBE_TQ_BASE}/profile`} className={navClass}>
           <User className="mr-2 h-4 w-4 shrink-0" />
           Profile
         </NavLink>
-        <NavLink to={`${TGI_TBR_BASE}/settings`} className={navClass}>
+        <NavLink to={MAIN_SETTINGS} className={navClass}>
           <Settings className="mr-2 h-4 w-4 shrink-0" />
           Settings
         </NavLink>
-        <NavLink to={`${TGI_TBR_BASE}/info`} className={navClass}>
+        <NavLink to={MAIN_INFO} className={navClass}>
           <Info className="mr-2 h-4 w-4 shrink-0" />
           Info
         </NavLink>

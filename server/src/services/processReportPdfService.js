@@ -123,7 +123,7 @@ function parseMarkdownBlocks(markdown) {
 /**
  * Streams a PDF of the QC report markdown to an Express response.
  * @param {import('express').Response} res
- * @param {{ markdown: string; reportCategory: string; reportKind?: 'qaqc'|'tgi_tbr'; id: string; userDisplayName: string; generatedAt: Date|string }} opts
+ * @param {{ markdown: string; reportCategory: string; reportKind?: 'qaqc'|'tbe_tq'; id: string; userDisplayName: string; generatedAt: Date|string }} opts
  */
 function streamProcessReportPdf(res, opts) {
   const markdown = String(opts?.markdown || '');
@@ -132,19 +132,24 @@ function streamProcessReportPdf(res, opts) {
   const userDisplayName = String(opts?.userDisplayName || 'Authorized User').trim() || 'Authorized User';
   const generatedAt = opts?.generatedAt;
   const reportKind =
-    opts?.reportKind === 'tgi_tbr' || /TGI\/TBR\s+Report/i.test(markdown) ? 'tgi_tbr' : 'qaqc';
+    opts?.reportKind === 'tbe_tq' ||
+    opts?.reportKind === 'tgi_tbr' ||
+    /TBE\s*(?:&|and)\s*TQ\s+Report/i.test(markdown) ||
+    /TGI\/TBR\s+Report/i.test(markdown)
+      ? 'tbe_tq'
+      : 'qaqc';
   const toolName =
-    reportKind === 'tgi_tbr' ? 'Petrolenz TGI/TBR Report Engine' : 'Petrolenz QA/QC Report Engine';
+    reportKind === 'tbe_tq' ? 'Petrolenz TBE & TQ Report Engine' : 'Petrolenz QA/QC Report Engine';
   const userToolLabel = `User: ${userDisplayName} | Tool: ${toolName}`;
   const companyName = userToolLabel;
   const legalCompanyName = 'Petrokens Engineering and Services Pvt Ltd';
   const copyrightText = `Copyright © ${new Date().getFullYear()} ${legalCompanyName}`;
 
   const pdfTitle =
-    reportKind === 'tgi_tbr' ? `${reportCategory} TGI/TBR Report` : `${reportCategory} QA/QC Report`;
+    reportKind === 'tbe_tq' ? `${reportCategory} TBE & TQ Report` : `${reportCategory} QA/QC Report`;
   const filename =
-    reportKind === 'tgi_tbr'
-      ? `${safeFilenamePart(id)}-tgi-tbr-report.pdf`
+    reportKind === 'tbe_tq'
+      ? `${safeFilenamePart(id)}-tbe-tq-report.pdf`
       : `${safeFilenamePart(id)}-qa-qc-report.pdf`;
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

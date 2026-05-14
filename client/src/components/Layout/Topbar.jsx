@@ -5,7 +5,7 @@ import { Moon, Sun, UserCircle2 } from 'lucide-react';
 import { getUserProfile } from '@/services/authService';
 import { useSessionAuth } from '@/context/SessionAuthContext';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
-import { accountBasePath, isTgiTbrWorkspace } from '@/lib/dashboardPaths';
+import { accountBasePath, isTbeTqWorkspace } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW, BRAND_TAGLINE } from '@/lib/brandCopy';
 
 function formatTimezoneDisplay(date = new Date()) {
@@ -27,7 +27,7 @@ export default function Topbar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const base = accountBasePath(pathname);
-  const tgi = isTgiTbrWorkspace(pathname);
+  const tbeTq = isTbeTqWorkspace(pathname);
   const { logout } = useSessionAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(() => resolveIsDark());
@@ -123,7 +123,7 @@ export default function Topbar() {
           {BRAND_EYEBROW}
         </p>
         <p className="truncate text-[11px] font-semibold tracking-[0.02em] text-[#163b73] dark:text-blue-100">
-          {tgi ? `${BRAND_TAGLINE} · TGI/TBR` : BRAND_TAGLINE}
+          {tbeTq ? `${BRAND_TAGLINE} · TBE & TQ` : BRAND_TAGLINE}
         </p>
       </div>
 

@@ -4,40 +4,56 @@ export const DASHBOARD_HUB = '/dashboard';
 /** QA/QC engineering workspace — all discipline routes live here. */
 export const QA_QC_BASE = `${DASHBOARD_HUB}/qa-qc`;
 
-/** TGI/TBR product workspace. */
-export const TGI_TBR_BASE = `${DASHBOARD_HUB}/tgi-tbr`;
+/** TBE & TQ product workspace (Technical Bid Evaluation & Technical Query). */
+export const TBE_TQ_BASE = `${DASHBOARD_HUB}/tbe-tq`;
 
 /** Primary QA/QC entry: process document checker. */
 export const QA_QC_PROCESS = `${QA_QC_BASE}/process`;
 
-/** Primary TGI/TBR entry (user-requested shape: …/tgi-tbr/dashboard). */
-export const TGI_TBR_DASHBOARD = `${TGI_TBR_BASE}/dashboard`;
+/** Primary TBE & TQ entry: …/tbe-tq/dashboard. */
+export const TBE_TQ_DASHBOARD = `${TBE_TQ_BASE}/dashboard`;
 
 export function isDashboardHub(pathname) {
   return pathname === DASHBOARD_HUB || pathname === `${DASHBOARD_HUB}/`;
 }
 
-/** Main shell: hub + top-level account pages (same sidebar as hub). */
+/** Main shell: hub + top-level account and admin pages (same sidebar as hub). */
 export function isMainDashboardShell(pathname) {
   if (isDashboardHub(pathname)) return true;
-  return /^\/dashboard\/(profile|settings|info|forgot-password)(\/|$)/.test(pathname);
+  return /^\/dashboard\/(profile|settings|info|forgot-password|system-status|env-settings|users|roles|permissions|audit-reports|system-logs|create-user|audit-log)(\/|$)/.test(
+    pathname
+  );
 }
 
 export const MAIN_PROFILE = `${DASHBOARD_HUB}/profile`;
 export const MAIN_SETTINGS = `${DASHBOARD_HUB}/settings`;
 export const MAIN_INFO = `${DASHBOARD_HUB}/info`;
+export const MAIN_SYSTEM_STATUS = `${DASHBOARD_HUB}/system-status`;
+export const MAIN_ENV_SETTINGS = `${DASHBOARD_HUB}/env-settings`;
+export const MAIN_USERS = `${DASHBOARD_HUB}/users`;
+export const MAIN_ROLES = `${DASHBOARD_HUB}/roles`;
+export const MAIN_PERMISSIONS = `${DASHBOARD_HUB}/permissions`;
+export const MAIN_AUDIT_REPORTS = `${DASHBOARD_HUB}/audit-reports`;
+export const MAIN_SYSTEM_LOGS = `${DASHBOARD_HUB}/system-logs`;
+export const MAIN_CREATE_USER = `${DASHBOARD_HUB}/create-user`;
+export const MAIN_AUDIT_LOG = `${DASHBOARD_HUB}/audit-log`;
 
-export function isTgiTbrWorkspace(pathname) {
-  return pathname.startsWith(`${TGI_TBR_BASE}/`) || pathname === TGI_TBR_BASE;
+export function isTbeTqWorkspace(pathname) {
+  return (
+    pathname.startsWith(`${TBE_TQ_BASE}/`) ||
+    pathname === TBE_TQ_BASE ||
+    pathname.startsWith(`${DASHBOARD_HUB}/tgi-tbr/`) ||
+    pathname === `${DASHBOARD_HUB}/tgi-tbr`
+  );
 }
 
 export function isQaQcWorkspace(pathname) {
   return pathname.startsWith(`${QA_QC_BASE}/`) || pathname === QA_QC_BASE;
 }
 
-/** Account menu: TGI/TBR workspace uses its prefix; main shell uses flat /dashboard/…; QA/QC uses qa-qc prefix. */
+/** Account menu: TBE & TQ workspace uses its prefix; main shell uses flat /dashboard/…; QA/QC uses qa-qc prefix. */
 export function accountBasePath(pathname) {
-  if (isTgiTbrWorkspace(pathname)) return TGI_TBR_BASE;
+  if (isTbeTqWorkspace(pathname)) return TBE_TQ_BASE;
   if (isMainDashboardShell(pathname)) return DASHBOARD_HUB;
   return QA_QC_BASE;
 }

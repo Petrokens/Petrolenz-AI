@@ -25,7 +25,7 @@ const SIDEBAR_ITEMS = [
   { id: 9, section_id: 1, label: 'Instrumentation', path: `${QA}/instrumentation`, icon_name: 'Activity', display_order: 9 },
   { id: 10, section_id: 1, label: 'Telecom', path: `${QA}/telecom`, icon_name: 'RadioTower', display_order: 10 },
   { id: 11, section_id: 1, label: 'HSE', path: `${QA}/hse`, icon_name: 'Shield', display_order: 11 },
-  // TGI/TBR is opened from the product hub (/dashboard) — not listed under QA/QC disciplines.
+  // TBE & TQ is opened from the product hub (/dashboard) — not listed under QA/QC disciplines.
   { id: 12, section_id: 1, label: 'General Discipline', path: `${QA}/general-discipline`, icon_name: 'Layers', display_order: 0 },
   { id: 13, section_id: 2, label: 'History', path: `${QA}/history`, icon_name: 'Clock', display_order: 1 },
   { id: 38, section_id: 2, label: 'Info', path: '/dashboard/info', icon_name: 'Info', display_order: 2 },
@@ -40,14 +40,14 @@ const SIDEBAR_ITEMS = [
   { id: 24, section_id: 5, label: 'Score Trends', path: `${QA}/score-trends`, icon_name: 'TrendingUp', display_order: 1 },
   { id: 25, section_id: 5, label: 'Audit Logs', path: `${QA}/user-activity`, icon_name: 'Clipboard', display_order: 2 },
   { id: 26, section_id: 5, label: 'Document Stats', path: `${QA}/doc-statistics`, icon_name: 'PieChart', display_order: 3 },
-  { id: 27, section_id: 6, label: 'System Status', path: `${QA}/system-status`, icon_name: 'Server', display_order: 1 },
-  { id: 28, section_id: 6, label: 'Environment Config', path: `${QA}/env-settings`, icon_name: 'Sliders', display_order: 2 },
-  { id: 29, section_id: 7, label: 'User Management', path: `${QA}/users`, icon_name: 'Users', display_order: 1 },
-  { id: 30, section_id: 7, label: 'Role Management', path: `${QA}/roles`, icon_name: 'Key', display_order: 2 },
-  { id: 31, section_id: 7, label: 'Access Control', path: `${QA}/permissions`, icon_name: 'Lock', display_order: 3 },
-  { id: 32, section_id: 7, label: 'Audit Reports', path: `${QA}/audit-reports`, icon_name: 'FileSearch', display_order: 4 },
-  { id: 33, section_id: 7, label: 'System Logs', path: `${QA}/system-logs`, icon_name: 'FileCode', display_order: 5 },
-  { id: 34, section_id: 7, label: 'Create User', path: `${QA}/create-user`, icon_name: 'UserPlus', display_order: 6 },
+  { id: 27, section_id: 6, label: 'System Status', path: '/dashboard/system-status', icon_name: 'Server', display_order: 1 },
+  { id: 28, section_id: 6, label: 'Environment Config', path: '/dashboard/env-settings', icon_name: 'Sliders', display_order: 2 },
+  { id: 29, section_id: 7, label: 'User Management', path: '/dashboard/users', icon_name: 'Users', display_order: 1 },
+  { id: 30, section_id: 7, label: 'Role Management', path: '/dashboard/roles', icon_name: 'Key', display_order: 2 },
+  { id: 31, section_id: 7, label: 'Access Control', path: '/dashboard/permissions', icon_name: 'Lock', display_order: 3 },
+  { id: 32, section_id: 7, label: 'Audit Reports', path: '/dashboard/audit-reports', icon_name: 'FileSearch', display_order: 4 },
+  { id: 33, section_id: 7, label: 'System Logs', path: '/dashboard/system-logs', icon_name: 'FileCode', display_order: 5 },
+  { id: 34, section_id: 7, label: 'Create User', path: '/dashboard/create-user', icon_name: 'UserPlus', display_order: 6 },
 ];
 
 async function ensureSidebarData() {
