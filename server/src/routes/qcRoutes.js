@@ -11,7 +11,7 @@ router.post(
   verifyToken,
   upload.fields([
     { name: 'mainDocument', maxCount: 5 },
-    { name: 'supportDocument', maxCount: 1 },
+    { name: 'supportDocument', maxCount: 12 },
   ]),
   qcController.generateProcessReport,
 );
@@ -20,7 +20,7 @@ router.post(
   verifyToken,
   upload.fields([
     { name: 'mainDocument', maxCount: 5 },
-    { name: 'supportDocument', maxCount: 1 },
+    { name: 'supportDocument', maxCount: 12 },
   ]),
   qcController.generateProcessReportStream,
 );

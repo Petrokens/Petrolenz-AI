@@ -510,7 +510,7 @@ ${masterBlock}
 
 Document type: ${documentType}
 Main document file(s): ${mainDocumentName}
-Support document file: ${supportDocumentName || 'Not provided'}
+Support document file(s): ${supportDocumentName || 'Not provided'}
 
 Main document extracted text:
 """${mainText || 'No text extracted'}"""

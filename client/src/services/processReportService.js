@@ -1,10 +1,23 @@
 import api from '../lib/axios';
 import { API_BASE_URL } from '../config';
 
+function appendSupportDocuments(formData, supportDocument, supportDocuments) {
+  const list = [];
+  if (Array.isArray(supportDocuments) && supportDocuments.length) {
+    supportDocuments.filter(Boolean).forEach((f) => list.push(f));
+  } else if (supportDocument) {
+    list.push(supportDocument);
+  }
+  list.forEach((f) => {
+    if (f) formData.append('supportDocument', f);
+  });
+}
+
 export async function generateProcessReport({
   documentType,
   mainDocument,
   supportDocument,
+  supportDocuments,
   reportCategory,
   workflow,
   tbePriorMarkdown,
@@ -24,9 +37,7 @@ export async function generateProcessReport({
   mainFilesSync.forEach((f) => {
     if (f) formData.append('mainDocument', f);
   });
-  if (supportDocument) {
-    formData.append('supportDocument', supportDocument);
-  }
+  appendSupportDocuments(formData, supportDocument, supportDocuments);
 
   const response = await api.post('/qc/process-report', formData, {
     headers: {
@@ -38,7 +49,15 @@ export async function generateProcessReport({
 }
 
 export async function generateProcessReportStream(
-  { documentType, mainDocument, supportDocument, reportCategory, workflow, tbePriorMarkdown },
+  {
+    documentType,
+    mainDocument,
+    supportDocument,
+    supportDocuments,
+    reportCategory,
+    workflow,
+    tbePriorMarkdown,
+  },
   { onLog, onReport, onError } = {},
 ) {
   const formData = new FormData();
@@ -56,9 +75,7 @@ export async function generateProcessReportStream(
   mainFiles.forEach((f) => {
     if (f) formData.append('mainDocument', f);
   });
-  if (supportDocument) {
-    formData.append('supportDocument', supportDocument);
-  }
+  appendSupportDocuments(formData, supportDocument, supportDocuments);
 
   const token = localStorage.getItem('accessToken');
   const response = await fetch(`${API_BASE_URL}/qc/process-report/stream`, {

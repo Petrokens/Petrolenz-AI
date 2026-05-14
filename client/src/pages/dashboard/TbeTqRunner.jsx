@@ -23,10 +23,14 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-const MAX_TBE_PRIMARY_FILES = 5;
+const MAX_REFERENCE_FILES = 12;
 const PRIMARY_NAME_RE = /\.(pdf|docx|txt|csv|md)$/i;
 
 function primaryFileKey(file) {
+  return `${file.name}:${file.size}:${file.lastModified}`;
+}
+
+function supportFileKey(file) {
   return `${file.name}:${file.size}:${file.lastModified}`;
 }
 
@@ -90,7 +94,7 @@ export default function TbeTqRunner({
 }) {
   const [documentType, setDocumentType] = useState('');
   const [mainDocuments, setMainDocuments] = useState([]);
-  const [supportDocument, setSupportDocument] = useState(null);
+  const [supportDocuments, setSupportDocuments] = useState([]);
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const [logs, setLogs] = useState(initialLogs);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -110,6 +114,7 @@ export default function TbeTqRunner({
   const activityRef = useRef(null);
   const reportMarkdownAnchorRef = useRef(null);
   const primaryFileRef = useRef(null);
+  const supportFileRef = useRef(null);
   const prevPrimaryCountRef = useRef(0);
 
   const resolvedDocumentType = documentType;
@@ -186,7 +191,7 @@ export default function TbeTqRunner({
     const { activeIdx, shipped } = bundleTrack;
     const current = activeIdx >= 0 && activeIdx < n ? ALL_RUN_STEPS[activeIdx] : null;
 
-    let statusLine = 'Choose package type and attach up to 5 primary files (drag-and-drop or browse) to unlock the run.';
+    let statusLine = 'Choose package type and attach one primary bid package file (drag-and-drop or browse) to unlock the run.';
     if (shipped) {
       statusLine = tqReport
         ? 'All steps complete — TBE evaluation and TQ bundle are ready.'
@@ -218,7 +223,7 @@ export default function TbeTqRunner({
   }, [logs]);
 
   const mergePrimaryFiles = useCallback(
-    (incomingList, { mode } = { mode: 'replace' }) => {
+    (incomingList) => {
       setError('');
       setFileValidationMessage('');
       const raw = incomingList?.length ? [...incomingList] : [];
@@ -228,15 +233,13 @@ export default function TbeTqRunner({
           id: 'tbe-primary-file-type',
           duration: 7000,
         });
-        if (mode === 'replace' && primaryFileRef.current) primaryFileRef.current.value = '';
+        if (primaryFileRef.current) primaryFileRef.current.value = '';
         return;
       }
       if (!picked.length) {
-        if (mode === 'replace') {
-          setMainDocuments([]);
-          setSupportDocument(null);
-          if (primaryFileRef.current) primaryFileRef.current.value = '';
-        }
+        setMainDocuments([]);
+        setSupportDocuments([]);
+        if (primaryFileRef.current) primaryFileRef.current.value = '';
         return;
       }
       if (!documentType) {
@@ -247,34 +250,56 @@ export default function TbeTqRunner({
         return;
       }
 
-      if (mode === 'replace') {
-        setSupportDocument(null);
-      }
-
-      setMainDocuments((prev) => {
-        const base = mode === 'add' ? [...prev, ...picked] : [...picked];
-        const seen = new Set();
-        const deduped = base.filter((f) => {
-          const k = primaryFileKey(f);
-          if (seen.has(k)) return false;
-          seen.add(k);
-          return true;
+      setSupportDocuments([]);
+      const first = picked[0];
+      if (picked.length > 1) {
+        toast.error('Only one primary file is accepted. Using the first valid file you selected.', {
+          id: 'tbe-primary-one',
+          duration: 7000,
         });
-        let next = deduped;
-        if (next.length > MAX_TBE_PRIMARY_FILES) {
-          const dropped = next.length - MAX_TBE_PRIMARY_FILES;
-          next = next.slice(0, MAX_TBE_PRIMARY_FILES);
-          toast.error(
-            `You can attach at most ${MAX_TBE_PRIMARY_FILES} primary files. ${dropped} file(s) were not added.`,
-            { id: 'tbe-primary-file-cap', duration: 7000 },
-          );
-        }
-        return next;
-      });
+      }
+      setMainDocuments([first]);
       if (primaryFileRef.current) primaryFileRef.current.value = '';
     },
     [documentType],
   );
+
+  const appendReferenceFiles = useCallback((incomingList) => {
+    const raw = incomingList?.length ? [...incomingList] : [];
+    const picked = filterPrimaryExtensionFiles(raw);
+    if (raw.length && !picked.length) {
+      toast.error('Only PDF, DOCX, TXT, CSV, or MD files can be used as reference uploads.', {
+        id: 'tbe-ref-file-type',
+        duration: 7000,
+      });
+      if (supportFileRef.current) supportFileRef.current.value = '';
+      return;
+    }
+    if (!picked.length) return;
+    setSupportDocuments((prev) => {
+      const seen = new Set(prev.map(supportFileKey));
+      const merged = [...prev];
+      for (const f of picked) {
+        const k = supportFileKey(f);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        merged.push(f);
+      }
+      if (merged.length > MAX_REFERENCE_FILES) {
+        toast.error(`You can attach at most ${MAX_REFERENCE_FILES} reference files.`, {
+          id: 'tbe-ref-cap',
+          duration: 7000,
+        });
+        return merged.slice(0, MAX_REFERENCE_FILES);
+      }
+      return merged;
+    });
+    if (supportFileRef.current) supportFileRef.current.value = '';
+  }, []);
+
+  const removeReferenceAt = useCallback((index) => {
+    setSupportDocuments((prev) => prev.filter((_, i) => i !== index));
+  }, []);
 
   const removePrimaryAt = useCallback((index) => {
     setMainDocuments((prev) => prev.filter((_, i) => i !== index));
@@ -282,7 +307,7 @@ export default function TbeTqRunner({
 
   const clearPrimaryFiles = useCallback(() => {
     setMainDocuments([]);
-    setSupportDocument(null);
+    setSupportDocuments([]);
     setFileValidationMessage('');
     if (primaryFileRef.current) primaryFileRef.current.value = '';
   }, []);
@@ -294,7 +319,7 @@ export default function TbeTqRunner({
       return;
     }
     if (prevPrimaryCountRef.current === 0 && n > 0) {
-      setSupportDocument(null);
+      setSupportDocuments([]);
       setIsSupportModalOpen(true);
     }
     prevPrimaryCountRef.current = n;
@@ -347,6 +372,7 @@ export default function TbeTqRunner({
     setError('');
     setFileValidationMessage('');
     setMainDocuments([]);
+    setSupportDocuments([]);
     prevPrimaryCountRef.current = 0;
     setLogs(initialLogs.length ? initialLogs : ['Ready.']);
   };
@@ -367,7 +393,7 @@ export default function TbeTqRunner({
         {
           documentType: resolvedDocumentType,
           mainDocument: mainDocuments,
-          supportDocument,
+          supportDocuments,
           reportCategory,
           workflow: 'tbe',
         },
@@ -414,7 +440,7 @@ export default function TbeTqRunner({
         {
           documentType: resolvedDocumentType,
           mainDocument: mainDocuments,
-          supportDocument,
+          supportDocuments,
           reportCategory,
           workflow: 'tq',
           tbePriorMarkdown: tbeReport.report_markdown,
@@ -454,25 +480,27 @@ export default function TbeTqRunner({
   };
 
   const handleSupportModalContinue = useCallback(async () => {
-    if (!supportDocument) {
+    if (!supportDocuments.length) {
       setIsSupportModalOpen(false);
       return;
     }
     setIsValidatingSupportFile(true);
     try {
-      const result = await validateTbeReferenceEngineering(supportDocument);
-      if (!result.ok) {
-        toast.error(result.message, {
-          id: 'tbe-reference-file-validation',
-          duration: 9000,
-        });
-        return;
+      for (const file of supportDocuments) {
+        const result = await validateTbeReferenceEngineering(file);
+        if (!result.ok) {
+          toast.error(`${file.name}: ${result.message}`, {
+            id: 'tbe-reference-file-validation',
+            duration: 9000,
+          });
+          return;
+        }
       }
       setIsSupportModalOpen(false);
     } finally {
       setIsValidatingSupportFile(false);
     }
-  }, [supportDocument]);
+  }, [supportDocuments]);
 
   const activeModalReport = reportModalTab === 'tq' && tqReport ? tqReport : tbeReport;
 
@@ -565,7 +593,7 @@ export default function TbeTqRunner({
     e.stopPropagation();
     setDragPrimary(false);
     const list = e.dataTransfer.files;
-    if (list?.length) mergePrimaryFiles(list, { mode: 'add' });
+    if (list?.length) mergePrimaryFiles(list);
   };
 
   return (
@@ -768,21 +796,20 @@ export default function TbeTqRunner({
                   }`}
                 >
                   <Paperclip className="mx-auto mb-2 h-8 w-8 text-amber-700 dark:text-amber-400" aria-hidden />
-                  <span className="text-sm font-semibold text-stone-800 dark:text-stone-100">Primary files</span>
+                  <span className="text-sm font-semibold text-stone-800 dark:text-stone-100">Primary file</span>
                   <span className="mt-1 text-xs text-stone-500 dark:text-zinc-500">
-                    Up to {MAX_TBE_PRIMARY_FILES} files · drag & drop here or browse · PDF, DOCX, TXT, CSV, MD
+                    One file only · drag & drop or browse · PDF, DOCX, TXT, CSV, MD
                   </span>
                   <input
                     ref={primaryFileRef}
                     id="tbe-primary-file"
                     type="file"
-                    multiple
                     accept=".pdf,.docx,.txt,.csv,.md"
                     className="sr-only"
                     disabled={isValidatingPrimaryFile}
                     onChange={(e) => {
                       const list = e.target.files;
-                      if (list?.length) mergePrimaryFiles(list, { mode: 'replace' });
+                      if (list?.length) mergePrimaryFiles(list);
                       e.target.value = '';
                     }}
                   />
@@ -812,14 +839,11 @@ export default function TbeTqRunner({
                       ))}
                     </ul>
                     <p className="text-[11px] text-stone-500 dark:text-zinc-400">
-                      {mainDocuments.length}/{MAX_TBE_PRIMARY_FILES} file{mainDocuments.length === 1 ? '' : 's'}
-                      {primaryTotalBytes > 0
-                        ? ` · ${(primaryTotalBytes / (1024 * 1024)).toFixed(2)} MB total`
-                        : ''}
+                      {primaryTotalBytes > 0 ? `${(primaryTotalBytes / (1024 * 1024)).toFixed(2)} MB` : ''}
                       {isPageCountLoading
-                        ? ' · counting PDF pages…'
+                        ? `${primaryTotalBytes > 0 ? ' · ' : ''}counting PDF pages…`
                         : mainDocumentPageCount != null && pdfFileCount > 0
-                          ? ` · ${mainDocumentPageCount} pp. ${pdfFileCount > 1 ? `(${pdfFileCount} PDFs)` : ''}`
+                          ? `${primaryTotalBytes > 0 ? ' · ' : ''}${mainDocumentPageCount} pp.`
                           : ''}
                     </p>
                     <button
@@ -827,12 +851,12 @@ export default function TbeTqRunner({
                       onClick={clearPrimaryFiles}
                       className="text-[11px] font-semibold text-amber-800 underline-offset-2 hover:underline dark:text-amber-300/90"
                     >
-                      Clear all primary files
+                      Remove primary file
                     </button>
                   </div>
                 ) : null}
                 {isValidatingPrimaryFile && mainDocuments.length === 0 ? (
-                  <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">Validating files against package type…</p>
+                  <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">Validating file against package type…</p>
                 ) : null}
               </div>
 
@@ -841,23 +865,41 @@ export default function TbeTqRunner({
                   Reference (optional)
                 </p>
                 <div className="flex min-h-[9.5rem] flex-col justify-between rounded-2xl border border-stone-200 bg-white px-4 py-4 dark:border-zinc-700 dark:bg-zinc-900/60">
-                  <div>
-                    {supportDocument ? (
-                      <p className="truncate text-xs font-medium text-stone-800 dark:text-stone-200" title={supportDocument.name}>
-                        {supportDocument.name}
-                      </p>
+                  <div className="max-h-32 min-h-[3rem] space-y-1.5 overflow-y-auto text-left">
+                    {supportDocuments.length > 0 ? (
+                      supportDocuments.map((f, i) => (
+                        <div
+                          key={supportFileKey(f)}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50/80 px-2 py-1.5 text-xs dark:border-zinc-600 dark:bg-zinc-900/60"
+                        >
+                          <span className="min-w-0 flex-1 truncate font-medium text-stone-800 dark:text-stone-200" title={f.name}>
+                            {f.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeReferenceAt(i)}
+                            className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase text-stone-500 hover:bg-stone-200 dark:hover:bg-zinc-800"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))
                     ) : (
                       <p className="text-xs leading-relaxed text-stone-500 dark:text-zinc-400">
-                        No reference file yet. This step is optional — attach a spec, addendum, prior correspondence, or other context if it helps the evaluation.
+                        No reference files yet. Optional — add specs, addenda, prior correspondence, or other context (up to{' '}
+                        {MAX_REFERENCE_FILES} files).
                       </p>
                     )}
                   </div>
+                  <p className="mt-2 text-[11px] text-stone-500 dark:text-zinc-500">
+                    {supportDocuments.length}/{MAX_REFERENCE_FILES} attached
+                  </p>
                   <button
                     type="button"
                     onClick={() => setIsSupportModalOpen(true)}
                     className="mt-3 w-full rounded-lg border border-amber-700/40 bg-amber-50 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-950/70"
                   >
-                    {supportDocument ? 'Change' : 'Attach'}
+                    {supportDocuments.length ? 'Manage references' : 'Attach'}
                   </button>
                 </div>
               </div>
@@ -1033,7 +1075,7 @@ export default function TbeTqRunner({
           <div className="relative w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl dark:border-zinc-600 dark:bg-zinc-900">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-bold text-stone-900 dark:text-white">Reference file</h3>
+                <h3 className="text-lg font-bold text-stone-900 dark:text-white">Reference files (optional)</h3>
                 {supportModalDescription ? (
                   <p className="mt-1 text-sm text-stone-600 dark:text-zinc-400">{supportModalDescription}</p>
                 ) : null}
@@ -1048,22 +1090,50 @@ export default function TbeTqRunner({
               </button>
             </div>
             <div className="mt-5">
-              <label className="mb-2 block text-sm font-semibold text-stone-700 dark:text-zinc-300">Upload (optional)</label>
+              <label className="mb-2 block text-sm font-semibold text-stone-700 dark:text-zinc-300">
+                Add files (PDF, DOCX, TXT, CSV, MD) — up to {MAX_REFERENCE_FILES}
+              </label>
               <input
+                ref={supportFileRef}
                 type="file"
+                multiple
                 accept=".pdf,.docx,.txt,.csv,.md"
-                onChange={(e) => setSupportDocument(e.target.files?.[0] || null)}
+                onChange={(e) => {
+                  const list = e.target.files;
+                  if (list?.length) appendReferenceFiles(list);
+                  e.target.value = '';
+                }}
                 className="block w-full text-sm text-stone-700 file:mr-4 file:rounded-lg file:border-0 file:bg-amber-700 file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-amber-600 dark:text-zinc-300 dark:file:bg-amber-600"
               />
-              <p className="mt-2 text-xs text-stone-500 dark:text-zinc-500">
-                {supportDocument ? `Selected: ${supportDocument.name}` : 'No file selected'}
-              </p>
+              {supportDocuments.length > 0 ? (
+                <ul className="mt-3 max-h-40 space-y-1.5 overflow-y-auto text-left text-xs">
+                  {supportDocuments.map((f, i) => (
+                    <li
+                      key={supportFileKey(f)}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1.5 dark:border-zinc-600 dark:bg-zinc-800/80"
+                    >
+                      <span className="min-w-0 flex-1 truncate text-stone-800 dark:text-stone-200" title={f.name}>
+                        {f.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeReferenceAt(i)}
+                        className="shrink-0 text-[10px] font-bold uppercase text-stone-500 hover:text-stone-800 dark:text-zinc-400"
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-xs text-stone-500 dark:text-zinc-500">No files selected yet.</p>
+              )}
             </div>
             <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => {
-                  setSupportDocument(null);
+                  setSupportDocuments([]);
                   setIsSupportModalOpen(false);
                 }}
                 className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"

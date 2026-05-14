@@ -125,13 +125,18 @@ export async function validateTbePrimaryDocument({ documentType, file, documentT
 const BUNDLE_SAMPLE_PER_FILE = 8000;
 
 /**
- * Validate up to five primary files as one bid package: each must look engineering-related;
- * combined filename + text samples drive package-type keyword scoring.
+ * Validate one primary file as the bid package: engineering-related; filename + text sample drive package-type scoring.
  */
 export async function validateTbePrimaryDocumentBundle({ documentType, files, documentTypes }) {
   const list = Array.isArray(files) ? files.filter(Boolean) : [];
   if (!list.length) {
     return { ok: true };
+  }
+  if (list.length > 1) {
+    return {
+      ok: false,
+      message: 'Only one primary package file is allowed. Remove extra files and keep a single bid package upload.',
+    };
   }
 
   if (!documentType) {
@@ -190,7 +195,7 @@ export async function validateTbePrimaryDocumentBundle({ documentType, files, do
   if (maxScore === 0) {
     return {
       ok: false,
-      message: `This upload does not clearly match "${documentType}" (or any listed package type). Rename files or use documents whose titles or bodies mention the right kind of content, or change the package type.`,
+      message: `This upload does not clearly match "${documentType}" (or any listed package type). Rename the file or use a document whose title or body mentions the right kind of content, or change the package type.`,
     };
   }
 
@@ -199,7 +204,7 @@ export async function validateTbePrimaryDocumentBundle({ documentType, files, do
     const hint = best?.type || 'another package type';
     return {
       ok: false,
-      message: `The combined files align more closely with "${hint}" than with "${documentType}". Either change Package type to "${hint}" or upload files that match "${documentType}".`,
+      message: `The file aligns more closely with "${hint}" than with "${documentType}". Either change Package type to "${hint}" or upload the correct primary document for "${documentType}".`,
     };
   }
 

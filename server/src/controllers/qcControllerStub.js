@@ -109,7 +109,7 @@ async function buildProcessReport({
   documentType,
   reportCategoryOverride,
   mainFiles,
-  sup,
+  supportFiles,
   checkedByUserId,
   onProgress,
   workflow: workflowInput,
@@ -143,12 +143,20 @@ async function buildProcessReport({
       : mains.map((m) => m.originalname).join('; ');
   emit(`Main document(s) parsed (${mainText?.length || 0} chars total from ${mains.length} file(s)).`);
 
+  const supports = Array.isArray(supportFiles) ? supportFiles.filter(Boolean) : [];
   let supportText = '';
-  if (sup) {
-    emit('Extracting text from support document...');
-    supportText = await extractTextFromFile(sup, (line) => emit(`[support] ${line}`));
-    emit(`Support document parsed (${supportText?.length || 0} chars).`);
+  const supportNames = [];
+  for (let i = 0; i < supports.length; i += 1) {
+    const file = supports[i];
+    emit(`Extracting text from support document ${i + 1}/${supports.length}: ${file.originalname}...`);
+    const chunk = await extractTextFromFile(file, (line) => emit(`[support ${i + 1}] ${line}`));
+    supportText += `\n\n--- SUPPORT FILE: ${file.originalname} ---\n\n${chunk}`;
+    supportNames.push(file.originalname);
   }
+  if (supports.length) {
+    emit(`Support document(s) parsed (${supportText.length} chars from ${supports.length} file(s)).`);
+  }
+  const supportDocumentNameJoined = supportNames.join('; ');
 
   if (workflow === 'tq' && tbePriorMarkdown.length < 80) {
     throw new Error('TQ phase requires prior TBE output. Run TBE (phase 1) first.');
@@ -166,7 +174,7 @@ async function buildProcessReport({
     aiMarkdown = await generateProcessQcReport({
       documentType,
       mainDocumentName: mainDocumentLabel,
-      supportDocumentName: sup?.originalname || '',
+      supportDocumentName: supportDocumentNameJoined,
       mainText,
       supportText,
       onProgress: emit,
@@ -210,7 +218,7 @@ async function buildProcessReport({
     '',
     `**Document type:** ${documentType}`,
     `**Main document(s):** ${mainDocumentLabel}`,
-    `**Support document:** ${sup?.originalname || 'Not provided'}`,
+    `**Support document(s):** ${supportDocumentNameJoined || 'Not provided'}`,
     `**Generated at:** ${generatedAtIso}`,
     '',
     '---',
@@ -226,7 +234,7 @@ async function buildProcessReport({
     id,
     document_type: documentType,
     main_document_name: mainDocumentLabel,
-    support_document_name: sup?.originalname || '',
+    support_document_name: supportDocumentNameJoined,
     checked_by_user_id: checkedByUserId,
     report_markdown,
     created_at: createdAt,
@@ -285,7 +293,7 @@ exports.generateProcessReport = async (req, res) => {
     const workflow = normalizeWorkflow(req.body?.workflow);
     const tbePriorMarkdown = String(req.body?.tbePriorMarkdown || '');
     const mainFiles = req.files?.mainDocument || [];
-    const sup = req.files?.supportDocument?.[0];
+    const supportFiles = req.files?.supportDocument || [];
 
     if (!mainFiles.length) {
       return res.status(400).json({ error: 'Main project document is required.' });
@@ -296,7 +304,7 @@ exports.generateProcessReport = async (req, res) => {
       documentType,
       reportCategoryOverride,
       mainFiles,
-      sup,
+      supportFiles,
       checkedByUserId,
       workflow,
       tbePriorMarkdown,
@@ -330,7 +338,7 @@ exports.generateProcessReportStream = async (req, res) => {
     const workflow = normalizeWorkflow(req.body?.workflow);
     const tbePriorMarkdown = String(req.body?.tbePriorMarkdown || '');
     const mainFiles = req.files?.mainDocument || [];
-    const sup = req.files?.supportDocument?.[0];
+    const supportFiles = req.files?.supportDocument || [];
     const checkedByUserId = String(req.user?.user_id || '').trim();
 
     if (!mainFiles.length) {
@@ -344,7 +352,12 @@ exports.generateProcessReportStream = async (req, res) => {
     sendEvent('log', {
       line: `Project document(s) (${mainFiles.length}): ${mainFiles.map((m) => m.originalname).join(', ')}`,
     });
-    sendEvent('log', { line: `Support document: ${sup?.originalname || 'Not provided'}` });
+    sendEvent('log', {
+      line:
+        supportFiles.length > 0
+          ? `Support document(s) (${supportFiles.length}): ${supportFiles.map((s) => s.originalname).join(', ')}`
+          : 'Support document(s): Not provided',
+    });
     sendEvent('log', {
       line:
         workflow === 'tq'
@@ -360,7 +373,7 @@ exports.generateProcessReportStream = async (req, res) => {
       documentType,
       reportCategoryOverride,
       mainFiles,
-      sup,
+      supportFiles,
       checkedByUserId,
       onProgress: (line) => sendEvent('log', { line }),
       workflow,
