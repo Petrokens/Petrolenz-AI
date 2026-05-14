@@ -123,7 +123,7 @@ function parseMarkdownBlocks(markdown) {
 /**
  * Streams a PDF of the QC report markdown to an Express response.
  * @param {import('express').Response} res
- * @param {{ markdown: string; reportCategory: string; reportKind?: 'qaqc'|'tbe_tq'; id: string; userDisplayName: string; generatedAt: Date|string }} opts
+ * @param {{ markdown: string; reportCategory: string; reportKind?: 'qaqc'|'tbe_tq'|'tbe'|'tq'; id: string; userDisplayName: string; generatedAt: Date|string }} opts
  */
 function streamProcessReportPdf(res, opts) {
   const markdown = String(opts?.markdown || '');
@@ -131,26 +131,47 @@ function streamProcessReportPdf(res, opts) {
   const id = String(opts?.id || '');
   const userDisplayName = String(opts?.userDisplayName || 'Authorized User').trim() || 'Authorized User';
   const generatedAt = opts?.generatedAt;
-  const reportKind =
-    opts?.reportKind === 'tbe_tq' ||
-    opts?.reportKind === 'tgi_tbr' ||
-    /TBE\s*(?:&|and)\s*TQ\s+Report/i.test(markdown) ||
-    /TGI\/TBR\s+Report/i.test(markdown)
-      ? 'tbe_tq'
-      : 'qaqc';
+  const md = markdown;
+  let reportKind = 'qaqc';
+  const explicit = String(opts?.reportKind || '').toLowerCase();
+  if (explicit === 'tbe' || explicit === 'tq' || explicit === 'tbe_tq') {
+    reportKind = explicit === 'tbe_tq' ? 'tbe_tq' : explicit;
+  } else if (/TBE\s*(?:&|and)\s*TQ\s+Report/i.test(md) || /TGI\/TBR\s+Report/i.test(md)) {
+    reportKind = 'tbe_tq';
+  } else if (/#\s*.+?\s+TBE\s+Report\b/im.test(md)) {
+    reportKind = 'tbe';
+  } else if (/#\s*.+?\s+TQ\s+Report\b/im.test(md)) {
+    reportKind = 'tq';
+  }
   const toolName =
-    reportKind === 'tbe_tq' ? 'Petrolenz TBE & TQ Report Engine' : 'Petrolenz QA/QC Report Engine';
+    reportKind === 'tbe_tq'
+      ? 'Petrolenz TBE & TQ Report Engine'
+      : reportKind === 'tbe'
+        ? 'Petrolenz TBE Report Engine'
+        : reportKind === 'tq'
+          ? 'Petrolenz TQ Report Engine'
+          : 'Petrolenz QA/QC Report Engine';
   const userToolLabel = `User: ${userDisplayName} | Tool: ${toolName}`;
   const companyName = userToolLabel;
   const legalCompanyName = 'Petrokens Engineering and Services Pvt Ltd';
   const copyrightText = `Copyright © ${new Date().getFullYear()} ${legalCompanyName}`;
 
   const pdfTitle =
-    reportKind === 'tbe_tq' ? `${reportCategory} TBE & TQ Report` : `${reportCategory} QA/QC Report`;
+    reportKind === 'tbe_tq'
+      ? `${reportCategory} TBE & TQ Report`
+      : reportKind === 'tbe'
+        ? `${reportCategory} TBE Report`
+        : reportKind === 'tq'
+          ? `${reportCategory} TQ Report`
+          : `${reportCategory} QA/QC Report`;
   const filename =
     reportKind === 'tbe_tq'
       ? `${safeFilenamePart(id)}-tbe-tq-report.pdf`
-      : `${safeFilenamePart(id)}-qa-qc-report.pdf`;
+      : reportKind === 'tbe'
+        ? `${safeFilenamePart(id)}-tbe-report.pdf`
+        : reportKind === 'tq'
+          ? `${safeFilenamePart(id)}-tq-report.pdf`
+          : `${safeFilenamePart(id)}-qa-qc-report.pdf`;
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
 

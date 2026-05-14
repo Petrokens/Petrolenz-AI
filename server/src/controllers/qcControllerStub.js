@@ -16,11 +16,25 @@ const REPORT_ENGINE_BANNER_TBE_TQ = [
   'TECHNICAL BID EVALUATION & TECHNICAL QUERY WORKFLOW',
   'BID / PROPOSAL AND TECHNICAL CORRESPONDENCE REVIEW',
 ];
+const REPORT_ENGINE_BANNER_TBE = [
+  'PETROLENS TBE REPORT ENGINE',
+  'PHASE 1 — TECHNICAL BID EVALUATION',
+  'COMPLIANCE MATRIX, DEVIATIONS, SUMMARY (NO TQ/CQ IN THIS FILE)',
+];
+const REPORT_ENGINE_BANNER_TQ = [
+  'PETROLENS TQ REPORT ENGINE',
+  'PHASE 2 — TECHNICAL & COMMERCIAL QUERIES',
+  'VENDOR TQ / CQ LISTS LINKED TO PRIOR TBE',
+];
 const REPORT_FOOTER_BLOCK = (generatedAtIso, workflow) => {
   const engineLine =
-    workflow === 'tbe_tq'
-      ? '**Report Engine:** Petrolenz TBE & TQ Report Engine v1.0 | Workflow: Technical bid evaluation & technical query resolution'
-      : '**Report Engine:** Petrolens QA/QC Report Engine v4.2 | Rule Library: 4,000 Rules | Batch Execution: 40/40';
+    workflow === 'tbe'
+      ? '**Report Engine:** Petrolenz TBE Report Engine v1.0 | Workflow: Phase 1 — Technical bid evaluation only'
+      : workflow === 'tq'
+        ? '**Report Engine:** Petrolenz TQ Report Engine v1.0 | Workflow: Phase 2 — Technical & commercial queries'
+        : workflow === 'tbe_tq'
+          ? '**Report Engine:** Petrolenz TBE & TQ Report Engine v1.0 | Workflow: Technical bid evaluation & technical query resolution'
+          : '**Report Engine:** Petrolens QA/QC Report Engine v4.2 | Rule Library: 4,000 Rules | Batch Execution: 40/40';
   return [
     '---',
     '',
@@ -36,6 +50,8 @@ function normalizeWorkflow(value) {
   const v = String(value || '').trim().toLowerCase().replace(/-/g, '_');
   if (v === 'tbe_tq' || v === 'tbetq') return 'tbe_tq';
   if (v === 'tgi_tbr' || v === 'tgitbr') return 'tbe_tq';
+  if (v === 'tbe' || v === 'tbe_only') return 'tbe';
+  if (v === 'tq' || v === 'tq_only') return 'tq';
   return 'qaqc';
 }
 
@@ -97,8 +113,10 @@ async function buildProcessReport({
   checkedByUserId,
   onProgress,
   workflow: workflowInput,
+  tbePriorMarkdown: tbePriorMarkdownInput,
 }) {
   const workflow = normalizeWorkflow(workflowInput);
+  const tbePriorMarkdown = String(tbePriorMarkdownInput || '').trim();
   const emit = (line) => {
     if (typeof onProgress === 'function') onProgress(line);
   };
@@ -115,6 +133,10 @@ async function buildProcessReport({
     emit('Extracting text from support document...');
     supportText = await extractTextFromFile(sup, (line) => emit(`[support] ${line}`));
     emit(`Support document parsed (${supportText?.length || 0} chars).`);
+  }
+
+  if (workflow === 'tq' && tbePriorMarkdown.length < 80) {
+    throw new Error('TQ phase requires prior TBE output. Run TBE (phase 1) first.');
   }
 
   emit('Preparing AI & 4000 Rule Engine to LLM payload...');
@@ -134,6 +156,7 @@ async function buildProcessReport({
       supportText,
       onProgress: emit,
       workflow,
+      tbePriorMarkdown,
     });
   } finally {
     clearInterval(aiPulseTimer);
@@ -146,8 +169,22 @@ async function buildProcessReport({
   // Keep disclaimer section produced by AI, then append fixed final footer block.
   const aiMarkdownWithFooter = `${String(aiMarkdown || '').trim()}\n\n${footerBlock}`;
 
-  const bannerLines = workflow === 'tbe_tq' ? REPORT_ENGINE_BANNER_TBE_TQ : REPORT_ENGINE_BANNER;
-  const reportTitleSuffix = workflow === 'tbe_tq' ? 'TBE & TQ Report' : 'QA/QC Report';
+  const bannerLines =
+    workflow === 'tbe_tq'
+      ? REPORT_ENGINE_BANNER_TBE_TQ
+      : workflow === 'tbe'
+        ? REPORT_ENGINE_BANNER_TBE
+        : workflow === 'tq'
+          ? REPORT_ENGINE_BANNER_TQ
+          : REPORT_ENGINE_BANNER;
+  const reportTitleSuffix =
+    workflow === 'tq'
+      ? 'TQ Report'
+      : workflow === 'tbe'
+        ? 'TBE Report'
+        : workflow === 'tbe_tq'
+          ? 'TBE & TQ Report'
+          : 'QA/QC Report';
 
   const report_markdown = [
     `# ${bannerLines[0]}`,
@@ -231,6 +268,7 @@ exports.generateProcessReport = async (req, res) => {
     const documentType = String(req.body?.documentType || '').trim() || 'Process Document';
     const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
     const workflow = normalizeWorkflow(req.body?.workflow);
+    const tbePriorMarkdown = String(req.body?.tbePriorMarkdown || '');
     const main = req.files?.mainDocument?.[0];
     const sup = req.files?.supportDocument?.[0];
 
@@ -246,6 +284,7 @@ exports.generateProcessReport = async (req, res) => {
       sup,
       checkedByUserId,
       workflow,
+      tbePriorMarkdown,
     });
 
     return res.status(200).json({ report: record });
@@ -274,6 +313,7 @@ exports.generateProcessReportStream = async (req, res) => {
     const documentType = String(req.body?.documentType || '').trim() || 'Process Document';
     const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
     const workflow = normalizeWorkflow(req.body?.workflow);
+    const tbePriorMarkdown = String(req.body?.tbePriorMarkdown || '');
     const main = req.files?.mainDocument?.[0];
     const sup = req.files?.supportDocument?.[0];
     const checkedByUserId = String(req.user?.user_id || '').trim();
@@ -290,9 +330,13 @@ exports.generateProcessReportStream = async (req, res) => {
     sendEvent('log', { line: `Support document: ${sup?.originalname || 'Not provided'}` });
     sendEvent('log', {
       line:
-        workflow === 'tbe_tq'
-          ? 'Submitting request to TBE & TQ engine...'
-          : 'Submitting request to QA/QC engine...',
+        workflow === 'tq'
+          ? 'Submitting request to TQ engine (phase 2)...'
+          : workflow === 'tbe'
+            ? 'Submitting request to TBE engine (phase 1)...'
+            : workflow === 'tbe_tq'
+              ? 'Submitting request to TBE & TQ engine...'
+              : 'Submitting request to QA/QC engine...',
     });
 
     const record = await buildProcessReport({
@@ -303,6 +347,7 @@ exports.generateProcessReportStream = async (req, res) => {
       checkedByUserId,
       onProgress: (line) => sendEvent('log', { line }),
       workflow,
+      tbePriorMarkdown,
     });
 
     sendEvent('report', { report: record });
@@ -395,13 +440,20 @@ exports.downloadProcessReport = async (req, res) => {
   const markdown = String(record.report_markdown || '').trim();
   const qaqcHeader = markdown.match(/^#\s*(.+?)\s+QA\/QC\s+Report\s*$/im);
   const tbeTqHeader = markdown.match(/^#\s*(.+?)\s+TBE\s*(?:&|and)\s*TQ\s+Report\s*$/im);
+  const tbeOnlyHeader = markdown.match(/^#\s*(.+?)\s+TBE\s+Report\s*$/im);
+  const tqOnlyHeader = markdown.match(/^#\s*(.+?)\s+TQ\s+Report\s*$/im);
   const legacyTgiHeader = markdown.match(/^#\s*(.+?)\s+TGI\/TBR\s+Report\s*$/im);
   const reportCategory =
     tbeTqHeader?.[1]?.trim() ||
     legacyTgiHeader?.[1]?.trim() ||
+    tbeOnlyHeader?.[1]?.trim() ||
+    tqOnlyHeader?.[1]?.trim() ||
     qaqcHeader?.[1]?.trim() ||
     inferReportCategory(record.document_type);
-  const reportKind = tbeTqHeader || legacyTgiHeader ? 'tbe_tq' : 'qaqc';
+  let reportKind = 'qaqc';
+  if (tbeTqHeader || legacyTgiHeader) reportKind = 'tbe_tq';
+  else if (tqOnlyHeader) reportKind = 'tq';
+  else if (tbeOnlyHeader) reportKind = 'tbe';
 
   let userDisplayName = 'Authorized User';
   try {

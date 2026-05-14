@@ -1,8 +1,11 @@
 // Document classifier utility
 
 import { classifyDocumentType } from '../config/documentTypes.js';
-import { ENGINEERING_KEYWORDS, MAX_PAGES_TO_READ } from '../config/constants.js';
+import { MAX_PAGES_TO_READ } from '../config/constants.js';
+import { validateEngineeringDocument } from './engineeringDocumentGuard.js';
 import { extractTextWithOCR, hasSelectableText, terminateOCRWorker } from './ocrProcessor.js';
+
+export { validateEngineeringDocument } from './engineeringDocumentGuard.js';
 
 const PAGE_LIMIT = typeof MAX_PAGES_TO_READ === 'number' && MAX_PAGES_TO_READ > 0
   ? MAX_PAGES_TO_READ
@@ -29,29 +32,6 @@ function configurePdfWorker(pdfjsLib, workerPath) {
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       `https://unpkg.com/pdfjs-dist@${pdfjsLib.version || '4.4.168'}/${workerPath}`;
   }
-}
-
-/**
- * Validate if document is an engineering document
- */
-export function validateEngineeringDocument(fileName, content = '') {
-  const lowerFileName = fileName.toLowerCase();
-  const lowerContent = content.toLowerCase();
-  const combined = `${lowerFileName} ${lowerContent.substring(0, 5000)}`; // Check first 5000 chars for speed
-
-  // Check if any engineering keyword is present
-  const hasEngineeringKeyword = ENGINEERING_KEYWORDS.some(keyword => 
-    combined.includes(keyword.toLowerCase())
-  );
-
-  // If content is very short, only check filename
-  if (content.length < 100) {
-    return ENGINEERING_KEYWORDS.some(keyword => 
-      lowerFileName.includes(keyword.toLowerCase())
-    );
-  }
-
-  return hasEngineeringKeyword;
 }
 
 /**

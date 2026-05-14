@@ -7,6 +7,7 @@ export async function generateProcessReport({
   supportDocument,
   reportCategory,
   workflow,
+  tbePriorMarkdown,
 }) {
   const formData = new FormData();
   formData.append('documentType', documentType);
@@ -15,6 +16,9 @@ export async function generateProcessReport({
   }
   if (workflow) {
     formData.append('workflow', workflow);
+  }
+  if (tbePriorMarkdown) {
+    formData.append('tbePriorMarkdown', tbePriorMarkdown);
   }
   formData.append('mainDocument', mainDocument);
   if (supportDocument) {
@@ -31,7 +35,7 @@ export async function generateProcessReport({
 }
 
 export async function generateProcessReportStream(
-  { documentType, mainDocument, supportDocument, reportCategory, workflow },
+  { documentType, mainDocument, supportDocument, reportCategory, workflow, tbePriorMarkdown },
   { onLog, onReport, onError } = {},
 ) {
   const formData = new FormData();
@@ -41,6 +45,9 @@ export async function generateProcessReportStream(
   }
   if (workflow) {
     formData.append('workflow', workflow);
+  }
+  if (tbePriorMarkdown) {
+    formData.append('tbePriorMarkdown', tbePriorMarkdown);
   }
   formData.append('mainDocument', mainDocument);
   if (supportDocument) {

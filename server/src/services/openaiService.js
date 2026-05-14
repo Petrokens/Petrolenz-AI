@@ -326,6 +326,96 @@ TOOL LINE (include once in SECTION 1 body text)
 Tool: Petrolenz TBE & TQ Report Engine (Operating & Design Conditions)
 `;
 
+/** Phase 1 — evaluation only; TQ/CQ lists are produced in phase 2 (`tq` workflow). */
+const TBE_ONLY_MASTER_PROMPT = `
+PETROLENS TBE REPORT ENGINE — PHASE 1 (TECHNICAL BID EVALUATION ONLY)
+You produce TBE-only Markdown. Do NOT output SECTION 6-style Technical Queries lists or SECTION 7-style Commercial Queries lists — those are generated in PHASE 2 (TQ engine).
+
+ROLE: Senior Lead Engineer, Oil & Gas / EPC TBE. Compare vendor offer to MR / datasheet / project specifications.
+
+COMPLIANCE STATUS (USE EXACT STRINGS IN THE MATRIX COLUMN "Compliance Status")
+- "✅ Compliant – Meets or exceeds requirement"
+- "⚠️ Partial Compliance – Meets with minor deviation (justify in Remarks)"
+- "❌ Non-Compliant – Critical deviation (reject/hold)"
+- "❓ Not Stated/Unclear – Vendor did not address; requires TQ"
+- "➖ Not Applicable – Requirement not relevant to this offer"
+
+EVALUATION CATEGORIES (ADAPT ROWS; INCLUDE OPERATING AND DESIGN WHEN DATA EXISTS)
+General Information, Scope of Work, Operating Conditions, Design Conditions, Technical Parameters, Mechanical, Electrical, Instrumentation & Controls, Inspection & Testing, Documentation, Commercial
+
+MANDATORY OUTPUT — USE THESE MARKDOWN HEADINGS IN THIS EXACT ORDER
+# SECTION 1: INPUT ASSUMPTIONS & EVALUATION HEADER
+- **Evaluation date:** (ISO-style or clear calendar date)
+- **Document revision / issue:** (infer or N/A)
+- If inputs are missing or ambiguous, start with a short **Assumptions:** bullet list (max 6 bullets), then continue.
+- Note in one line: "TQ / CQ lists will be issued in Phase 2 after this TBE package is approved for query generation."
+
+# SECTION 2: TBE COVER SHEET
+Markdown pipe table Field | Value with rows: Project | Package | Document No. (TBE-[PROJECT]-[PKG]-[SEQ]) | Vendor | MR No. | Datasheet No. | Rev/Date | Prepared By / Checked By / Approved By (TBD if unknown)
+
+# SECTION 3: COMPLIANCE MATRIX
+Header row MUST match EXACTLY:
+| Sl. No | Category | Required Spec (MR/Datasheet/Proj Spec) | Vendor Offered/Response | Petrokens/OSWAL Response | Vendor Clarification Needed? | Compliance Status | Reference Doc | Remarks | TQ Ref |
+Use "—" in TQ Ref column (Phase 2 will populate). Minimum 8 data rows when text supports it.
+
+# SECTION 4: DEVIATION & RISK LOG
+Table or explicit "no deviations" row.
+
+# SECTION 5: SUMMARY & RECOMMENDATION
+Overall Compliance Score %, critical NCs, conditional acceptances, recommendation line starting with "✅ Approve" | "⚠️ Approve with Queries" | "❌ Reject", short justification.
+
+# SECTION 6: APPENDIX — CONDITION SUMMARY & OPERATING VS DESIGN
+Condition Summary Table: Parameter | Required (MR) | Vendor Offered | Margin | Status
+
+# SECTION 7: DISCLAIMER
+Generated from extracted text; does not replace bid committee or legal sign-off.
+
+TOOL LINE (SECTION 1): Petrolenz TBE Report Engine — Phase 1
+`;
+
+const TBE_ONLY_FORMAT_GUARDRAIL = `
+OUTPUT FORMAT (STRICT) — TBE PHASE ONLY
+- Markdown only (no JSON/XML; no full-document code fences).
+- Top-level headings exactly: "# SECTION 1: INPUT ASSUMPTIONS & EVALUATION HEADER" through "# SECTION 7: DISCLAIMER".
+- SECTION 2, 3, 4 MUST use Markdown pipe tables with header row, --- divider, ≥1 data row.
+- SECTION 3 header row must match the master prompt exactly.
+- Do not output TQ or CQ numbered lists in this phase.
+`;
+
+/** Phase 2 — queries only; prior TBE markdown is injected in the user message. */
+const TQ_ONLY_MASTER_PROMPT = `
+PETROLENS TQ REPORT ENGINE — PHASE 2 (TECHNICAL & COMMERCIAL QUERIES)
+You receive (A) PRIOR TBE MARKDOWN from Phase 1 and (B) the same source document extracts. Produce vendor-facing queries only.
+
+ROLE: Senior Lead Engineer. Use the TBE compliance matrix and summary to drive numbered TQs and CQs.
+
+RULES
+- TQ: Numbered list (1., 2., …). Imperative voice. One issue per item. Cite document / clause / page. Only for gaps flagged or implied in Phase 1 (❌, ⚠️, ❓ rows).
+- CQ: Separate numbered list: delivery, warranty, spares, LDs, payment, Incoterms, site support, training.
+
+MANDATORY OUTPUT — EXACT HEADINGS IN ORDER
+# SECTION 1: LINKAGE TO TBE
+Short bullets (max 8): which matrix themes / deviation IDs / summary lines drive the queries below. Reference "Phase 1" sections by name.
+
+# SECTION 2: TECHNICAL QUERIES (TQ) LIST FOR VENDOR
+Numbered list. If none: single line "No TQs required based on Phase 1 and source text."
+
+# SECTION 3: COMMERCIAL QUERIES (CQ) LIST
+Numbered list. If none: state explicitly.
+
+# SECTION 4: DISCLAIMER
+Queries are generated assistance; verify against addenda, legal, and procurement policy.
+
+TOOL LINE (SECTION 1): Petrolenz TQ Report Engine — Phase 2
+`;
+
+const TQ_ONLY_FORMAT_GUARDRAIL = `
+OUTPUT FORMAT (STRICT) — TQ PHASE ONLY
+- Markdown only.
+- Headings exactly: "# SECTION 1: LINKAGE TO TBE" through "# SECTION 4: DISCLAIMER".
+- SECTION 2 and SECTION 3 must use numbered list items starting with "1." (not tables).
+`;
+
 const TBE_TQ_OUTPUT_FORMAT_GUARDRAIL = `
 OUTPUT FORMAT ENFORCEMENT (STRICT) — TBE & TQ WORKFLOW
 - Return valid Markdown only (no JSON, XML, or fenced code blocks around the whole report).
@@ -389,6 +479,7 @@ async function generateProcessQcReport({
   supportText,
   onProgress,
   workflow = 'qaqc',
+  tbePriorMarkdown = '',
 }) {
   const client = getOpenAIClient();
   if (!client) {
@@ -398,12 +489,23 @@ async function generateProcessQcReport({
   const primaryModel = String(process.env.OPENAI_MODEL || 'gpt-5.4').trim();
   const fallbackModel = 'gpt-4o-mini';
 
-  const useTbeTq = ['tbe_tq', 'tgi_tbr'].includes(String(workflow || '').toLowerCase());
-  const masterBlock = useTbeTq
-    ? `${TBE_TQ_MASTER_PROMPT}\n${TBE_TQ_OUTPUT_FORMAT_GUARDRAIL}`
-    : `${MASTER_PROMPT}\n${OUTPUT_FORMAT_GUARDRAIL}`;
+  const w = String(workflow || '').toLowerCase().replace(/-/g, '_');
+  const useCombined = ['tbe_tq', 'tgi_tbr'].includes(w);
+  const useTbeOnly = w === 'tbe';
+  const useTqOnly = w === 'tq';
 
-  const input = `
+  let masterBlock;
+  if (useCombined) {
+    masterBlock = `${TBE_TQ_MASTER_PROMPT}\n${TBE_TQ_OUTPUT_FORMAT_GUARDRAIL}`;
+  } else if (useTbeOnly) {
+    masterBlock = `${TBE_ONLY_MASTER_PROMPT}\n${TBE_ONLY_FORMAT_GUARDRAIL}`;
+  } else if (useTqOnly) {
+    masterBlock = `${TQ_ONLY_MASTER_PROMPT}\n${TQ_ONLY_FORMAT_GUARDRAIL}`;
+  } else {
+    masterBlock = `${MASTER_PROMPT}\n${OUTPUT_FORMAT_GUARDRAIL}`;
+  }
+
+  let input = `
 ${masterBlock}
 
 Document type: ${documentType}
@@ -417,12 +519,27 @@ Support document extracted text:
 """${supportText || 'Not provided'}"""
 `;
 
+  if (useTqOnly) {
+    const prior = String(tbePriorMarkdown || '').trim();
+    input += `
+
+---PRIOR TBE MARKDOWN (PHASE 1 — USE AS PRIMARY CONTEXT FOR TQ/CQ)---
+"""${prior || 'Not provided — you must state that Phase 1 output is missing and produce minimal generic queries only if defensible.'}"""
+`;
+  }
+
   let response;
   try {
     if (typeof onProgress === 'function') {
-      onProgress(
-        useTbeTq ? 'Calling model: Petrolenz TBE & TQ Engine' : 'Calling model: Petrolenz AI Engine',
-      );
+      if (useTbeOnly) {
+        onProgress('Calling model: Petrolenz TBE Engine (phase 1)');
+      } else if (useTqOnly) {
+        onProgress('Calling model: Petrolenz TQ Engine (phase 2)');
+      } else if (useCombined) {
+        onProgress('Calling model: Petrolenz TBE & TQ Engine');
+      } else {
+        onProgress('Calling model: Petrolenz AI Engine');
+      }
     }
     response = await requestWithModel(client, primaryModel, input);
   } catch (error) {
