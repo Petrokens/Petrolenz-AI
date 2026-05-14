@@ -20,7 +20,10 @@ export async function generateProcessReport({
   if (tbePriorMarkdown) {
     formData.append('tbePriorMarkdown', tbePriorMarkdown);
   }
-  formData.append('mainDocument', mainDocument);
+  const mainFilesSync = Array.isArray(mainDocument) ? mainDocument : mainDocument ? [mainDocument] : [];
+  mainFilesSync.forEach((f) => {
+    if (f) formData.append('mainDocument', f);
+  });
   if (supportDocument) {
     formData.append('supportDocument', supportDocument);
   }
@@ -49,7 +52,10 @@ export async function generateProcessReportStream(
   if (tbePriorMarkdown) {
     formData.append('tbePriorMarkdown', tbePriorMarkdown);
   }
-  formData.append('mainDocument', mainDocument);
+  const mainFiles = Array.isArray(mainDocument) ? mainDocument : mainDocument ? [mainDocument] : [];
+  mainFiles.forEach((f) => {
+    if (f) formData.append('mainDocument', f);
+  });
   if (supportDocument) {
     formData.append('supportDocument', supportDocument);
   }

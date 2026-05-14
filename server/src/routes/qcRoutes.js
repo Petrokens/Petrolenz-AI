@@ -10,7 +10,7 @@ router.post(
   '/process-report',
   verifyToken,
   upload.fields([
-    { name: 'mainDocument', maxCount: 1 },
+    { name: 'mainDocument', maxCount: 5 },
     { name: 'supportDocument', maxCount: 1 },
   ]),
   qcController.generateProcessReport,
@@ -19,7 +19,7 @@ router.post(
   '/process-report/stream',
   verifyToken,
   upload.fields([
-    { name: 'mainDocument', maxCount: 1 },
+    { name: 'mainDocument', maxCount: 5 },
     { name: 'supportDocument', maxCount: 1 },
   ]),
   qcController.generateProcessReportStream,

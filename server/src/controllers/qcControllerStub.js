@@ -108,7 +108,7 @@ function extractScoreFromMarkdown(markdown) {
 async function buildProcessReport({
   documentType,
   reportCategoryOverride,
-  main,
+  mainFiles,
   sup,
   checkedByUserId,
   onProgress,
@@ -124,9 +124,24 @@ async function buildProcessReport({
   const reportCategory =
     normalizeProvidedReportCategory(reportCategoryOverride) || inferReportCategory(documentType);
 
-  emit('Extracting text from main document...');
-  const mainText = await extractTextFromFile(main, (line) => emit(`[main] ${line}`));
-  emit(`Main document parsed (${mainText?.length || 0} chars).`);
+  const mains = Array.isArray(mainFiles) ? mainFiles.filter(Boolean) : [];
+  if (!mains.length) {
+    throw new Error('At least one main project document is required.');
+  }
+
+  const mainTextParts = [];
+  for (let i = 0; i < mains.length; i += 1) {
+    const main = mains[i];
+    emit(`Extracting text from main document ${i + 1}/${mains.length}: ${main.originalname}...`);
+    const chunk = await extractTextFromFile(main, (line) => emit(`[main ${i + 1}] ${line}`));
+    mainTextParts.push(`\n\n--- SOURCE FILE: ${main.originalname} ---\n\n${chunk}`);
+  }
+  const mainText = mainTextParts.join('');
+  const mainDocumentLabel =
+    mains.length === 1
+      ? mains[0].originalname
+      : mains.map((m) => m.originalname).join('; ');
+  emit(`Main document(s) parsed (${mainText?.length || 0} chars total from ${mains.length} file(s)).`);
 
   let supportText = '';
   if (sup) {
@@ -150,7 +165,7 @@ async function buildProcessReport({
   try {
     aiMarkdown = await generateProcessQcReport({
       documentType,
-      mainDocumentName: main.originalname,
+      mainDocumentName: mainDocumentLabel,
       supportDocumentName: sup?.originalname || '',
       mainText,
       supportText,
@@ -194,7 +209,7 @@ async function buildProcessReport({
     `# ${reportCategory} ${reportTitleSuffix}`,
     '',
     `**Document type:** ${documentType}`,
-    `**Main document:** ${main.originalname}`,
+    `**Main document(s):** ${mainDocumentLabel}`,
     `**Support document:** ${sup?.originalname || 'Not provided'}`,
     `**Generated at:** ${generatedAtIso}`,
     '',
@@ -210,7 +225,7 @@ async function buildProcessReport({
   const record = {
     id,
     document_type: documentType,
-    main_document_name: main.originalname,
+    main_document_name: mainDocumentLabel,
     support_document_name: sup?.originalname || '',
     checked_by_user_id: checkedByUserId,
     report_markdown,
@@ -269,10 +284,10 @@ exports.generateProcessReport = async (req, res) => {
     const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
     const workflow = normalizeWorkflow(req.body?.workflow);
     const tbePriorMarkdown = String(req.body?.tbePriorMarkdown || '');
-    const main = req.files?.mainDocument?.[0];
+    const mainFiles = req.files?.mainDocument || [];
     const sup = req.files?.supportDocument?.[0];
 
-    if (!main) {
+    if (!mainFiles.length) {
       return res.status(400).json({ error: 'Main project document is required.' });
     }
 
@@ -280,7 +295,7 @@ exports.generateProcessReport = async (req, res) => {
     const record = await buildProcessReport({
       documentType,
       reportCategoryOverride,
-      main,
+      mainFiles,
       sup,
       checkedByUserId,
       workflow,
@@ -314,11 +329,11 @@ exports.generateProcessReportStream = async (req, res) => {
     const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
     const workflow = normalizeWorkflow(req.body?.workflow);
     const tbePriorMarkdown = String(req.body?.tbePriorMarkdown || '');
-    const main = req.files?.mainDocument?.[0];
+    const mainFiles = req.files?.mainDocument || [];
     const sup = req.files?.supportDocument?.[0];
     const checkedByUserId = String(req.user?.user_id || '').trim();
 
-    if (!main) {
+    if (!mainFiles.length) {
       sendEvent('error', { message: 'Main project document is required.' });
       sendEvent('done', { ok: false });
       return res.end();
@@ -326,7 +341,9 @@ exports.generateProcessReportStream = async (req, res) => {
 
     sendEvent('log', { line: 'Initializing generation request...' });
     sendEvent('log', { line: `Document type: ${documentType}` });
-    sendEvent('log', { line: `Project document: ${main.originalname}` });
+    sendEvent('log', {
+      line: `Project document(s) (${mainFiles.length}): ${mainFiles.map((m) => m.originalname).join(', ')}`,
+    });
     sendEvent('log', { line: `Support document: ${sup?.originalname || 'Not provided'}` });
     sendEvent('log', {
       line:
@@ -342,7 +359,7 @@ exports.generateProcessReportStream = async (req, res) => {
     const record = await buildProcessReport({
       documentType,
       reportCategoryOverride,
-      main,
+      mainFiles,
       sup,
       checkedByUserId,
       onProgress: (line) => sendEvent('log', { line }),

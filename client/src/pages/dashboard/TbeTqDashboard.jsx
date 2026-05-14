@@ -21,6 +21,7 @@ export default function TbeTqDashboard() {
         documentTypes={TBE_DOCUMENT_TYPES}
         documentTypeFieldLabel="Package type"
         pageTitle="TBE / TQ"
+        pageDescription="Compare vendor offers against your MRs, datasheets, and project specifications. Phase 1 produces a structured technical bid evaluation (TBE) with a compliance matrix and traceable gaps. Phase 2 turns those gaps into numbered technical and commercial queries (TQ / CQ) ready to send back to vendors."
         generateButtonLabel="Run TBE (phase 1)"
         generatingButtonLabel="Generating…"
         initialLogs={['Ready. Run phase 1 (TBE), then phase 2 (TQ) when prompted.']}

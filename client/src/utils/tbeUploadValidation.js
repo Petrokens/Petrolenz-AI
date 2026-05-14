@@ -122,6 +122,90 @@ export async function validateTbePrimaryDocument({ documentType, file, documentT
   return { ok: true };
 }
 
+const BUNDLE_SAMPLE_PER_FILE = 8000;
+
+/**
+ * Validate up to five primary files as one bid package: each must look engineering-related;
+ * combined filename + text samples drive package-type keyword scoring.
+ */
+export async function validateTbePrimaryDocumentBundle({ documentType, files, documentTypes }) {
+  const list = Array.isArray(files) ? files.filter(Boolean) : [];
+  if (!list.length) {
+    return { ok: true };
+  }
+
+  if (!documentType) {
+    return {
+      ok: false,
+      message:
+        'Select a package type first, then upload the primary document that matches that package.',
+    };
+  }
+
+  if (!documentTypes?.includes(documentType)) {
+    return { ok: false, message: 'Choose a valid package type from the list before uploading.' };
+  }
+
+  for (const file of list) {
+    let sample = '';
+    try {
+      sample = await peekDocumentTextSample(file);
+    } catch {
+      sample = '';
+    }
+    if (!validateEngineeringDocument(file.name, sample)) {
+      return {
+        ok: false,
+        message:
+          'One or more files do not look like engineering or bid-technical documents. Upload vendor proposals, MRs, datasheets, drawings, specifications, bid tabulations, or similar — not unrelated office or personal files.',
+      };
+    }
+  }
+
+  let combined = '';
+  for (const file of list) {
+    let sample = '';
+    try {
+      sample = await peekDocumentTextSample(file);
+    } catch {
+      sample = '';
+    }
+    combined += `${file.name} ${sample.slice(0, BUNDLE_SAMPLE_PER_FILE)} `;
+    if (combined.length > 48000) break;
+  }
+  const haystack = combined.toLowerCase();
+
+  if (!TBE_PACKAGE_TYPE_KEYWORDS[documentType]?.length) {
+    return { ok: true };
+  }
+
+  const scores = documentTypes.map((t) => ({
+    type: t,
+    score: packageTypeKeywordScore(t, haystack),
+  }));
+
+  const selectedScore = packageTypeKeywordScore(documentType, haystack);
+  const maxScore = Math.max(0, ...scores.map((s) => s.score));
+
+  if (maxScore === 0) {
+    return {
+      ok: false,
+      message: `This upload does not clearly match "${documentType}" (or any listed package type). Rename files or use documents whose titles or bodies mention the right kind of content, or change the package type.`,
+    };
+  }
+
+  if (selectedScore < maxScore) {
+    const best = scores.find((s) => s.score === maxScore);
+    const hint = best?.type || 'another package type';
+    return {
+      ok: false,
+      message: `The combined files align more closely with "${hint}" than with "${documentType}". Either change Package type to "${hint}" or upload files that match "${documentType}".`,
+    };
+  }
+
+  return { ok: true };
+}
+
 /** Optional reference: still require engineering-related content. */
 export async function validateTbeReferenceEngineering(file) {
   if (!file) return { ok: true };

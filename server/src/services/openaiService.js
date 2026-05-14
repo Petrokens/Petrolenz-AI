@@ -509,7 +509,7 @@ async function generateProcessQcReport({
 ${masterBlock}
 
 Document type: ${documentType}
-Main document file: ${mainDocumentName}
+Main document file(s): ${mainDocumentName}
 Support document file: ${supportDocumentName || 'Not provided'}
 
 Main document extracted text:

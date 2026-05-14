@@ -7,7 +7,7 @@ import {
 import ReportMarkdownView from '../../components/Common/ReportMarkdownView';
 import DocumentImageReaderSection from '../../components/Common/DocumentImageReaderSection';
 import {
-  validateTbePrimaryDocument,
+  validateTbePrimaryDocumentBundle,
   validateTbeReferenceEngineering,
 } from '../../utils/tbeUploadValidation';
 import {
@@ -22,6 +22,18 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+
+const MAX_TBE_PRIMARY_FILES = 5;
+const PRIMARY_NAME_RE = /\.(pdf|docx|txt|csv|md)$/i;
+
+function primaryFileKey(file) {
+  return `${file.name}:${file.size}:${file.lastModified}`;
+}
+
+function filterPrimaryExtensionFiles(fileList) {
+  if (!fileList?.length) return [];
+  return [...fileList].filter((f) => f && PRIMARY_NAME_RE.test(String(f.name || '').toLowerCase()));
+}
 
 async function getPdfPageCount(file) {
   if (!file || !file.name?.toLowerCase().endsWith('.pdf')) return null;
@@ -77,10 +89,9 @@ export default function TbeTqRunner({
   reportCategory = 'TBE / Procurement',
 }) {
   const [documentType, setDocumentType] = useState('');
-  const [mainDocument, setMainDocument] = useState(null);
+  const [mainDocuments, setMainDocuments] = useState([]);
   const [supportDocument, setSupportDocument] = useState(null);
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
-  const [supportModalSeenForMain, setSupportModalSeenForMain] = useState('');
   const [logs, setLogs] = useState(initialLogs);
   const [isGenerating, setIsGenerating] = useState(false);
   const [genPhase, setGenPhase] = useState(null);
@@ -99,16 +110,37 @@ export default function TbeTqRunner({
   const activityRef = useRef(null);
   const reportMarkdownAnchorRef = useRef(null);
   const primaryFileRef = useRef(null);
+  const prevPrimaryCountRef = useRef(0);
 
   const resolvedDocumentType = documentType;
-  const locked = Boolean(resolvedDocumentType && mainDocument && !fileValidationMessage);
+  const primaryPreviewFile = useMemo(
+    () =>
+      mainDocuments.find((f) => f.name?.toLowerCase().endsWith('.pdf')) ?? mainDocuments[0] ?? null,
+    [mainDocuments],
+  );
+  const locked = Boolean(resolvedDocumentType && mainDocuments.length > 0 && !fileValidationMessage);
   const canRunTbe =
-    Boolean(resolvedDocumentType && mainDocument) &&
+    Boolean(resolvedDocumentType && mainDocuments.length > 0) &&
     !fileValidationMessage &&
     !isValidatingPrimaryFile &&
     !isGenerating &&
     !tbeReport;
-  const canRunTq = Boolean(tbeReport && !tqReport && !tqSkipped && !isGenerating);
+  const canRunTq = Boolean(tbeReport && !tqReport && !tqSkipped && !isGenerating && mainDocuments.length > 0);
+
+  const primaryBundleSig = useMemo(
+    () => mainDocuments.map(primaryFileKey).join('|'),
+    [mainDocuments],
+  );
+
+  const primaryTotalBytes = useMemo(
+    () => mainDocuments.reduce((sum, f) => sum + (f.size || 0), 0),
+    [mainDocuments],
+  );
+
+  const pdfFileCount = useMemo(
+    () => mainDocuments.filter((f) => f.name?.toLowerCase().endsWith('.pdf')).length,
+    [mainDocuments],
+  );
 
   const bundleTrack = useMemo(() => {
     const blob = logs.join('\n');
@@ -142,7 +174,7 @@ export default function TbeTqRunner({
       if (activeIdx < 0) activeIdx = n - 1;
     }
     return { stepDone, activeIdx, locked, shipped };
-  }, [resolvedDocumentType, mainDocument, fileValidationMessage, logs, tbeReport, tqReport, tqSkipped, genPhase]);
+  }, [resolvedDocumentType, mainDocuments.length, fileValidationMessage, logs, tbeReport, tqReport, tqSkipped, genPhase]);
 
   const progressUi = useMemo(() => {
     const n = ALL_RUN_STEPS.length;
@@ -154,7 +186,7 @@ export default function TbeTqRunner({
     const { activeIdx, shipped } = bundleTrack;
     const current = activeIdx >= 0 && activeIdx < n ? ALL_RUN_STEPS[activeIdx] : null;
 
-    let statusLine = 'Choose package type and attach a primary file to unlock the run.';
+    let statusLine = 'Choose package type and attach up to 5 primary files (drag-and-drop or browse) to unlock the run.';
     if (shipped) {
       statusLine = tqReport
         ? 'All steps complete — TBE evaluation and TQ bundle are ready.'
@@ -185,14 +217,26 @@ export default function TbeTqRunner({
     activityRef.current.scrollTop = activityRef.current.scrollHeight;
   }, [logs]);
 
-  const handlePrimaryFileSelected = useCallback(
-    async (file) => {
-      setFileValidationMessage('');
+  const mergePrimaryFiles = useCallback(
+    (incomingList, { mode } = { mode: 'replace' }) => {
       setError('');
-      if (!file) {
-        setMainDocument(null);
-        setSupportDocument(null);
-        if (primaryFileRef.current) primaryFileRef.current.value = '';
+      setFileValidationMessage('');
+      const raw = incomingList?.length ? [...incomingList] : [];
+      const picked = filterPrimaryExtensionFiles(raw);
+      if (raw.length && !picked.length) {
+        toast.error('Only PDF, DOCX, TXT, CSV, or MD files can be used as primary uploads.', {
+          id: 'tbe-primary-file-type',
+          duration: 7000,
+        });
+        if (mode === 'replace' && primaryFileRef.current) primaryFileRef.current.value = '';
+        return;
+      }
+      if (!picked.length) {
+        if (mode === 'replace') {
+          setMainDocuments([]);
+          setSupportDocument(null);
+          if (primaryFileRef.current) primaryFileRef.current.value = '';
+        }
         return;
       }
       if (!documentType) {
@@ -200,47 +244,64 @@ export default function TbeTqRunner({
           'Select a package type first, then upload the primary document that matches that package.',
         );
         if (primaryFileRef.current) primaryFileRef.current.value = '';
-        setMainDocument(null);
-        setSupportDocument(null);
         return;
       }
-      setIsValidatingPrimaryFile(true);
-      try {
-        const result = await validateTbePrimaryDocument({
-          documentType,
-          file,
-          documentTypes,
-        });
-        if (!result.ok) {
-          setFileValidationMessage(result.message);
-          setMainDocument(null);
-          setSupportDocument(null);
-          if (primaryFileRef.current) primaryFileRef.current.value = '';
-          return;
-        }
-        setMainDocument(file);
+
+      if (mode === 'replace') {
         setSupportDocument(null);
-        const key = file.name || '';
-        if (key && key !== supportModalSeenForMain) {
-          setSupportModalSeenForMain(key);
-          setIsSupportModalOpen(true);
-        }
-      } catch {
-        setFileValidationMessage(
-          'Could not read this file. Use PDF, DOCX, TXT, CSV, or MD, then try again.',
-        );
-        setMainDocument(null);
-        setSupportDocument(null);
-        if (primaryFileRef.current) primaryFileRef.current.value = '';
-      } finally {
-        setIsValidatingPrimaryFile(false);
       }
+
+      setMainDocuments((prev) => {
+        const base = mode === 'add' ? [...prev, ...picked] : [...picked];
+        const seen = new Set();
+        const deduped = base.filter((f) => {
+          const k = primaryFileKey(f);
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+        let next = deduped;
+        if (next.length > MAX_TBE_PRIMARY_FILES) {
+          const dropped = next.length - MAX_TBE_PRIMARY_FILES;
+          next = next.slice(0, MAX_TBE_PRIMARY_FILES);
+          toast.error(
+            `You can attach at most ${MAX_TBE_PRIMARY_FILES} primary files. ${dropped} file(s) were not added.`,
+            { id: 'tbe-primary-file-cap', duration: 7000 },
+          );
+        }
+        return next;
+      });
+      if (primaryFileRef.current) primaryFileRef.current.value = '';
     },
-    [documentType, documentTypes, supportModalSeenForMain],
+    [documentType],
   );
 
+  const removePrimaryAt = useCallback((index) => {
+    setMainDocuments((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const clearPrimaryFiles = useCallback(() => {
+    setMainDocuments([]);
+    setSupportDocument(null);
+    setFileValidationMessage('');
+    if (primaryFileRef.current) primaryFileRef.current.value = '';
+  }, []);
+
   useEffect(() => {
-    if (!mainDocument || !documentType) {
+    const n = mainDocuments.length;
+    if (n === 0) {
+      prevPrimaryCountRef.current = 0;
+      return;
+    }
+    if (prevPrimaryCountRef.current === 0 && n > 0) {
+      setSupportDocument(null);
+      setIsSupportModalOpen(true);
+    }
+    prevPrimaryCountRef.current = n;
+  }, [mainDocuments.length]);
+
+  useEffect(() => {
+    if (!mainDocuments.length || !documentType) {
       setFileValidationMessage('');
       return undefined;
     }
@@ -248,9 +309,9 @@ export default function TbeTqRunner({
     setIsValidatingPrimaryFile(true);
     (async () => {
       try {
-        const result = await validateTbePrimaryDocument({
+        const result = await validateTbePrimaryDocumentBundle({
           documentType,
-          file: mainDocument,
+          files: mainDocuments,
           documentTypes,
         });
         if (cancelled) return;
@@ -258,7 +319,7 @@ export default function TbeTqRunner({
       } catch {
         if (!cancelled) {
           setFileValidationMessage(
-            'Could not re-check the primary file after your change. Try re-uploading the document.',
+            'Could not re-check the primary files after your change. Try re-uploading or adjusting package type.',
           );
         }
       } finally {
@@ -268,7 +329,7 @@ export default function TbeTqRunner({
     return () => {
       cancelled = true;
     };
-  }, [documentType, mainDocument, documentTypes]);
+  }, [documentType, primaryBundleSig, documentTypes]);
 
   useEffect(() => {
     if (!fileValidationMessage) return;
@@ -285,6 +346,8 @@ export default function TbeTqRunner({
     setGenPhase(null);
     setError('');
     setFileValidationMessage('');
+    setMainDocuments([]);
+    prevPrimaryCountRef.current = 0;
     setLogs(initialLogs.length ? initialLogs : ['Ready.']);
   };
 
@@ -303,7 +366,7 @@ export default function TbeTqRunner({
       await generateProcessReportStream(
         {
           documentType: resolvedDocumentType,
-          mainDocument,
+          mainDocument: mainDocuments,
           supportDocument,
           reportCategory,
           workflow: 'tbe',
@@ -350,7 +413,7 @@ export default function TbeTqRunner({
       await generateProcessReportStream(
         {
           documentType: resolvedDocumentType,
-          mainDocument,
+          mainDocument: mainDocuments,
           supportDocument,
           reportCategory,
           workflow: 'tq',
@@ -445,25 +508,39 @@ export default function TbeTqRunner({
 
   useEffect(() => {
     let active = true;
-    if (!mainDocument) {
+    if (!mainDocuments.length) {
       setMainDocumentPageCount(null);
       setIsPageCountLoading(false);
       return () => {
         active = false;
       };
     }
+    const hasPdf = mainDocuments.some((f) => f.name?.toLowerCase().endsWith('.pdf'));
     setMainDocumentPageCount(null);
-    setIsPageCountLoading(mainDocument.name?.toLowerCase().endsWith('.pdf'));
+    setIsPageCountLoading(hasPdf);
+    if (!hasPdf) {
+      setMainDocumentPageCount(null);
+      setIsPageCountLoading(false);
+      return () => {
+        active = false;
+      };
+    }
     (async () => {
-      const pageCount = await getPdfPageCount(mainDocument);
+      let sum = 0;
+      for (const f of mainDocuments) {
+        if (!f.name?.toLowerCase().endsWith('.pdf')) continue;
+        const n = await getPdfPageCount(f);
+        if (typeof n === 'number' && !Number.isNaN(n)) sum += n;
+        if (!active) return;
+      }
       if (!active) return;
-      setMainDocumentPageCount(pageCount);
+      setMainDocumentPageCount(sum > 0 ? sum : null);
       setIsPageCountLoading(false);
     })();
     return () => {
       active = false;
     };
-  }, [mainDocument]);
+  }, [mainDocuments]);
 
   useEffect(() => {
     if (!isReportModalOpen) return undefined;
@@ -485,9 +562,10 @@ export default function TbeTqRunner({
 
   const onPrimaryDrop = (e) => {
     e.preventDefault();
+    e.stopPropagation();
     setDragPrimary(false);
-    const f = e.dataTransfer.files?.[0];
-    if (f) void handlePrimaryFileSelected(f);
+    const list = e.dataTransfer.files;
+    if (list?.length) mergePrimaryFiles(list, { mode: 'add' });
   };
 
   return (
@@ -669,8 +747,14 @@ export default function TbeTqRunner({
                 </p>
                 <label
                   htmlFor="tbe-primary-file"
+                  onDragEnter={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setDragPrimary(true);
+                  }}
                   onDragOver={(e) => {
                     e.preventDefault();
+                    e.stopPropagation();
                     setDragPrimary(true);
                   }}
                   onDragLeave={() => setDragPrimary(false)}
@@ -684,31 +768,71 @@ export default function TbeTqRunner({
                   }`}
                 >
                   <Paperclip className="mx-auto mb-2 h-8 w-8 text-amber-700 dark:text-amber-400" aria-hidden />
-                  <span className="text-sm font-semibold text-stone-800 dark:text-stone-100">Primary file</span>
-                  <span className="mt-1 text-xs text-stone-500 dark:text-zinc-500">PDF, DOCX, TXT, CSV, MD</span>
+                  <span className="text-sm font-semibold text-stone-800 dark:text-stone-100">Primary files</span>
+                  <span className="mt-1 text-xs text-stone-500 dark:text-zinc-500">
+                    Up to {MAX_TBE_PRIMARY_FILES} files · drag & drop here or browse · PDF, DOCX, TXT, CSV, MD
+                  </span>
                   <input
                     ref={primaryFileRef}
                     id="tbe-primary-file"
                     type="file"
+                    multiple
                     accept=".pdf,.docx,.txt,.csv,.md"
                     className="sr-only"
                     disabled={isValidatingPrimaryFile}
                     onChange={(e) => {
-                      void handlePrimaryFileSelected(e.target.files?.[0] || null);
+                      const list = e.target.files;
+                      if (list?.length) mergePrimaryFiles(list, { mode: 'replace' });
+                      e.target.value = '';
                     }}
                   />
                   <span className="mt-3 inline-flex items-center justify-center rounded-lg bg-amber-700 px-3 py-2 text-xs font-bold uppercase tracking-wide text-white dark:bg-amber-600">
                     {isValidatingPrimaryFile ? 'Checking…' : 'Browse files'}
                   </span>
                 </label>
-                {mainDocument ? (
-                  <p className="mt-2 truncate text-xs font-medium text-stone-700 dark:text-amber-200/90" title={mainDocument.name}>
-                    {mainDocument.name}
-                    {isPageCountLoading ? ' · counting pages…' : mainDocumentPageCount != null ? ` · ${mainDocumentPageCount} pp.` : ''}
-                  </p>
+                {mainDocuments.length > 0 ? (
+                  <div className="mt-2 space-y-2">
+                    <ul className="max-h-36 space-y-1.5 overflow-y-auto text-left text-xs">
+                      {mainDocuments.map((f, i) => (
+                        <li
+                          key={primaryFileKey(f)}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-2 py-1.5 dark:border-zinc-600 dark:bg-zinc-900/80"
+                        >
+                          <span className="min-w-0 flex-1 truncate font-medium text-stone-800 dark:text-amber-200/90" title={f.name}>
+                            {f.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removePrimaryAt(i)}
+                            className="shrink-0 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-stone-500 hover:bg-stone-100 hover:text-stone-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-stone-200"
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-[11px] text-stone-500 dark:text-zinc-400">
+                      {mainDocuments.length}/{MAX_TBE_PRIMARY_FILES} file{mainDocuments.length === 1 ? '' : 's'}
+                      {primaryTotalBytes > 0
+                        ? ` · ${(primaryTotalBytes / (1024 * 1024)).toFixed(2)} MB total`
+                        : ''}
+                      {isPageCountLoading
+                        ? ' · counting PDF pages…'
+                        : mainDocumentPageCount != null && pdfFileCount > 0
+                          ? ` · ${mainDocumentPageCount} pp. ${pdfFileCount > 1 ? `(${pdfFileCount} PDFs)` : ''}`
+                          : ''}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={clearPrimaryFiles}
+                      className="text-[11px] font-semibold text-amber-800 underline-offset-2 hover:underline dark:text-amber-300/90"
+                    >
+                      Clear all primary files
+                    </button>
+                  </div>
                 ) : null}
-                {isValidatingPrimaryFile && !mainDocument ? (
-                  <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">Validating file against package type…</p>
+                {isValidatingPrimaryFile && mainDocuments.length === 0 ? (
+                  <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">Validating files against package type…</p>
                 ) : null}
               </div>
 
@@ -889,9 +1013,9 @@ export default function TbeTqRunner({
         </div>
       </section>
 
-      {mainDocument ? (
+      {primaryPreviewFile ? (
         <DocumentImageReaderSection
-          mainDocument={mainDocument}
+          mainDocument={primaryPreviewFile}
           logs={logs}
           isGenerating={isGenerating}
           workflow="tbe_tq"
@@ -1023,25 +1147,40 @@ export default function TbeTqRunner({
                   <h3 className="mb-3 text-sm font-bold text-stone-900 dark:text-stone-100">File</h3>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between gap-3">
-                      <span className="text-stone-500 dark:text-zinc-500">Primary file</span>
-                      <span className="truncate font-medium text-stone-900 dark:text-stone-100">{mainDocument?.name || '—'}</span>
+                      <span className="text-stone-500 dark:text-zinc-500">Primary file(s)</span>
+                      <span className="max-w-[65%] truncate text-right font-medium text-stone-900 dark:text-stone-100" title={mainDocuments.map((f) => f.name).join(', ')}>
+                        {mainDocuments.length
+                          ? mainDocuments.length === 1
+                            ? mainDocuments[0].name
+                            : `${mainDocuments.length} files`
+                          : '—'}
+                      </span>
                     </div>
                     <div className="flex justify-between gap-3">
                       <span className="text-stone-500 dark:text-zinc-500">Package type</span>
                       <span className="font-medium text-stone-900 dark:text-stone-100">{resolvedDocumentType || '—'}</span>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <span className="text-stone-500 dark:text-zinc-500">Size</span>
+                      <span className="text-stone-500 dark:text-zinc-500">Size (total)</span>
                       <span className="font-medium text-stone-900 dark:text-stone-100">
-                        {mainDocument ? `${(mainDocument.size / (1024 * 1024)).toFixed(2)} MB` : '—'}
+                        {mainDocuments.length ? `${(primaryTotalBytes / (1024 * 1024)).toFixed(2)} MB` : '—'}
                       </span>
                     </div>
                     <div className="flex justify-between gap-3">
                       <span className="text-stone-500 dark:text-zinc-500">Pages (PDF)</span>
                       <span className="font-medium text-stone-900 dark:text-stone-100">
-                        {isPageCountLoading ? 'Detecting…' : mainDocument ? (mainDocumentPageCount ?? '—') : '—'}
+                        {isPageCountLoading ? 'Detecting…' : mainDocuments.length && pdfFileCount ? (mainDocumentPageCount ?? '—') : '—'}
                       </span>
                     </div>
+                    {mainDocuments.length > 1 ? (
+                      <ul className="mt-2 max-h-24 list-inside list-disc space-y-0.5 overflow-y-auto text-xs text-stone-600 dark:text-zinc-400">
+                        {mainDocuments.map((f) => (
+                          <li key={primaryFileKey(f)} className="truncate">
+                            {f.name}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </div>
                 </div>
 
