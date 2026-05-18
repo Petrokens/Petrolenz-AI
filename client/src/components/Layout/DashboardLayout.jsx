@@ -4,10 +4,12 @@ import TgiTbrSidebar from '@/components/Dashboard/TgiTbrSidebar';
 import TbeTqRightRail from '@/components/Dashboard/TbeTqRightRail';
 import MasterHubSidebar from '@/components/Dashboard/MasterHubSidebar';
 import Topbar from '@/components/Layout/Topbar';
+import SidebarDrawer from '@/components/Layout/SidebarDrawer';
 import DashboardFooter from '@/components/Layout/DashboardFooter';
 import { Outlet } from 'react-router-dom';
 import { useDashboardTheme } from '@/lib/useDashboardTheme';
 import { isMainDashboardShell, isTbeTqWorkspace } from '@/lib/dashboardPaths';
+import { SidebarDrawerProvider } from '@/context/SidebarDrawerContext';
 
 export default function DashboardLayout() {
   useDashboardTheme();
@@ -26,39 +28,43 @@ export default function DashboardLayout() {
 
   if (tbeTqShell) {
     return (
-      <div className="flex h-screen overflow-hidden bg-[#f4f4f5] text-neutral-900 dark:bg-zinc-950 dark:text-zinc-100">
-        {sidebar}
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <Topbar />
-          <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-            <main className="min-h-0 flex-1 overflow-y-auto bg-[#f4f4f5] px-4 py-5 sm:px-6 sm:py-6 dark:bg-zinc-950">
-              <Outlet />
-            </main>
-            <TbeTqRightRail />
+      <SidebarDrawerProvider>
+        <div className="flex h-screen overflow-hidden bg-[#f4f4f5] text-neutral-900 dark:bg-zinc-950 dark:text-zinc-100">
+          <SidebarDrawer>{sidebar}</SidebarDrawer>
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <Topbar />
+            <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+              <main className="min-h-0 flex-1 overflow-y-auto bg-[#f4f4f5] px-4 py-5 sm:px-6 sm:py-6 dark:bg-zinc-950">
+                <Outlet />
+              </main>
+              <TbeTqRightRail />
+            </div>
+            <DashboardFooter />
           </div>
-          <DashboardFooter />
         </div>
-      </div>
+      </SidebarDrawerProvider>
     );
   }
 
   return (
-    <div
-      className={
-        lightHubShell
-          ? 'flex h-screen overflow-hidden bg-[#eef1f5] text-[#0c2340] dark:bg-[#0c0e14] dark:text-zinc-100'
-          : 'flex h-screen overflow-hidden bg-[#F2F6FF] dark:bg-[#0f0f1b] text-gray-900 dark:text-white'
-      }
-    >
-      {sidebar}
+    <SidebarDrawerProvider>
+      <div
+        className={
+          lightHubShell
+            ? 'flex h-screen overflow-hidden bg-[#eef1f5] text-[#0c2340] dark:bg-[#0c0e14] dark:text-zinc-100'
+            : 'flex h-screen overflow-hidden bg-[#F2F6FF] dark:bg-[#0f0f1b] text-gray-900 dark:text-white'
+        }
+      >
+        <SidebarDrawer>{sidebar}</SidebarDrawer>
 
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <Topbar />
-        <main className="min-h-0 flex-1 overflow-y-auto p-6">
-          <Outlet />
-        </main>
-        <DashboardFooter />
+        <div className="flex flex-col flex-1 overflow-hidden">
+          <Topbar />
+          <main className="min-h-0 flex-1 overflow-y-auto p-6">
+            <Outlet />
+          </main>
+          <DashboardFooter />
+        </div>
       </div>
-    </div>
+    </SidebarDrawerProvider>
   );
 }

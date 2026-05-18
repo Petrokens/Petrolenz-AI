@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 import { Bell, Moon, Search, Sun, UserCircle2 } from 'lucide-react';
+import SidebarMenuButton from '@/components/Layout/SidebarMenuButton';
 import { getUserProfile } from '@/services/authService';
 import { useSessionAuth } from '@/context/SessionAuthContext';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
@@ -179,7 +180,8 @@ export default function Topbar() {
   if (tbeTq) {
     const profileCrumb = /\/profile(\/|$)/.test(pathname);
     return (
-      <header className="relative z-20 flex shrink-0 items-center gap-4 border-b border-neutral-200/90 bg-white/95 px-4 py-3 backdrop-blur-sm sm:px-6 dark:border-zinc-800 dark:bg-zinc-950/95">
+      <header className="relative z-20 flex shrink-0 items-center gap-3 border-b border-neutral-200/90 bg-white/95 px-4 py-3 backdrop-blur-sm sm:gap-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-950/95">
+        <SidebarMenuButton variant="tbeTq" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
           <nav className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-neutral-500 dark:text-zinc-500">
             <Link
@@ -277,9 +279,10 @@ export default function Topbar() {
   }
 
   return (
-    <header className={`relative flex items-center justify-between px-6 py-3.5 ${headerChrome}`}>
+    <header className={`relative flex items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-6 ${headerChrome}`}>
       <div className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${accentLine}`} />
-      <div className={`min-w-0 rounded-xl ${brandCard}`}>
+      <SidebarMenuButton variant={hubLightChrome ? 'hub' : 'default'} />
+      <div className={`min-w-0 flex-1 rounded-xl ${brandCard}`}>
         <p className={`text-[11px] font-bold uppercase tracking-[0.14em] ${brandEyebrow}`}>{BRAND_EYEBROW}</p>
         <p className={`truncate text-[11px] font-semibold tracking-[0.02em] ${brandLine}`}>{BRAND_TAGLINE}</p>
       </div>

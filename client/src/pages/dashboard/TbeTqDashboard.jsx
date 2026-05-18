@@ -21,10 +21,10 @@ export default function TbeTqDashboard() {
         documentTypes={TBE_DOCUMENT_TYPES}
         documentTypeFieldLabel="Package type"
         pageTitle="TBE / TQ"
-        introLead="Structured technical bid evaluation and vendor-ready queries — built for procurement and engineering."
+        introLead="Technical bid evaluation and vendor queries for procurement."
         introBullets={[
-          'TBE: matrix your MRs, datasheets, and specs against the vendor package.',
-          'TQ / CQ: numbered questions you can send back with clear traceability.',
+          'TBE: compare MRs, datasheets, and specs to the vendor package.',
+          'TQ / CQ: numbered questions with clear traceability.',
         ]}
         generateButtonLabel="Run TBE (phase 1)"
         generatingButtonLabel="Generating…"

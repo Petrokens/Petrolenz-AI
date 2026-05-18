@@ -250,21 +250,23 @@ function BundleWorkflowStepCard({ step, index, total, done, active, isGenerating
   const { Icon } = pres;
   const stepNum = index + 1;
 
-  const cardState = done
-    ? theme.cardDone
+  const surfaceClass = done
+    ? 'border-emerald-500/90 bg-emerald-50 shadow-sm shadow-emerald-900/10 dark:border-emerald-500/70 dark:bg-emerald-950/50'
     : active
-      ? theme.cardActive
-      : theme.card;
+      ? isGenerating
+        ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-400/40 dark:border-amber-400 dark:bg-amber-950/45 dark:ring-amber-500/30'
+        : 'border-amber-400/90 bg-amber-50/80 ring-1 ring-amber-300/50 dark:border-amber-500/70 dark:bg-amber-950/35'
+      : `border-stone-200/90 bg-white dark:border-zinc-700 dark:bg-zinc-900/90 ${theme.card}`;
 
   return (
     <article
       title={step.detail}
       aria-current={active ? 'step' : undefined}
-      className={`relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-lg border bg-white shadow-sm transition-all duration-300 dark:bg-zinc-900/95 ${cardState} ${
-        done ? 'opacity-95' : active ? 'z-[1] ring-1 ring-amber-400/40 dark:ring-amber-500/30' : 'opacity-80'
+      className={`relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-lg border shadow-sm transition-all duration-300 ${surfaceClass} ${
+        done ? 'opacity-100' : active ? 'z-[1]' : 'opacity-65'
       }`}
     >
-      <div className={`h-0.5 w-full ${done ? 'bg-emerald-500' : theme.rail}`} aria-hidden />
+      <div className={`h-0.5 w-full ${done ? 'bg-emerald-500' : active ? 'bg-amber-500' : theme.rail}`} aria-hidden />
       <div className="flex flex-1 flex-col px-2 pb-2 pt-1.5">
         <div className="flex items-start justify-between gap-1">
           <span
@@ -430,30 +432,8 @@ export default function TbeTqRunner({
       if (bundleTrack.stepDone(i)) completed += 1;
     }
     const pct = n ? Math.round((completed / n) * 100) : 0;
-    const { activeIdx, shipped } = bundleTrack;
-    const current = activeIdx >= 0 && activeIdx < n ? ALL_RUN_STEPS[activeIdx] : null;
-
-    let statusLine = 'Choose package type and attach one primary bid package file (drag-and-drop or browse) to unlock the run.';
-    if (shipped) {
-      statusLine = tqReport
-        ? 'All steps complete — TBE evaluation and TQ bundle are ready.'
-        : 'Run finished — TBE report is your deliverable (TQ skipped).';
-    } else if (isGenerating && genPhase === 'tbe') {
-      statusLine = current
-        ? `Phase 1 in progress — ${current.label}.`
-        : 'Phase 1 in progress — generating TBE…';
-    } else if (isGenerating && genPhase === 'tq') {
-      statusLine = current
-        ? `Phase 2 in progress — ${current.label}.`
-        : 'Phase 2 in progress — generating TQ…';
-    } else if (tbeReport && !tqReport && !tqSkipped) {
-      statusLine = 'TBE complete. Run phase 2 (TQ) or skip to close the bundle.';
-    } else if (locked && !tbeReport) {
-      statusLine = 'Package locked — run TBE when you are ready.';
-    }
-
-    return { completed, pct, n, statusLine, current, activeIdx };
-  }, [bundleTrack, isGenerating, genPhase, tbeReport, tqReport, tqSkipped, locked]);
+    return { completed, pct, n };
+  }, [bundleTrack]);
 
   const pushLog = useCallback((line) => {
     setLogs((prev) => [...prev, line]);
@@ -841,19 +821,19 @@ export default function TbeTqRunner({
   return (
     <div className="space-y-6">
       <section className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-950">
-        <div className="border-b border-stone-100 px-6 py-6 dark:border-zinc-800 sm:px-8 sm:py-7">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="border-b border-stone-100 px-5 py-4 dark:border-zinc-800 sm:px-6 sm:py-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <h2 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-50 sm:text-3xl">{pageTitle}</h2>
               {introLead || (introBullets && introBullets.length > 0) ? (
-                <div className="mt-3 max-w-2xl rounded-xl border border-stone-200/90 bg-gradient-to-br from-stone-50/95 via-white to-violet-50/40 px-5 py-4 shadow-sm dark:border-zinc-700 dark:from-zinc-900/80 dark:via-zinc-950 dark:to-violet-950/20">
+                <div className="mt-3 max-w-2xl space-y-2">
                   {introLead ? (
-                    <p className="text-base font-semibold leading-snug text-stone-800 dark:text-stone-100">{introLead}</p>
+                    <p className="text-sm font-medium leading-snug text-stone-800 dark:text-stone-100 sm:text-base">{introLead}</p>
                   ) : null}
                   {introBullets && introBullets.length > 0 ? (
-                    <ul className={`space-y-2 ${introLead ? 'mt-3' : ''}`}>
+                    <ul className="space-y-1.5">
                       {introBullets.map((line) => (
-                        <li key={line} className="flex gap-2 text-sm leading-snug text-stone-600 dark:text-zinc-400">
+                        <li key={line} className="flex gap-2 text-xs leading-snug text-stone-600 dark:text-zinc-400 sm:text-sm">
                           <Check
                             className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
                             aria-hidden
@@ -881,43 +861,41 @@ export default function TbeTqRunner({
         </div>
 
         <div
-          className="border-b border-stone-200 bg-gradient-to-br from-stone-50 via-white to-amber-50/30 px-4 py-5 dark:border-zinc-800 dark:from-zinc-950 dark:via-zinc-950 dark:to-amber-950/25 sm:px-7 sm:py-6"
+          className="border-b border-stone-200 bg-gradient-to-br from-stone-50 via-white to-amber-50/30 px-4 py-2.5 dark:border-zinc-800 dark:from-zinc-950 dark:via-zinc-950 dark:to-amber-950/25 sm:px-5 sm:py-3"
           aria-label="AI-based TBE / TQ system workflow progress"
         >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-500 dark:text-zinc-500">
-                  System workflow
-                </p>
-                <span className="rounded-md border border-stone-200/90 bg-white/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900/90 dark:border-zinc-600 dark:bg-zinc-900/80 dark:text-amber-200/90">
-                  AI-based TBE / TQ
-                </span>
-              </div>
-              <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-stone-600 dark:text-zinc-400">
-                {progressUi.statusLine}
+          <div className="flex flex-nowrap items-center justify-between gap-3 overflow-x-auto">
+            <div className="flex shrink-0 flex-nowrap items-center gap-2">
+              <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.18em] text-stone-500 dark:text-zinc-500">
+                System workflow
               </p>
+              <span className="whitespace-nowrap rounded-md border border-stone-200/90 bg-white/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900/90 dark:border-zinc-600 dark:bg-zinc-900/80 dark:text-amber-200/90">
+                AI-based TBE / TQ
+              </span>
             </div>
             <div
-              className="flex shrink-0 flex-col items-end rounded-xl border border-stone-200/80 bg-white/70 px-3 py-2 text-right dark:border-zinc-700 dark:bg-zinc-900/60"
+              className="flex shrink-0 flex-nowrap items-center gap-2 rounded-lg border border-stone-200/80 bg-white/70 px-3 py-1.5 dark:border-zinc-700 dark:bg-zinc-900/60 sm:gap-2.5"
               role="status"
               aria-live="polite"
+              aria-label={`Progress ${progressUi.pct} percent, ${progressUi.completed} of ${progressUi.n} steps`}
             >
               <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-zinc-500">
                 Progress
               </span>
-              <span className="text-2xl font-black tabular-nums tracking-tight text-stone-900 dark:text-stone-50">
+              <span className="h-3 w-px shrink-0 bg-stone-300 dark:bg-zinc-600" aria-hidden />
+              <span className="text-sm font-black tabular-nums leading-none tracking-tight text-stone-900 dark:text-stone-50">
                 {progressUi.pct}
-                <span className="text-base font-bold text-stone-500 dark:text-zinc-500">%</span>
+                <span className="text-xs font-bold text-stone-500 dark:text-zinc-500">%</span>
               </span>
-              <span className="text-[10px] font-medium text-stone-500 dark:text-zinc-500">
+              <span className="h-3 w-px shrink-0 bg-stone-300 dark:bg-zinc-600" aria-hidden />
+              <span className="whitespace-nowrap text-[10px] font-semibold tabular-nums text-stone-600 dark:text-zinc-400">
                 {progressUi.completed}/{progressUi.n} steps
               </span>
             </div>
           </div>
 
           <div
-            className="mt-4 flex gap-1 sm:gap-1.5"
+            className="mt-2 flex gap-0.5 sm:gap-1"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={progressUi.n}
@@ -948,17 +926,8 @@ export default function TbeTqRunner({
             })}
           </div>
 
-          <div className="mt-4">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className="rounded-md border border-amber-200/90 bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100">
-                Steps 1–5 · Evaluation
-              </span>
-              <span className="rounded-md border border-emerald-200/90 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-100">
-                Steps 6–8 · TQ & ranking
-              </span>
-            </div>
-            <div
-              className="relative grid w-full grid-cols-4 gap-1 sm:grid-cols-8 sm:gap-1.5"
+          <div
+              className="relative mt-2 grid w-full grid-cols-4 gap-1 sm:grid-cols-8 sm:gap-1"
               role="list"
               aria-label="AI-based TBE / TQ system workflow steps"
             >
@@ -988,7 +957,6 @@ export default function TbeTqRunner({
                 </div>
               );
             })}
-          </div>
           </div>
         </div>
 
