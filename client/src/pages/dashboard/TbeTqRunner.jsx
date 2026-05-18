@@ -12,13 +12,19 @@ import {
 } from '../../utils/tbeUploadValidation';
 import {
   AlertTriangle,
+  BarChart3,
   Check,
-  ChevronRight,
+  ClipboardCheck,
   FileText,
+  FilePenLine,
   Loader2,
+  MessageSquare,
   Paperclip,
   Printer,
+  Scale,
+  Search,
   Share2,
+  Upload,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -55,27 +61,260 @@ async function getPdfPageCount(file) {
   }
 }
 
-/** Phase 1 = TBE only (server workflow `tbe`). Phase 2 = TQ only (`tq`) after user confirms. */
+/** System workflow (infographic steps 1–5 = TBE run, 6–8 = TQ run). Regexes match streaming log output. */
 const TBE_PHASE1_STEPS = [
-  { key: 'package', label: 'Bid package', detail: 'Type + primary file', re: null },
-  { key: 'cover', label: 'Cover & assumptions', detail: 'Phase 1 — TBE', re: /cover\s*sheet|TBE\s*cover|\bassumptions?\b/i },
+  { key: 'package', label: 'Document Upload', detail: 'MR, vendor docs & TQ replies', re: null },
+  {
+    key: 'cover',
+    label: 'Data Extraction',
+    detail: 'PDF, Word, Excel & OCR',
+    re: /extract|OCR|pars|ingest|reading|scanned|machine\s*readable/i,
+  },
   {
     key: 'matrix',
-    label: 'Compliance matrix',
-    detail: 'Requirement × vendor',
-    re: /compliance\s*matrix|compliance\s*row|tabular\s*review|requirement.*vendor/i,
+    label: 'Requirement Mapping',
+    detail: 'Golden requirement list',
+    re: /requirement|golden|mapping|classif|MR\s*requirement/i,
   },
-  { key: 'deviation', label: 'Deviations & risk', detail: 'NC / gap log', re: /deviation|risk\s*log|non[\s-]*conform/i },
-  { key: 'summary', label: 'Summary', detail: 'Score & stance', re: /\bsummary\b.*recommend|\brecommendation\b|overall\s*score/i },
+  {
+    key: 'deviation',
+    label: 'TBE Comparison (AI)',
+    detail: 'Match / partial / NC',
+    re: /compliance\s*matrix|compliance\s*row|tabular|match|partial|not\s*compliant|evidence/i,
+  },
+  {
+    key: 'summary',
+    label: 'Deviation Identification',
+    detail: 'Gaps, impact & criticality',
+    re: /deviation|risk\s*log|non[\s-]*conform|missing|unclear|impact/i,
+  },
 ];
 
 const TBE_PHASE2_STEPS = [
-  { key: 'link', label: 'Linkage to TBE', detail: 'Phase 2 — TQ', re: /linkage to tbe|SECTION 1:/i },
-  { key: 'tq', label: 'Technical queries', detail: 'TQ list', re: /\bTQ[\s:.#\-]*\d|technical\s*quer|SECTION 2:/i },
-  { key: 'cq', label: 'Commercial queries', detail: 'CQ list', re: /\bCQ[\s:.#\-]*\d|commercial\s*quer|SECTION 3:/i },
+  {
+    key: 'link',
+    label: 'TQ Generation (AI)',
+    detail: 'Auto-build vendor queries',
+    re: /linkage to tbe|SECTION 1:|generat.*TQ|technical\s*quer|\bTQ[\s:.#\-]*\d/i,
+  },
+  {
+    key: 'tq',
+    label: 'TQ Replies Processing',
+    detail: 'Upload & AI review',
+    re: /reply|replies|SECTION 2:|review.*repl|upload.*repl/i,
+  },
+  {
+    key: 'cq',
+    label: 'Scoring & Ranking',
+    detail: 'Compliance score & rank',
+    re: /\bCQ[\s:.#\-]*\d|commercial|SECTION 3:|\bsummary\b|recommend|overall\s*score|rank/i,
+  },
 ];
 
 const ALL_RUN_STEPS = [...TBE_PHASE1_STEPS, ...TBE_PHASE2_STEPS];
+
+const STEP_PRESENTATION = {
+  package: {
+    theme: 'blue',
+    Icon: Upload,
+    bullets: ['Upload MR', 'Vendor documents', 'TQ replies (if any)'],
+    footer: 'All documents are stored securely.',
+  },
+  cover: {
+    theme: 'emerald',
+    Icon: FileText,
+    bullets: ['Text from PDF, Word, Excel', 'Tables, charts & figures', 'OCR for scanned documents'],
+    footer: 'Raw data converted to machine readable format.',
+  },
+  matrix: {
+    theme: 'amber',
+    Icon: ClipboardCheck,
+    bullets: ['Extract MR requirements', 'Create golden requirement list', 'Classify by category'],
+    footer: 'Structured & standardized requirement list created.',
+  },
+  deviation: {
+    theme: 'violet',
+    Icon: Scale,
+    bullets: ['Compare vendor docs vs MR', 'Match, partial, not compliant', 'Evidence captured'],
+    footer: 'Item by item comparison with compliance status.',
+  },
+  summary: {
+    theme: 'teal',
+    Icon: Search,
+    bullets: ['Missing, unclear or deviated items', 'Deviation details & impact'],
+    footer: 'All deviations listed with details and criticality.',
+  },
+  link: {
+    theme: 'rose',
+    Icon: MessageSquare,
+    bullets: ['Auto-generate TQs for deviations', 'Reference, clause & required info'],
+    footer: 'TQ list prepared and sent to vendors.',
+  },
+  tq: {
+    theme: 'indigo',
+    Icon: FilePenLine,
+    bullets: ['Vendors reply to TQs', 'Replies uploaded and processed', 'AI reviews vs requirements'],
+    footer: 'Replies mapped and status updated.',
+  },
+  cq: {
+    theme: 'green',
+    Icon: BarChart3,
+    bullets: ['Score vendors on compliance', 'Overall ranking generated'],
+    footer: 'Vendors ranked based on technical compliance.',
+  },
+};
+
+const STEP_THEME_CLASSES = {
+  blue: {
+    card: 'border-blue-200/90 dark:border-blue-800/50',
+    cardActive: 'border-blue-500 shadow-md shadow-blue-900/10 ring-2 ring-blue-500/25 dark:border-blue-400 dark:ring-blue-400/20',
+    cardDone: 'border-emerald-400/70 dark:border-emerald-500/50',
+    badge: 'bg-blue-600 text-white dark:bg-blue-500',
+    iconWrap: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300',
+    footer: 'bg-blue-50/90 text-blue-950/85 dark:bg-blue-950/35 dark:text-blue-100/90',
+    rail: 'bg-blue-500',
+  },
+  emerald: {
+    card: 'border-emerald-200/90 dark:border-emerald-800/50',
+    cardActive: 'border-emerald-500 shadow-md shadow-emerald-900/10 ring-2 ring-emerald-500/25 dark:border-emerald-400',
+    cardDone: 'border-emerald-400/70 dark:border-emerald-500/50',
+    badge: 'bg-emerald-600 text-white dark:bg-emerald-500',
+    iconWrap: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+    footer: 'bg-emerald-50/90 text-emerald-950/85 dark:bg-emerald-950/35 dark:text-emerald-100/90',
+    rail: 'bg-emerald-500',
+  },
+  amber: {
+    card: 'border-amber-200/90 dark:border-amber-800/50',
+    cardActive: 'border-amber-500 shadow-md shadow-amber-900/10 ring-2 ring-amber-500/25 dark:border-amber-400',
+    cardDone: 'border-emerald-400/70 dark:border-emerald-500/50',
+    badge: 'bg-amber-600 text-white dark:bg-amber-500',
+    iconWrap: 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
+    footer: 'bg-amber-50/90 text-amber-950/85 dark:bg-amber-950/35 dark:text-amber-100/90',
+    rail: 'bg-amber-500',
+  },
+  violet: {
+    card: 'border-violet-200/90 dark:border-violet-800/50',
+    cardActive: 'border-violet-500 shadow-md shadow-violet-900/10 ring-2 ring-violet-500/25 dark:border-violet-400',
+    cardDone: 'border-emerald-400/70 dark:border-emerald-500/50',
+    badge: 'bg-violet-600 text-white dark:bg-violet-500',
+    iconWrap: 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300',
+    footer: 'bg-violet-50/90 text-violet-950/85 dark:bg-violet-950/35 dark:text-violet-100/90',
+    rail: 'bg-violet-500',
+  },
+  teal: {
+    card: 'border-teal-200/90 dark:border-teal-800/50',
+    cardActive: 'border-teal-500 shadow-md shadow-teal-900/10 ring-2 ring-teal-500/25 dark:border-teal-400',
+    cardDone: 'border-emerald-400/70 dark:border-emerald-500/50',
+    badge: 'bg-teal-600 text-white dark:bg-teal-500',
+    iconWrap: 'bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300',
+    footer: 'bg-teal-50/90 text-teal-950/85 dark:bg-teal-950/35 dark:text-teal-100/90',
+    rail: 'bg-teal-500',
+  },
+  indigo: {
+    card: 'border-indigo-200/90 dark:border-indigo-800/50',
+    cardActive: 'border-indigo-500 shadow-md shadow-indigo-900/10 ring-2 ring-indigo-500/25 dark:border-indigo-400',
+    cardDone: 'border-emerald-400/70 dark:border-emerald-500/50',
+    badge: 'bg-indigo-600 text-white dark:bg-indigo-500',
+    iconWrap: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300',
+    footer: 'bg-indigo-50/90 text-indigo-950/85 dark:bg-indigo-950/35 dark:text-indigo-100/90',
+    rail: 'bg-indigo-500',
+  },
+  rose: {
+    card: 'border-rose-200/90 dark:border-rose-800/50',
+    cardActive: 'border-rose-500 shadow-md shadow-rose-900/10 ring-2 ring-rose-500/25 dark:border-rose-400',
+    cardDone: 'border-emerald-400/70 dark:border-emerald-500/50',
+    badge: 'bg-rose-600 text-white dark:bg-rose-500',
+    iconWrap: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300',
+    footer: 'bg-rose-50/90 text-rose-950/85 dark:bg-rose-950/35 dark:text-rose-100/90',
+    rail: 'bg-rose-500',
+  },
+  green: {
+    card: 'border-green-200/90 dark:border-green-800/50',
+    cardActive: 'border-green-600 shadow-md shadow-green-900/10 ring-2 ring-green-600/25 dark:border-green-400',
+    cardDone: 'border-emerald-400/70 dark:border-emerald-500/50',
+    badge: 'bg-green-700 text-white dark:bg-green-600',
+    iconWrap: 'bg-green-50 text-green-800 dark:bg-green-950/50 dark:text-green-300',
+    footer: 'bg-green-50/90 text-green-950/85 dark:bg-green-950/35 dark:text-green-100/90',
+    rail: 'bg-green-600',
+  },
+};
+
+function BundleWorkflowStepCard({ step, index, total, done, active, isGenerating }) {
+  const pres = STEP_PRESENTATION[step.key] ?? {
+    theme: 'blue',
+    Icon: BarChart3,
+    bullets: [step.detail],
+    footer: step.detail,
+  };
+  const theme = STEP_THEME_CLASSES[pres.theme] ?? STEP_THEME_CLASSES.blue;
+  const { Icon } = pres;
+  const stepNum = index + 1;
+
+  const cardState = done
+    ? theme.cardDone
+    : active
+      ? theme.cardActive
+      : theme.card;
+
+  return (
+    <article
+      title={step.detail}
+      aria-current={active ? 'step' : undefined}
+      className={`relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-lg border bg-white shadow-sm transition-all duration-300 dark:bg-zinc-900/95 ${cardState} ${
+        done ? 'opacity-95' : active ? 'z-[1] ring-1 ring-amber-400/40 dark:ring-amber-500/30' : 'opacity-80'
+      }`}
+    >
+      <div className={`h-0.5 w-full ${done ? 'bg-emerald-500' : theme.rail}`} aria-hidden />
+      <div className="flex flex-1 flex-col px-2 pb-2 pt-1.5">
+        <div className="flex items-start justify-between gap-1">
+          <span
+            className={`inline-flex items-center rounded px-1.5 py-px text-[8px] font-bold uppercase tracking-wide ${
+              done ? 'bg-emerald-600 text-white' : theme.badge
+            }`}
+          >
+            {stepNum}
+          </span>
+          {done ? (
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-emerald-500 text-white" aria-label="Complete">
+              <Check className="h-2.5 w-2.5" aria-hidden />
+            </span>
+          ) : active && isGenerating ? (
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+              <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden />
+            </span>
+          ) : (
+            <span className="text-[8px] font-semibold tabular-nums text-stone-400 dark:text-zinc-500">
+              {stepNum}/{total}
+            </span>
+          )}
+        </div>
+        <div
+          className={`mx-auto mt-1.5 flex h-7 w-7 items-center justify-center rounded-md ${theme.iconWrap}`}
+          aria-hidden
+        >
+          <Icon className="h-3.5 w-3.5 stroke-[1.75]" />
+        </div>
+        <h4 className="mt-1 line-clamp-2 text-center text-[9px] font-bold leading-tight text-stone-900 dark:text-stone-50">
+          {step.label}
+        </h4>
+        <ul className="mt-1 flex-1 space-y-0.5">
+          {pres.bullets.map((line) => (
+            <li
+              key={line}
+              className="flex gap-1 text-[7px] leading-snug text-stone-600 dark:text-zinc-400 sm:text-[8px]"
+            >
+              <span className="mt-[0.3rem] h-0.5 w-0.5 shrink-0 rounded-full bg-stone-400 dark:bg-zinc-500" aria-hidden />
+              <span className="line-clamp-2">{line}</span>
+            </li>
+          ))}
+        </ul>
+        <p className={`mt-1.5 line-clamp-2 rounded px-1.5 py-1 text-center text-[7px] font-medium leading-snug sm:text-[8px] ${theme.footer}`}>
+          {pres.footer}
+        </p>
+      </div>
+    </article>
+  );
+}
 
 /**
  * TBE/TQ-only runner: same streaming API as discipline QA, but UI is a bid-desk composer
@@ -643,16 +882,16 @@ export default function TbeTqRunner({
 
         <div
           className="border-b border-stone-200 bg-gradient-to-br from-stone-50 via-white to-amber-50/30 px-4 py-5 dark:border-zinc-800 dark:from-zinc-950 dark:via-zinc-950 dark:to-amber-950/25 sm:px-7 sm:py-6"
-          aria-label="TBE bundle progress"
+          aria-label="AI-based TBE / TQ system workflow progress"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-500 dark:text-zinc-500">
-                  TBE bundle
+                  System workflow
                 </p>
                 <span className="rounded-md border border-stone-200/90 bg-white/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900/90 dark:border-zinc-600 dark:bg-zinc-900/80 dark:text-amber-200/90">
-                  {TBE_PHASE1_STEPS.length} TBE + {TBE_PHASE2_STEPS.length} TQ
+                  AI-based TBE / TQ
                 </span>
               </div>
               <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-stone-600 dark:text-zinc-400">
@@ -709,59 +948,47 @@ export default function TbeTqRunner({
             })}
           </div>
 
-          <div className="mt-3 flex flex-nowrap items-center gap-x-0 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:thin] sm:gap-x-0.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-stone-300/80 dark:[&::-webkit-scrollbar-thumb]:bg-zinc-600">
-            <span className="mr-0.5 shrink-0 rounded-full bg-amber-100/90 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-amber-950 dark:bg-amber-950/50 dark:text-amber-100">
-              TBE
-            </span>
+          <div className="mt-4">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className="rounded-md border border-amber-200/90 bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100">
+                Steps 1–5 · Evaluation
+              </span>
+              <span className="rounded-md border border-emerald-200/90 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-100">
+                Steps 6–8 · TQ & ranking
+              </span>
+            </div>
+            <div
+              className="relative grid w-full grid-cols-4 gap-1 sm:grid-cols-8 sm:gap-1.5"
+              role="list"
+              aria-label="AI-based TBE / TQ system workflow steps"
+            >
+              <div
+                className="pointer-events-none absolute inset-x-0 top-[3rem] hidden h-0.5 rounded-full bg-gradient-to-r from-blue-300 via-amber-300 to-green-400 opacity-40 sm:block dark:from-blue-700 dark:via-amber-700 dark:to-green-600"
+                aria-hidden
+              />
             {ALL_RUN_STEPS.map((s, i) => {
               const done = bundleTrack.stepDone(i);
               const active = !bundleTrack.shipped && bundleTrack.activeIdx === i;
-              const showTqBadge = i === TBE_PHASE1_STEPS.length;
+              const isPhase2Start = i === TBE_PHASE1_STEPS.length;
 
               return (
-                <div key={s.key} className="flex shrink-0 items-center">
-                  {i > 0 ? (
-                    <ChevronRight className="mx-0.5 h-3 w-3 shrink-0 text-stone-300 dark:text-zinc-600 sm:h-3.5 sm:w-3.5" aria-hidden />
-                  ) : null}
-                  {showTqBadge ? (
-                    <span className="mx-0.5 shrink-0 rounded-full bg-emerald-100/90 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-emerald-950 dark:bg-emerald-950/45 dark:text-emerald-100 sm:mx-1 sm:px-2 sm:py-1 sm:text-[9px]">
-                      TQ
-                    </span>
-                  ) : null}
-                  <div
-                    title={s.detail}
-                    aria-current={active ? 'step' : undefined}
-                    className="flex w-[3.85rem] flex-col items-center gap-0.5 sm:w-[4.5rem]"
-                  >
-                    <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-bold tabular-nums shadow-sm transition sm:h-10 sm:w-10 sm:text-xs ${
-                        done
-                          ? 'border-emerald-500 bg-emerald-500 text-white dark:border-emerald-400 dark:bg-emerald-600'
-                          : active && isGenerating
-                            ? 'border-amber-500 bg-amber-50 text-amber-900 ring-2 ring-amber-400/40 dark:border-amber-400 dark:bg-amber-950/60 dark:text-amber-100 dark:ring-amber-500/30'
-                            : active
-                              ? 'border-amber-500 bg-amber-50 text-amber-950 ring-2 ring-amber-300/50 dark:border-amber-400 dark:bg-amber-950/50 dark:text-amber-100'
-                              : 'border-stone-300 bg-white text-stone-500 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-400'
-                      }`}
-                    >
-                      {done ? (
-                        <Check className="h-3.5 w-3.5 text-white dark:text-white sm:h-4 sm:w-4" aria-hidden />
-                      ) : active && isGenerating ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-700 dark:text-amber-300 sm:h-4 sm:w-4" aria-hidden />
-                      ) : (
-                        <span>{i + 1}</span>
-                      )}
-                    </div>
-                    <span className="text-[8px] font-bold tabular-nums text-stone-500 dark:text-zinc-500 sm:text-[9px]">
-                      {i + 1}/{ALL_RUN_STEPS.length}
-                    </span>
-                    <span className="line-clamp-2 min-h-[2rem] w-full text-center text-[9px] font-semibold leading-tight text-stone-900 dark:text-stone-50 sm:min-h-[2.25rem] sm:text-[10px] sm:leading-snug">
-                      {s.label}
-                    </span>
-                  </div>
+                <div
+                  key={s.key}
+                  className={`min-w-0 ${isPhase2Start ? 'border-l border-stone-300/90 pl-0.5 sm:pl-1 dark:border-zinc-600' : ''}`}
+                  role="listitem"
+                >
+                  <BundleWorkflowStepCard
+                    step={s}
+                    index={i}
+                    total={ALL_RUN_STEPS.length}
+                    done={done}
+                    active={active}
+                    isGenerating={isGenerating}
+                  />
                 </div>
               );
             })}
+          </div>
           </div>
         </div>
 
