@@ -4,11 +4,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { jwtDecode } from 'jwt-decode';
 import { refreshAccessToken, logoutUser as apiLogout } from '@/services/authService';
 import { clearAccessToken, setAccessToken } from '@/lib/axios';
+
+const SESSION_REFRESH_TIMEOUT_MS = 8000;
 
 function isAccessTokenValid(token) {
   if (!token || typeof token !== 'string') return false;
@@ -21,21 +24,54 @@ function isAccessTokenValid(token) {
   }
 }
 
+function readStoredSession() {
+  const token = localStorage.getItem('accessToken');
+  return { token, valid: isAccessTokenValid(token) };
+}
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error('SESSION_REFRESH_TIMEOUT')),
+      ms
+    );
+    Promise.resolve(promise)
+      .then((value) => {
+        clearTimeout(timer);
+        resolve(value);
+      })
+      .catch((error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+  });
+}
+
 const SessionAuthContext = createContext(null);
 
 export function SessionAuthProvider({ children }) {
-  const [ready, setReady] = useState(false);
-  const [authenticated, setAuthenticated] = useState(false);
+  const bootGenRef = useRef(0);
+  const [ready, setReady] = useState(() => {
+    const { valid, token } = readStoredSession();
+    if (valid) setAccessToken(token);
+    return valid;
+  });
+  const [authenticated, setAuthenticated] = useState(
+    () => readStoredSession().valid
+  );
 
   const restoreSession = useCallback(async () => {
-    const stored = localStorage.getItem('accessToken');
-    if (isAccessTokenValid(stored)) {
+    const { token: stored, valid } = readStoredSession();
+    if (valid) {
       setAccessToken(stored);
       setAuthenticated(true);
       return true;
     }
     try {
-      const token = await refreshAccessToken();
+      const token = await withTimeout(
+        refreshAccessToken(),
+        SESSION_REFRESH_TIMEOUT_MS
+      );
       setAccessToken(token);
       setAuthenticated(true);
       return true;
@@ -48,15 +84,19 @@ export function SessionAuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
+    if (ready) return;
+
+    const gen = ++bootGenRef.current;
     (async () => {
-      await restoreSession();
-      if (!cancelled) setReady(true);
+      try {
+        await restoreSession();
+      } finally {
+        if (gen === bootGenRef.current) {
+          setReady(true);
+        }
+      }
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [restoreSession]);
+  }, [ready, restoreSession]);
 
   const markLoggedIn = useCallback((accessToken) => {
     if (accessToken) {
@@ -64,6 +104,7 @@ export function SessionAuthProvider({ children }) {
       setAccessToken(accessToken);
     }
     setAuthenticated(true);
+    setReady(true);
   }, []);
 
   const markLoggedOut = useCallback(() => {
