@@ -10,6 +10,7 @@ import { Outlet } from 'react-router-dom';
 import { useDashboardTheme } from '@/lib/useDashboardTheme';
 import { isMainDashboardShell, isTbeTqWorkspace } from '@/lib/dashboardPaths';
 import { SidebarDrawerProvider } from '@/context/SidebarDrawerContext';
+import { TbeTqShellProvider } from '@/context/TbeTqShellContext';
 
 export default function DashboardLayout() {
   useDashboardTheme();
@@ -28,7 +29,8 @@ export default function DashboardLayout() {
 
   if (tbeTqShell) {
     return (
-      <SidebarDrawerProvider>
+      <TbeTqShellProvider>
+        <SidebarDrawerProvider>
         <div className="flex h-screen overflow-hidden bg-[#f4f4f5] text-neutral-900 dark:bg-zinc-950 dark:text-zinc-100">
           <SidebarDrawer widthClass="w-[15.5rem]">{sidebar}</SidebarDrawer>
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -42,7 +44,8 @@ export default function DashboardLayout() {
             <DashboardFooter />
           </div>
         </div>
-      </SidebarDrawerProvider>
+        </SidebarDrawerProvider>
+      </TbeTqShellProvider>
     );
   }
 

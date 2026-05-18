@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTbeTqShell } from '@/context/TbeTqShellContext';
 import {
   fetchProcessReport,
   generateProcessReportStream,
@@ -63,7 +64,7 @@ async function getPdfPageCount(file) {
 
 /** System workflow (infographic steps 1–5 = TBE run, 6–8 = TQ run). Regexes match streaming log output. */
 const TBE_PHASE1_STEPS = [
-  { key: 'package', label: 'Document Upload', detail: 'MR, vendor docs & TQ replies', re: null },
+  { key: 'package', label: TBE_BID_PACKAGE_DOCUMENT_TYPE, detail: 'MR, vendor docs & TQ replies', re: null },
   {
     key: 'cover',
     label: 'Data Extraction',
@@ -350,6 +351,7 @@ export default function TbeTqRunner({
   const [fileValidationMessage, setFileValidationMessage] = useState('');
   const [isValidatingPrimaryFile, setIsValidatingPrimaryFile] = useState(false);
   const activityRef = useRef(null);
+  const { registerShell } = useTbeTqShell();
   const reportMarkdownAnchorRef = useRef(null);
   const packageFileRef = useRef(null);
   const packageFolderRef = useRef(null);
@@ -431,6 +433,16 @@ export default function TbeTqRunner({
   const pushLog = useCallback((line) => {
     setLogs((prev) => [...prev, line]);
   }, []);
+
+  const logStatus = useMemo(() => {
+    if (isGenerating) return 'Working';
+    if (tqReport || (tqSkipped && tbeReport)) return 'Done';
+    return 'Standby';
+  }, [isGenerating, tqReport, tqSkipped, tbeReport]);
+
+  useEffect(() => {
+    return registerShell({ logs, logStatus, activityRef });
+  }, [registerShell, logs, logStatus]);
 
   useEffect(() => {
     if (!activityRef.current) return;
@@ -893,16 +905,16 @@ export default function TbeTqRunner({
         </div>
 
         <div className="p-6 sm:p-8">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)]">
-            <div className="min-w-0 space-y-6">
+          <div className="rounded-2xl border border-stone-200 bg-stone-50/40 p-5 dark:border-zinc-700 dark:bg-zinc-900/30 sm:p-6">
+            <div className="grid grid-cols-12 gap-6 lg:items-start">
             {requiredDocuments.length > 0 ? (
-              <div className="rounded-lg border border-stone-200 bg-stone-50/70 px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-900/50">
+              <div className="col-span-12">
                 <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">Required documents:</p>
-                <ol className="mt-1.5 grid list-none grid-cols-3 gap-1.5">
+                <ol className="mt-1.5 grid list-none grid-cols-12 gap-1.5">
                   {requiredDocuments.map((doc, index) => (
                     <li
                       key={doc}
-                      className="rounded-md border border-stone-200/90 bg-white px-2 py-1.5 text-[11px] leading-tight text-stone-700 dark:border-zinc-600 dark:bg-zinc-900/80 dark:text-zinc-300"
+                      className="col-span-12 rounded-md border border-stone-200/90 bg-white px-2 py-1.5 text-xs leading-tight text-stone-700 sm:col-span-6 lg:col-span-4 dark:border-zinc-600 dark:bg-zinc-900/80 dark:text-zinc-300"
                     >
                       <span className="font-semibold text-amber-800 dark:text-amber-300/90">{index + 1}.</span>{' '}
                       {doc}
@@ -912,10 +924,11 @@ export default function TbeTqRunner({
               </div>
             ) : null}
 
+            <div className="col-span-12 space-y-6 lg:col-span-7">
             <div>
                 <div
                   role="group"
-                  aria-label="Vendor bid package upload"
+                  aria-label={`${TBE_BID_PACKAGE_DOCUMENT_TYPE} area`}
                   onDragEnter={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -937,7 +950,7 @@ export default function TbeTqRunner({
                   }`}
                 >
                   <Paperclip className="mx-auto mb-3 h-10 w-10 text-amber-700 dark:text-amber-400 sm:h-12 sm:w-12" aria-hidden />
-                  <span className="text-base font-semibold text-stone-800 dark:text-stone-100">Vendor bid package</span>
+                  <span className="text-base font-semibold text-stone-800 dark:text-stone-100">{TBE_BID_PACKAGE_DOCUMENT_TYPE}</span>
                   <span className="mt-2 text-sm text-stone-500 dark:text-zinc-500">
                     Drag &amp; drop any files or an entire folder here — all file types supported
                   </span>
@@ -1026,7 +1039,7 @@ export default function TbeTqRunner({
                   </div>
                 ) : null}
                 {isValidatingPrimaryFile && mainDocuments.length === 0 ? (
-                  <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">Validating bid package…</p>
+                  <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">Validating documents…</p>
                 ) : null}
             </div>
 
@@ -1152,7 +1165,7 @@ export default function TbeTqRunner({
             </div>
             </div>
 
-            <aside className="flex min-h-0 flex-col lg:sticky lg:top-4">
+            <aside className="col-span-12 flex min-h-0 flex-col lg:sticky lg:top-4 lg:col-span-5">
             <div className="flex min-h-[20rem] flex-1 flex-col rounded-2xl border border-stone-200 bg-gradient-to-b from-stone-50 to-white dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-950 lg:min-h-[26rem]">
               <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4 dark:border-zinc-800">
                 <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">Log</h3>
@@ -1176,7 +1189,8 @@ export default function TbeTqRunner({
               </ul>
             </div>
           </aside>
-        </div>
+            </div>
+          </div>
         </div>
       </section>
 
