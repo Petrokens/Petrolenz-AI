@@ -57,6 +57,7 @@ export default function LoginForm() {
               id="email"
               name="email"
               type="email"
+              autoComplete="email"
               value={form.email}
               onChange={handleChange}
               placeholder="Enter your email"
@@ -76,6 +77,7 @@ export default function LoginForm() {
               id="password"
               name="password"
               type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
               value={form.password}
               onChange={handleChange}
               placeholder="Enter your password"

@@ -1,14 +1,9 @@
 import { validateEngineeringDocument } from './engineeringDocumentGuard.js';
 import { TBE_BID_PACKAGE_DOCUMENT_TYPE } from '../config/tbeRequiredDocuments';
+import { loadPdfJs } from './pdfjsWorker.js';
 
 const SAMPLE_MAX = 14000;
 const BUNDLE_SAMPLE_PER_FILE = 8000;
-
-function configurePdfWorker(pdfjsLib) {
-  if (!pdfjsLib?.GlobalWorkerOptions) return;
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    `https://unpkg.com/pdfjs-dist@${pdfjsLib.version || '4.4.168'}/build/pdf.worker.min.mjs`;
-}
 
 /**
  * Lightweight text sample for validation (first pages / head of file only).
@@ -19,8 +14,7 @@ export async function peekDocumentTextSample(file) {
 
   try {
     if (name.endsWith('.pdf') || file.type === 'application/pdf') {
-      const pdfjsLib = await import('pdfjs-dist');
-      configurePdfWorker(pdfjsLib);
+      const pdfjsLib = await loadPdfJs();
       const data = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data }).promise;
       const pages = Math.min(pdf.numPages || 1, 2);

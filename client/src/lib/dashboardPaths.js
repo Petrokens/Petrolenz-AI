@@ -13,6 +13,9 @@ export const QA_QC_PROCESS = `${QA_QC_BASE}/process`;
 /** Primary TBE & TQ entry: …/tbe-tq/dashboard. */
 export const TBE_TQ_DASHBOARD = `${TBE_TQ_BASE}/dashboard`;
 
+/** Saved TBE / TQ reports list. */
+export const TBE_TQ_REPORTS = `${TBE_TQ_BASE}/reports`;
+
 export function isDashboardHub(pathname) {
   return pathname === DASHBOARD_HUB || pathname === `${DASHBOARD_HUB}/`;
 }

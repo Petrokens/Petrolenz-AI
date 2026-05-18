@@ -11,12 +11,12 @@ export default function TbeTqDashboard() {
         pageTitle="TBE / TQ"
         introLead="Technical bid evaluation and vendor queries for procurement."
         introBullets={[
-          'TBE: compare MRs, datasheets, and specs to the vendor package.',
-          'TQ / CQ: numbered questions with clear traceability.',
+          'One run: cover sheet, multi-vendor TBE comparison, TQ/CQ lists, deviations, and ranking.',
+          'Full-screen editable report with Excel export per table; saved reports open from Stored reports.',
         ]}
-        generateButtonLabel="Run TBE (phase 1)"
-        generatingButtonLabel="Generating…"
-        initialLogs={['Ready. Run phase 1 (TBE), then phase 2 (TQ) when prompted.']}
+        generateButtonLabel="Run TBE / TQ evaluation"
+        generatingButtonLabel="Generating report…"
+        initialLogs={['Ready. Upload bid package and run unified TBE / TQ evaluation.']}
       />
     </div>
   );

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTbeTqShell } from '@/context/TbeTqShellContext';
 import {
-  fetchProcessReport,
   generateProcessReportStream,
   printProcessReportPdf,
 } from '../../services/processReportService';
-import ReportMarkdownView from '../../components/Common/ReportMarkdownView';
+import TbeTqReportModal from '@/components/TbeTq/TbeTqReportModal';
 import { validateTbePrimaryDocumentBundle } from '../../utils/tbeUploadValidation';
 import {
   collectFilesFromDataTransfer,
@@ -56,11 +55,8 @@ function fileExtensionLabel(file) {
 async function getPdfPageCount(file) {
   if (!file || !file.name?.toLowerCase().endsWith('.pdf')) return null;
   try {
-    const pdfjsLib = await import('pdfjs-dist');
-    if (pdfjsLib?.GlobalWorkerOptions) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        `https://unpkg.com/pdfjs-dist@${pdfjsLib.version || '4.4.168'}/build/pdf.worker.min.mjs`;
-    }
+    const { loadPdfJs } = await import('../../utils/pdfjsWorker');
+    const pdfjsLib = await loadPdfJs();
     const data = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data }).promise;
     return pdf.numPages || null;
@@ -98,28 +94,14 @@ const TBE_PHASE1_STEPS = [
   },
 ];
 
-const TBE_PHASE2_STEPS = [
-  {
-    key: 'link',
-    label: 'TQ Generation (AI)',
-    detail: 'Auto-build vendor queries',
-    re: /linkage to tbe|SECTION 1:|generat.*TQ|technical\s*quer|\bTQ[\s:.#\-]*\d/i,
-  },
-  {
-    key: 'tq',
-    label: 'TQ Replies Processing',
-    detail: 'Upload & AI review',
-    re: /reply|replies|SECTION 2:|review.*repl|upload.*repl/i,
-  },
-  {
-    key: 'cq',
-    label: 'Scoring & Ranking',
-    detail: 'Compliance score & rank',
-    re: /\bCQ[\s:.#\-]*\d|commercial|SECTION 3:|\bsummary\b|recommend|overall\s*score|rank/i,
-  },
+const TBE_OUTPUT_STEPS = [
+  { key: 'tqlist', label: 'TQ List Report', detail: 'Technical queries', re: /SECTION 4:|TQ LIST/i },
+  { key: 'tqreply', label: 'TQ Reply Report', detail: 'Reply status', re: /SECTION 5:|TQ REPLY/i },
+  { key: 'cq', label: 'Commercial Queries', detail: 'CQ list', re: /SECTION 6:|COMMERCIAL QUERIES/i },
+  { key: 'final', label: 'Final Recommendation', detail: 'Ranking', re: /SECTION 8:|FINAL RECOMMENDATION/i },
 ];
 
-const ALL_RUN_STEPS = [...TBE_PHASE1_STEPS, ...TBE_PHASE2_STEPS];
+const ALL_RUN_STEPS = [...TBE_PHASE1_STEPS, ...TBE_OUTPUT_STEPS];
 
 const STEP_PRESENTATION = {
   package: {
@@ -346,10 +328,7 @@ export default function TbeTqRunner({
   const [logs, setLogs] = useState(initialLogs);
   const [isGenerating, setIsGenerating] = useState(false);
   const [genPhase, setGenPhase] = useState(null);
-  const [tbeReport, setTbeReport] = useState(null);
-  const [tqReport, setTqReport] = useState(null);
-  const [tqSkipped, setTqSkipped] = useState(false);
-  const [reportModalTab, setReportModalTab] = useState('tbe');
+  const [report, setReport] = useState(null);
   const [error, setError] = useState('');
   const [mainDocumentPageCount, setMainDocumentPageCount] = useState(null);
   const [isPageCountLoading, setIsPageCountLoading] = useState(false);
@@ -365,13 +344,12 @@ export default function TbeTqRunner({
 
   const resolvedDocumentType = TBE_BID_PACKAGE_DOCUMENT_TYPE;
   const locked = Boolean(mainDocuments.length > 0 && !fileValidationMessage);
-  const canRunTbe =
+  const canRun =
     Boolean(mainDocuments.length > 0) &&
     !fileValidationMessage &&
     !isValidatingPrimaryFile &&
     !isGenerating &&
-    !tbeReport;
-  const canRunTq = Boolean(tbeReport && !tqReport && !tqSkipped && !isGenerating && mainDocuments.length > 0);
+    !report;
 
   const primaryBundleSig = useMemo(
     () => mainDocuments.map(primaryFileKey).join('|'),
@@ -393,34 +371,23 @@ export default function TbeTqRunner({
     const n = ALL_RUN_STEPS.length;
     const stepDone = (i) => {
       if (i === 0) return locked;
-      if (i < 5) {
-        if (tbeReport) return true;
-        if (!locked || genPhase !== 'tbe') return false;
-        let max = 0;
-        for (let j = 1; j < 5; j++) {
-          const r = ALL_RUN_STEPS[j].re;
-          if (r?.test(blob)) max = j;
-        }
-        return max >= i;
-      }
-      if (tqReport || tqSkipped) return true;
-      if (!tbeReport) return false;
-      if (genPhase !== 'tq') return false;
-      let max = 4;
-      for (let j = 5; j < n; j++) {
+      if (report) return true;
+      if (!locked || !isGenerating) return false;
+      let max = 0;
+      for (let j = 1; j < n; j++) {
         const r = ALL_RUN_STEPS[j].re;
         if (r?.test(blob)) max = j;
       }
       return max >= i;
     };
-    const shipped = Boolean(tqReport || (tqSkipped && tbeReport));
+    const shipped = Boolean(report);
     let activeIdx = -1;
     if (!shipped) {
       activeIdx = ALL_RUN_STEPS.findIndex((_, i) => !stepDone(i));
       if (activeIdx < 0) activeIdx = n - 1;
     }
     return { stepDone, activeIdx, locked, shipped };
-  }, [mainDocuments.length, fileValidationMessage, logs, tbeReport, tqReport, tqSkipped, genPhase]);
+  }, [mainDocuments.length, fileValidationMessage, logs, report, isGenerating, locked]);
 
   const progressUi = useMemo(() => {
     const n = ALL_RUN_STEPS.length;
@@ -438,9 +405,9 @@ export default function TbeTqRunner({
 
   const logStatus = useMemo(() => {
     if (isGenerating) return 'Working';
-    if (tqReport || (tqSkipped && tbeReport)) return 'Done';
+    if (report) return 'Done';
     return 'Standby';
-  }, [isGenerating, tqReport, tqSkipped, tbeReport]);
+  }, [isGenerating, report]);
 
   useEffect(() => {
     return registerShell({ logs, logStatus, activityRef });
@@ -531,9 +498,7 @@ export default function TbeTqRunner({
   }, [fileValidationMessage]);
 
   const handleStartOver = () => {
-    setTbeReport(null);
-    setTqReport(null);
-    setTqSkipped(false);
+    setReport(null);
     setGenPhase(null);
     setError('');
     setFileValidationMessage('');
@@ -541,45 +506,31 @@ export default function TbeTqRunner({
     setLogs(initialLogs.length ? initialLogs : ['Ready.']);
   };
 
-  const runTbe = async () => {
-    if (!canRunTbe) return;
+  const runEvaluation = async () => {
+    if (!canRun) return;
     setIsGenerating(true);
-    setGenPhase('tbe');
+    setGenPhase('tbe_tq');
     setError('');
-    setTbeReport(null);
-    setTqReport(null);
-    setTqSkipped(false);
-    setLogs(['Phase 1 — TBE: extracting and evaluating…']);
-
+    setReport(null);
+    setLogs(['Unified TBE / TQ: extracting bid package and generating full report…']);
     try {
       const uploadParts = partitionPackageUpload(mainDocuments);
-      let receivedReport = null;
-      await generateProcessReportStream(
+      const receivedReport = await generateProcessReportStream(
         {
           documentType: resolvedDocumentType,
           mainDocument: uploadParts.mainDocument,
           supportDocuments: uploadParts.supportDocuments,
           reportCategory,
-          workflow: 'tbe',
+          workflow: 'tbe_tq',
         },
         {
-          onLog: (line) => {
-            if (line) pushLog(line);
-          },
-          onReport: (nextReport) => {
-            receivedReport = nextReport;
-            setTbeReport(nextReport);
-          },
-          onError: (message) => {
-            throw new Error(message || 'Failed to generate report.');
-          },
+          onLog: (line) => { if (line) pushLog(line); },
+          onReport: (nextReport) => { setReport(nextReport); },
+          onError: (message) => { throw new Error(message || 'Failed to generate report.'); },
         },
       );
-      if (!receivedReport) {
-        throw new Error('Report generation completed without report data.');
-      }
-      pushLog(`TBE phase complete. Report ID: ${receivedReport.id}`);
-      pushLog('Review the TBE output, then run TQ (phase 2) or skip.');
+      pushLog(`Report complete. ID: ${receivedReport.id}`);
+      setIsReportModalOpen(true);
     } catch (err) {
       const details = err?.response?.data?.details || err?.response?.data?.error || err?.message;
       const message = details || 'Failed to generate report.';
@@ -590,65 +541,9 @@ export default function TbeTqRunner({
       setGenPhase(null);
     }
   };
-
-  const runTq = async () => {
-    if (!canRunTq || !tbeReport?.report_markdown) return;
-    setIsGenerating(true);
-    setGenPhase('tq');
-    setError('');
-    setTqReport(null);
-    setLogs(['Phase 2 — TQ: building vendor queries from TBE output…']);
-
-    try {
-      const uploadParts = partitionPackageUpload(mainDocuments);
-      let receivedReport = null;
-      await generateProcessReportStream(
-        {
-          documentType: resolvedDocumentType,
-          mainDocument: uploadParts.mainDocument,
-          supportDocuments: uploadParts.supportDocuments,
-          reportCategory,
-          workflow: 'tq',
-          tbePriorMarkdown: tbeReport.report_markdown,
-        },
-        {
-          onLog: (line) => {
-            if (line) pushLog(line);
-          },
-          onReport: (nextReport) => {
-            receivedReport = nextReport;
-            setTqReport(nextReport);
-          },
-          onError: (message) => {
-            throw new Error(message || 'Failed to generate report.');
-          },
-        },
-      );
-      if (!receivedReport) {
-        throw new Error('Report generation completed without report data.');
-      }
-      pushLog(`TQ phase complete. Report ID: ${receivedReport.id}`);
-      setReportModalTab('tq');
-    } catch (err) {
-      const details = err?.response?.data?.details || err?.response?.data?.error || err?.message;
-      const message = details || 'Failed to generate report.';
-      setError(message);
-      pushLog(`Error: ${message}`);
-    } finally {
-      setIsGenerating(false);
-      setGenPhase(null);
-    }
-  };
-
-  const skipTq = () => {
-    setTqSkipped(true);
-    pushLog('TQ phase skipped. Final deliverable is the TBE report only.');
-  };
-
-  const activeModalReport = reportModalTab === 'tq' && tqReport ? tqReport : tbeReport;
 
   const handlePrintReport = async () => {
-    const r = activeModalReport;
+    const r = report;
     if (!r?.id) return;
     setError('');
     try {
@@ -656,24 +551,6 @@ export default function TbeTqRunner({
     } catch (err) {
       const details = err?.response?.data?.details || err?.response?.data?.error || err?.message;
       setError(details || 'Failed to open print dialog.');
-    }
-  };
-
-  const handlePreviewRefresh = async () => {
-    const r = activeModalReport;
-    if (!r?.id) return;
-    try {
-      setError('');
-      pushLog(`Opening report #${r.id}…`);
-      const latest = await fetchProcessReport(r.id);
-      if (reportModalTab === 'tq') setTqReport(latest);
-      else setTbeReport(latest);
-      pushLog('Report loaded.');
-    } catch (err) {
-      const details = err?.response?.data?.details || err?.response?.data?.error || err?.message;
-      const message = details || 'Failed to load preview.';
-      setError(message);
-      pushLog(`Error: ${message}`);
     }
   };
 
@@ -728,8 +605,8 @@ export default function TbeTqRunner({
   }, [isReportModalOpen]);
 
   useEffect(() => {
-    if (!tbeReport && !tqReport) setIsReportModalOpen(false);
-  }, [tbeReport, tqReport]);
+    if (!report) setIsReportModalOpen(false);
+  }, [report]);
 
   const onPackageDrop = async (e) => {
     e.preventDefault();
@@ -794,13 +671,9 @@ export default function TbeTqRunner({
                 <p className="mt-1 max-w-3xl text-sm leading-relaxed text-stone-600 dark:text-zinc-400">{pageDescription}</p>
               ) : null}
             </div>
-            {tqReport ? (
+            {report ? (
               <span className="shrink-0 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                TQ complete
-              </span>
-            ) : tbeReport ? (
-              <span className="shrink-0 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200">
-                TBE complete
+                Report ready
               </span>
             ) : null}
           </div>
@@ -873,7 +746,7 @@ export default function TbeTqRunner({
           </div>
 
           <div
-              className="relative mt-2 grid w-full grid-cols-4 gap-1 sm:grid-cols-8 sm:gap-1"
+              className="relative mt-2 grid w-full grid-cols-3 gap-1 sm:grid-cols-9 sm:gap-1"
               role="list"
               aria-label="AI-based TBE / TQ system workflow steps"
             >
@@ -884,12 +757,10 @@ export default function TbeTqRunner({
             {ALL_RUN_STEPS.map((s, i) => {
               const done = bundleTrack.stepDone(i);
               const active = !bundleTrack.shipped && bundleTrack.activeIdx === i;
-              const isPhase2Start = i === TBE_PHASE1_STEPS.length;
-
-              return (
+return (
                 <div
                   key={s.key}
-                  className={`min-w-0 ${isPhase2Start ? 'border-l border-stone-300/90 pl-0.5 sm:pl-1 dark:border-zinc-600' : ''}`}
+                  className="min-w-0"
                   role="listitem"
                 >
                   <BundleWorkflowStepCard
@@ -1010,11 +881,11 @@ export default function TbeTqRunner({
 
             <button
               type="button"
-              onClick={runTbe}
-              disabled={!canRunTbe}
+              onClick={runEvaluation}
+              disabled={!canRun}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-700 to-orange-700 px-5 py-4 text-base font-bold uppercase tracking-wide text-white shadow-lg shadow-amber-900/25 transition hover:from-amber-600 hover:to-orange-600 disabled:cursor-not-allowed disabled:opacity-45 dark:from-amber-600 dark:to-orange-600 sm:py-5 sm:text-lg"
             >
-              {isGenerating && genPhase === 'tbe' ? (
+              {isGenerating ? (
                 <>
                   <Loader2 className="h-6 w-6 animate-spin sm:h-7 sm:w-7" aria-hidden />
                   {generatingButtonLabel}
@@ -1024,64 +895,15 @@ export default function TbeTqRunner({
               )}
             </button>
 
-            {tbeReport && !tqReport && !tqSkipped && !isGenerating ? (
-              <div className="rounded-xl border border-amber-600/45 bg-amber-50/90 p-4 dark:border-amber-500/40 dark:bg-amber-950/35">
-                <p className="text-sm font-bold text-stone-900 dark:text-stone-50">Phase 1 complete — TBE ready</p>
-                <p className="mt-1 text-xs leading-relaxed text-stone-600 dark:text-zinc-400">
-                  Review the TBE report, then run phase 2 to generate vendor technical and commercial queries from this evaluation.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReportModalTab('tbe');
-                      setIsReportModalOpen(true);
-                    }}
-                    className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-stone-100 dark:hover:bg-zinc-800"
-                  >
-                    View TBE report
-                  </button>
-                  <button
-                    type="button"
-                    onClick={runTq}
-                    disabled={!canRunTq}
-                    className="rounded-lg bg-gradient-to-r from-amber-700 to-orange-700 px-3 py-2 text-sm font-bold text-white shadow-sm hover:from-amber-600 hover:to-orange-600 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    Run TQ (phase 2)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={skipTq}
-                    className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-600 hover:bg-stone-100 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                  >
-                    Skip TQ
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
-            {tqReport && !isGenerating ? (
+            {report && !isGenerating ? (
               <div className="rounded-xl border border-emerald-600/40 bg-emerald-50/70 p-4 dark:border-emerald-600/35 dark:bg-emerald-950/30">
-                <p className="text-sm font-bold text-stone-900 dark:text-stone-50">Phase 2 complete</p>
-                <p className="mt-1 text-xs text-stone-600 dark:text-zinc-400">Final package includes the TQ report. Use View report and select the TQ tab.</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReportModalTab('tq');
-                    setIsReportModalOpen(true);
-                  }}
-                  className="mt-3 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-600 dark:bg-emerald-600"
-                >
-                  Open final (TQ) report
-                </button>
+                <p className="text-sm font-bold text-stone-900 dark:text-stone-50">Evaluation complete</p>
+                <p className="mt-1 text-xs text-stone-600 dark:text-zinc-400">Open the full-screen report to edit, save, and export tables.</p>
+                <button type="button" onClick={() => setIsReportModalOpen(true)} className="mt-3 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-600">Open output report</button>
               </div>
             ) : null}
 
-            {tqSkipped && tbeReport && !tqReport ? (
-              <p className="text-center text-xs text-stone-500 dark:text-zinc-500">TQ skipped — TBE report is your final deliverable for this run.</p>
-            ) : null}
-
-            {(tbeReport || tqReport) && !isGenerating ? (
+            {report && !isGenerating ? (
               <button
                 type="button"
                 onClick={handleStartOver}
@@ -1091,22 +913,11 @@ export default function TbeTqRunner({
               </button>
             ) : null}
 
-            {isGenerating && genPhase === 'tq' ? (
-              <div className="flex items-center gap-2 rounded-lg border border-amber-300/80 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-950 dark:border-amber-600/50 dark:bg-amber-950/40 dark:text-amber-100">
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
-                Phase 2 — generating TQ report…
-              </div>
-            ) : null}
-
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <button
                 type="button"
-                onClick={() => {
-                  if (tqReport) setReportModalTab('tq');
-                  else setReportModalTab('tbe');
-                  setIsReportModalOpen(true);
-                }}
-                disabled={!(tbeReport?.id || tqReport?.id) || isGenerating}
+                onClick={() => setIsReportModalOpen(true)}
+                disabled={!report?.id || isGenerating}
                 className="min-h-[3.25rem] rounded-xl border-2 border-stone-200 bg-white py-3 text-base font-semibold text-stone-800 hover:border-amber-600/50 hover:bg-amber-50/50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-zinc-600 dark:bg-zinc-900 dark:text-stone-100 dark:hover:border-amber-500/40 sm:min-h-[3.5rem]"
               >
                 View report
@@ -1114,7 +925,7 @@ export default function TbeTqRunner({
               <button
                 type="button"
                 onClick={handlePrintReport}
-                disabled={!(tbeReport?.id || tqReport?.id) || isGenerating}
+                disabled={!report?.id || isGenerating}
                 className="inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-xl border-2 border-stone-800 bg-stone-900 py-3 text-base font-semibold text-white hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-45 dark:border-zinc-500 dark:bg-zinc-800 dark:hover:bg-zinc-700 sm:min-h-[3.5rem]"
               >
                 <Printer className="h-5 w-5" aria-hidden />
@@ -1126,158 +937,12 @@ export default function TbeTqRunner({
         </div>
       </section>
 
-      {isReportModalOpen && activeModalReport ? (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6">
-          <button
-            type="button"
-            aria-label="Close report"
-            onClick={() => setIsReportModalOpen(false)}
-            className="absolute inset-0 bg-black/55 backdrop-blur-[1px]"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="tbe-report-title"
-            className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-950"
-          >
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-4 py-3 dark:border-zinc-800">
-              <div className="min-w-0">
-                <h2 id="tbe-report-title" className="truncate text-base font-bold text-stone-900 dark:text-stone-50">
-                  {reportModalTab === 'tq' && tqReport ? 'TQ report (phase 2)' : 'TBE report (phase 1)'}
-                </h2>
-                <p className="truncate text-xs text-stone-500 dark:text-zinc-400">
-                  Report ID {activeModalReport.id} · Esc to close
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsReportModalOpen(false)}
-                className="inline-flex shrink-0 items-center justify-center rounded-lg border border-stone-200 p-2 text-stone-600 hover:bg-stone-50 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                aria-label="Close"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            {tbeReport && tqReport ? (
-              <div className="flex gap-2 border-b border-stone-200 px-4 py-2 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => setReportModalTab('tbe')}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
-                    reportModalTab === 'tbe'
-                      ? 'bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100'
-                      : 'text-stone-600 hover:bg-stone-100 dark:text-zinc-400 dark:hover:bg-zinc-800'
-                  }`}
-                >
-                  TBE (phase 1)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setReportModalTab('tq')}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
-                    reportModalTab === 'tq'
-                      ? 'bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100'
-                      : 'text-stone-600 hover:bg-stone-100 dark:text-zinc-400 dark:hover:bg-zinc-800'
-                  }`}
-                >
-                  TQ (phase 2)
-                </button>
-              </div>
-            ) : null}
-            <div className="min-h-0 flex-1 overflow-y-auto bg-stone-50 p-4 sm:p-6 dark:bg-zinc-950">
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-                  <h3 className="mb-3 text-sm font-bold text-stone-900 dark:text-stone-100">File</h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between gap-3">
-                      <span className="text-stone-500 dark:text-zinc-500">Primary file(s)</span>
-                      <span className="max-w-[65%] truncate text-right font-medium text-stone-900 dark:text-stone-100" title={mainDocuments.map((f) => f.name).join(', ')}>
-                        {mainDocuments.length
-                          ? mainDocuments.length === 1
-                            ? mainDocuments[0].name
-                            : `${mainDocuments.length} files`
-                          : '—'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <span className="text-stone-500 dark:text-zinc-500">Package</span>
-                      <span className="font-medium text-stone-900 dark:text-stone-100">{resolvedDocumentType || '—'}</span>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <span className="text-stone-500 dark:text-zinc-500">Size (total)</span>
-                      <span className="font-medium text-stone-900 dark:text-stone-100">
-                        {mainDocuments.length ? `${(primaryTotalBytes / (1024 * 1024)).toFixed(2)} MB` : '—'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <span className="text-stone-500 dark:text-zinc-500">Pages (PDF)</span>
-                      <span className="font-medium text-stone-900 dark:text-stone-100">
-                        {isPageCountLoading ? 'Detecting…' : mainDocuments.length && pdfFileCount ? (mainDocumentPageCount ?? '—') : '—'}
-                      </span>
-                    </div>
-                    {mainDocuments.length > 1 ? (
-                      <ul className="mt-2 max-h-24 list-inside list-disc space-y-0.5 overflow-y-auto text-xs text-stone-600 dark:text-zinc-400">
-                        {mainDocuments.map((f) => (
-                          <li key={primaryFileKey(f)} className="truncate">
-                            {f.name}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-                  <div className="min-w-0">
-                    <h3 className="text-lg font-bold text-stone-900 dark:text-stone-50">Output</h3>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        reportMarkdownAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600 dark:bg-amber-600"
-                    >
-                      <FileText size={16} />
-                      Jump to output
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handlePreviewRefresh}
-                      className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                    >
-                      Refresh
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handlePrintReport}
-                      disabled={!activeModalReport?.id}
-                      className="inline-flex items-center gap-1 rounded-lg border border-stone-800 px-3 py-2 text-xs font-semibold text-stone-900 hover:bg-stone-100 disabled:opacity-45 dark:border-zinc-500 dark:text-stone-100 dark:hover:bg-zinc-800"
-                    >
-                      <Printer size={14} />
-                      Print PDF
-                    </button>
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-2 text-xs font-semibold text-stone-600 dark:border-zinc-600 dark:text-zinc-400"
-                    >
-                      <Share2 size={14} />
-                      Share
-                    </button>
-                  </div>
-                </div>
-
-                <div
-                  ref={reportMarkdownAnchorRef}
-                  className="scroll-mt-4 rounded-xl border border-stone-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  <ReportMarkdownView markdown={activeModalReport.report_markdown} />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      {isReportModalOpen && report ? (
+        <TbeTqReportModal
+          report={report}
+          onClose={() => setIsReportModalOpen(false)}
+          onSaved={(updated) => setReport(updated)}
+        />
       ) : null}
     </div>
   );

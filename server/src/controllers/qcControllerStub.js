@@ -4,6 +4,7 @@ const { streamProcessReportPdf } = require('../services/processReportPdfService'
 const { generateProcessQcReport } = require('../services/openaiService');
 const ProcessReport = require('../models/ProcessReport');
 const User = require('../models/User');
+const { extractStructuredFromMarkdown } = require('../utils/tbeReportStructured');
 
 const processReports = new Map();
 const REPORT_ENGINE_BANNER = [
@@ -230,6 +231,12 @@ async function buildProcessReport({
   emit('Saving report in database...');
   const id = newId();
   const createdAt = new Date().toISOString();
+  const report_structured =
+    workflow === 'tbe_tq' ? extractStructuredFromMarkdown(aiMarkdownWithFooter) : null;
+  const report_title =
+    report_structured?.meta?.project && report_structured?.meta?.package
+      ? `${report_structured.meta.project} — ${report_structured.meta.package}`
+      : `${reportCategory} ${reportTitleSuffix}`;
   const record = {
     id,
     document_type: documentType,
@@ -237,6 +244,9 @@ async function buildProcessReport({
     support_document_name: supportDocumentNameJoined,
     checked_by_user_id: checkedByUserId,
     report_markdown,
+    report_structured,
+    workflow,
+    report_title,
     created_at: createdAt,
   };
   processReports.set(id, record);
@@ -380,7 +390,19 @@ exports.generateProcessReportStream = async (req, res) => {
       tbePriorMarkdown,
     });
 
-    sendEvent('report', { report: record });
+    // Send ID only over SSE — full report is large; client fetches via GET (avoids SSE parse/size limits)
+    sendEvent('report', {
+      reportId: record.id,
+      report: {
+        id: record.id,
+        document_type: record.document_type,
+        main_document_name: record.main_document_name,
+        report_title: record.report_title || '',
+        workflow: record.workflow || '',
+        created_at: record.created_at,
+        has_structured: Boolean(record.report_structured),
+      },
+    });
     sendEvent('done', { ok: true });
     return res.end();
   } catch (error) {
@@ -400,6 +422,80 @@ exports.getProcessReportById = async (req, res) => {
   }
   if (!record) return res.status(404).json({ error: 'Report not found' });
   return res.status(200).json({ report: record });
+};
+
+exports.getTbeReportHistory = async (req, res) => {
+  try {
+    const reports = await ProcessReport.find({
+      $or: [{ workflow: 'tbe_tq' }, { report_markdown: /TBE\s*(?:&|and)\s*TQ\s+Report/i }],
+    })
+      .sort({ created_at: -1 })
+      .limit(100)
+      .lean();
+
+    const userIds = [...new Set(reports.map((item) => item.checked_by_user_id).filter(Boolean))];
+    const users = userIds.length ? await User.find({ user_id: { $in: userIds } }).select('user_id username').lean() : [];
+    const userMap = new Map(users.map((user) => [user.user_id, user.username]));
+
+    const history = reports.map((item) => ({
+      id: item.id,
+      document_type: item.document_type || 'Document Upload',
+      file_name: item.main_document_name || 'Unknown',
+      report_title: item.report_title || item.main_document_name || 'TBE / TQ Report',
+      project: item.report_structured?.meta?.project || '',
+      package: item.report_structured?.meta?.package || '',
+      checked_by: userMap.get(item.checked_by_user_id) || item.checked_by_user_id || 'Unknown',
+      created_at: item.created_at,
+      updated_at: item.updated_at,
+      has_structured: Boolean(item.report_structured),
+    }));
+
+    return res.status(200).json({ history });
+  } catch (error) {
+    return res.status(500).json({ error: 'Failed to fetch TBE report history.', details: error.message });
+  }
+};
+
+exports.updateProcessReport = async (req, res) => {
+  const id = String(req.params?.id || '');
+  const requesterUserId = String(req.user?.user_id || '');
+  const requesterRoleId = req.user?.role_id;
+
+  try {
+    const record = await ProcessReport.findOne({ id }).lean();
+    if (!record) return res.status(404).json({ error: 'Report not found' });
+
+    const ownerUserId = String(record.checked_by_user_id || '');
+    const isPrivileged = Number(requesterRoleId) === 1;
+    if (!isPrivileged && ownerUserId !== requesterUserId) {
+      return res.status(403).json({ error: 'Not allowed to update this report' });
+    }
+
+    const report_structured = req.body?.report_structured;
+    if (!report_structured || typeof report_structured !== 'object') {
+      return res.status(400).json({ error: 'report_structured object is required.' });
+    }
+
+    const report_title =
+      report_structured?.meta?.project && report_structured?.meta?.package
+        ? `${report_structured.meta.project} — ${report_structured.meta.package}`
+        : record.report_title;
+
+    const updated = await ProcessReport.findOneAndUpdate(
+      { id },
+      { report_structured, report_title, updated_at: new Date() },
+      { new: true },
+    ).lean();
+
+    processReports.set(id, { ...record, ...updated });
+
+    return res.status(200).json({ report: updated });
+  } catch (error) {
+    return res.status(500).json({
+      error: 'Failed to update report.',
+      details: error.message,
+    });
+  }
 };
 
 exports.getProcessReportHistory = async (req, res) => {

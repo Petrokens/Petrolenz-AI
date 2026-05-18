@@ -65,6 +65,7 @@ export const refreshAccessToken = async () => {
   const response = await api.post('/auth/refresh');
   const newAccessToken = response.data.accessToken;
   localStorage.setItem('accessToken', newAccessToken);
+  setAccessToken(newAccessToken);
   return newAccessToken;
 };
 

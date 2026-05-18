@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const { sendEmail } = require('../utils/sendEmail');
 const { generateAccessToken, generateRefreshToken } = require('../utils/generateTokens');
 const User = require('../models/User');
+const { refreshCookieOptions, REFRESH_MAX_AGE_MS } = require('../utils/refreshCookie');
 
 // Valid bcrypt hash (password "x") — used only to keep compare work when email is unknown
 const DUMMY_PASSWORD_HASH =
@@ -94,7 +95,7 @@ exports.login = async (req, res) => {
 
     const accessToken = generateAccessToken(user);
     const refreshToken = generateRefreshToken(user);
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+    const expiresAt = new Date(Date.now() + REFRESH_MAX_AGE_MS);
 
     // Store refresh token in DB
     user.refresh_token = refreshToken;
@@ -102,14 +103,11 @@ exports.login = async (req, res) => {
     user.last_login_at = new Date();
     await user.save();
 
-    // Set HTTP-only secure cookie
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'Strict',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    res.cookie(
+      'refreshToken',
+      refreshToken,
+      refreshCookieOptions({ maxAge: REFRESH_MAX_AGE_MS }),
+    );
 
     res.json({ message: 'Login successful', accessToken });
   } catch (error) {
@@ -133,12 +131,7 @@ exports.logout = async (req, res) => {
       );
     }
 
-    res.clearCookie('refreshToken', {
-      httpOnly: true,
-      sameSite: 'Strict',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-    });
+    res.clearCookie('refreshToken', refreshCookieOptions());
     res.json({ message: 'Logout successful' });
   } catch (error) {
     res.status(500).json({ error: 'Logout failed', details: error.message });

@@ -15,6 +15,9 @@ const healthRoutes = require('./routes/healthRoutes');
 
 const app = express();
 
+// Render / reverse proxies — required for secure cookies and correct client IP
+app.set('trust proxy', 1);
+
 // FRONTEND_URL: comma-separated list, e.g. https://petrolenz.com,https://www.petrolenz.com
 // Must match the browser Origin exactly (scheme + host); trailing slashes are ignored.
 const allowedOrigins = (process.env.FRONTEND_URL || '')

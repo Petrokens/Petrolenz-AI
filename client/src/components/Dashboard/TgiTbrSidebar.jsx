@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Info, LayoutDashboard, Moon, Settings, Sun, User } from 'lucide-react';
-import { DASHBOARD_HUB, TBE_TQ_BASE, TBE_TQ_DASHBOARD, MAIN_SETTINGS, MAIN_INFO } from '@/lib/dashboardPaths';
+import { FileStack, Home, Info, LayoutDashboard, Moon, Settings, Sun, User } from 'lucide-react';
+import { DASHBOARD_HUB, TBE_TQ_BASE, TBE_TQ_DASHBOARD, TBE_TQ_REPORTS, MAIN_SETTINGS, MAIN_INFO } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
 
@@ -61,6 +61,10 @@ export default function TgiTbrSidebar() {
           <LayoutDashboard className="h-[18px] w-[18px] shrink-0 opacity-80" />
           Workspace
         </NavLink>
+        <NavLink to={TBE_TQ_REPORTS} className={navClass}>
+          <FileStack className="h-[18px] w-[18px] shrink-0 opacity-80" />
+          Stored reports
+        </NavLink>
         <NavLink to={DASHBOARD_HUB} end className={navClass}>
           <Home className="h-[18px] w-[18px] shrink-0 opacity-80" />
           Back to main page
@@ -83,7 +87,7 @@ export default function TgiTbrSidebar() {
         <div className="rounded-xl bg-gradient-to-br from-emerald-500/15 via-lime-500/10 to-amber-500/15 px-3 py-3 dark:from-emerald-500/10 dark:via-lime-500/5 dark:to-amber-500/10">
           <p className="text-xs font-semibold text-neutral-900 dark:text-zinc-100">Bid desk</p>
           <p className="mt-1 text-[11px] leading-snug text-neutral-600 dark:text-zinc-400">
-            Structured TBE and vendor-ready TQ output in one flow.
+            Unified TBE comparison, TQ/CQ, deviations, and ranking in one run.
           </p>
         </div>
         <div className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200/80 bg-neutral-50/80 px-2.5 py-2 dark:border-zinc-800 dark:bg-zinc-900/50">

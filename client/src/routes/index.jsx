@@ -17,6 +17,7 @@ import CreateUserPage from '../feature/admin/pages/CreateUser';
 import Process from '@/pages/dashboard/Process';
 import MasterDashboard from '@/pages/dashboard/MasterDashboard';
 import ProductTgiTbr from '@/pages/dashboard/ProductTgiTbr';
+import TbeTqReports from '@/pages/dashboard/TbeTqReports';
 import ChecklistDetail from '@/pages/dashboard/progress/ChecklistDetail';
 import Piping from '@/pages/dashboard/Piping';
 import Pipeline from '@/pages/dashboard/Pipeline';
@@ -212,6 +213,7 @@ function AppRoutesInner() {
         <Route path="tbe-tq" element={<Outlet />}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<ProductTgiTbr />} />
+          <Route path="reports" element={<TbeTqReports />} />
           <Route path="profile" element={<Profile />} />
         </Route>
 

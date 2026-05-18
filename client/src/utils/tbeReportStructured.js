@@ -1,0 +1,161 @@
+const JSON_FENCE_RE = /```(?:json)?\s*tbe-report-data\s*([\s\S]*?)```/i;
+const GENERIC_JSON_FENCE_RE = /```json\s*([\s\S]*?)```/i;
+
+function asArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+export function emptyTbeReportStructured(vendorCount = 3) {
+  const vendors = Array.from({ length: vendorCount }, (_, i) => `Vendor ${i + 1}`);
+  const blankVendorCells = () => vendors.map(() => ({ compliance: '—', remarks: '' }));
+
+  return {
+    meta: {
+      project: '',
+      package: '',
+      documentNo: '',
+      mrNo: '',
+      datasheetNo: '',
+      revDate: '',
+      vendors,
+    },
+    coverSheet: [
+      { field: 'Project', value: '' },
+      { field: 'Package', value: '' },
+      { field: 'Document No.', value: '' },
+      { field: 'Vendor', value: vendors.join(', ') },
+      { field: 'MR No.', value: '' },
+      { field: 'Datasheet No.', value: '' },
+      { field: 'Rev/Date', value: '' },
+      { field: 'Prepared By / Checked By / Approved By', value: 'TBD / TBD / TBD' },
+    ],
+    tbeComparison: {
+      legend: ['✅ Compliant', '⚠️ Partial', '❌ Not Compliant', '— N/A'],
+      vendors,
+      criteria: [
+        {
+          category: 'Equipment Datasheet',
+          description: 'As per MR requirement',
+          vendors: blankVendorCells(),
+          comments: '',
+        },
+      ],
+      overallEvaluation: vendors.map((vendor) => ({ vendor, status: 'HOLD', label: '' })),
+      finalRecommendation: '',
+      ranking: [],
+      notes: [],
+    },
+    tqList: [],
+    tqReply: [],
+    commercialQueries: [],
+    deviations: [],
+    finalRecommendation: {
+      recommendedVendor: '',
+      ranking: [],
+      summary: '',
+      verdict: '',
+    },
+  };
+}
+
+export function normalizeTbeReportStructured(raw) {
+  if (!raw || typeof raw !== 'object') return emptyTbeReportStructured();
+
+  const vendors = asArray(raw?.meta?.vendors || raw?.tbeComparison?.vendors).map((v) => String(v).trim()).filter(Boolean);
+  const vendorList = vendors.length ? vendors : ['Vendor 1', 'Vendor 2', 'Vendor 3'];
+
+  const criteria = asArray(raw?.tbeComparison?.criteria).map((row) => ({
+    category: String(row?.category ?? '').trim(),
+    description: String(row?.description ?? '').trim(),
+    vendors: vendorList.map((_, i) => {
+      const cell = asArray(row?.vendors)[i] || {};
+      return {
+        compliance: String(cell?.compliance ?? '—').trim() || '—',
+        remarks: String(cell?.remarks ?? '').trim(),
+      };
+    }),
+    comments: String(row?.comments ?? '').trim(),
+  }));
+
+  return {
+    meta: {
+      project: String(raw?.meta?.project ?? '').trim(),
+      package: String(raw?.meta?.package ?? '').trim(),
+      documentNo: String(raw?.meta?.documentNo ?? '').trim(),
+      mrNo: String(raw?.meta?.mrNo ?? '').trim(),
+      datasheetNo: String(raw?.meta?.datasheetNo ?? '').trim(),
+      revDate: String(raw?.meta?.revDate ?? '').trim(),
+      vendors: vendorList,
+    },
+    coverSheet: asArray(raw?.coverSheet).length
+      ? asArray(raw?.coverSheet).map((row) => ({
+          field: String(row?.field ?? '').trim(),
+          value: String(row?.value ?? '').trim(),
+        }))
+      : emptyTbeReportStructured(vendorList.length).coverSheet,
+    tbeComparison: {
+      legend: asArray(raw?.tbeComparison?.legend).length
+        ? asArray(raw?.tbeComparison?.legend).map(String)
+        : emptyTbeReportStructured().tbeComparison.legend,
+      vendors: vendorList,
+      criteria: criteria.length ? criteria : emptyTbeReportStructured(vendorList.length).tbeComparison.criteria,
+      overallEvaluation: asArray(raw?.tbeComparison?.overallEvaluation).map((row) => ({
+        vendor: String(row?.vendor ?? '').trim(),
+        status: String(row?.status ?? '').trim(),
+        label: String(row?.label ?? '').trim(),
+      })),
+      finalRecommendation: String(raw?.tbeComparison?.finalRecommendation ?? '').trim(),
+      ranking: asArray(raw?.tbeComparison?.ranking).map(String),
+      notes: asArray(raw?.tbeComparison?.notes).map(String),
+    },
+    tqList: asArray(raw?.tqList).map((row, i) => ({
+      no: Number(row?.no) || i + 1,
+      query: String(row?.query ?? '').trim(),
+      reference: String(row?.reference ?? '').trim(),
+      priority: String(row?.priority ?? '').trim(),
+    })),
+    tqReply: asArray(raw?.tqReply).map((row, i) => ({
+      no: Number(row?.no) || i + 1,
+      tqRef: String(row?.tqRef ?? '').trim(),
+      vendorReply: String(row?.vendorReply ?? '').trim(),
+      status: String(row?.status ?? 'Open').trim(),
+    })),
+    commercialQueries: asArray(raw?.commercialQueries).map((row, i) => ({
+      no: Number(row?.no) || i + 1,
+      topic: String(row?.topic ?? '').trim(),
+      query: String(row?.query ?? '').trim(),
+    })),
+    deviations: asArray(raw?.deviations).map((row, i) => ({
+      id: String(row?.id ?? `DEV-${String(i + 1).padStart(3, '0')}`).trim(),
+      requirement: String(row?.requirement ?? '').trim(),
+      vendorDeviation: String(row?.vendorDeviation ?? '').trim(),
+      impact: String(row?.impact ?? '').trim(),
+      recommendation: String(row?.recommendation ?? '').trim(),
+      mitigation: String(row?.mitigation ?? '').trim(),
+    })),
+    finalRecommendation: {
+      recommendedVendor: String(raw?.finalRecommendation?.recommendedVendor ?? '').trim(),
+      ranking: asArray(raw?.finalRecommendation?.ranking).map(String),
+      summary: String(raw?.finalRecommendation?.summary ?? '').trim(),
+      verdict: String(raw?.finalRecommendation?.verdict ?? '').trim(),
+    },
+  };
+}
+
+export function parseStructuredFromMarkdown(markdown) {
+  const text = String(markdown || '');
+  const fenced = text.match(JSON_FENCE_RE) || text.match(GENERIC_JSON_FENCE_RE);
+  if (!fenced?.[1]) return null;
+  try {
+    return normalizeTbeReportStructured(JSON.parse(fenced[1].trim()));
+  } catch {
+    return null;
+  }
+}
+
+export function resolveReportStructured(report) {
+  if (report?.report_structured && typeof report.report_structured === 'object') {
+    return normalizeTbeReportStructured(report.report_structured);
+  }
+  return parseStructuredFromMarkdown(report?.report_markdown) || emptyTbeReportStructured();
+}
