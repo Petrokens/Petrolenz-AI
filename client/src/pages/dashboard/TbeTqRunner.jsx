@@ -14,6 +14,7 @@ import {
   walkDirectoryHandle,
 } from '../../utils/collectDroppedFiles';
 import { partitionPackageUpload } from '../../utils/partitionPackageUpload';
+import TbeUploadedDocumentsPanel from '@/components/Dashboard/TbeUploadedDocumentsPanel';
 import {
   TBE_BID_PACKAGE_DOCUMENT_TYPE,
   TBE_MAX_PACKAGE_FILES,
@@ -44,6 +45,13 @@ function primaryFileKey(file) {
 
 function displayFileName(file) {
   return file.webkitRelativePath || file.name;
+}
+
+function fileExtensionLabel(file) {
+  const name = (file.name || '').trim();
+  const dot = name.lastIndexOf('.');
+  if (dot <= 0 || dot === name.length - 1) return '';
+  return name.slice(dot).toLowerCase();
 }
 
 async function getPdfPageCount(file) {
@@ -906,26 +914,9 @@ export default function TbeTqRunner({
 
         <div className="p-6 sm:p-8">
           <div className="rounded-2xl border border-stone-200 bg-stone-50/40 p-5 dark:border-zinc-700 dark:bg-zinc-900/30 sm:p-6">
-            <div className="grid grid-cols-12 gap-6 lg:items-start">
-            {requiredDocuments.length > 0 ? (
-              <div className="col-span-12">
-                <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">Required documents:</p>
-                <ol className="mt-1.5 grid list-none grid-cols-12 gap-1.5">
-                  {requiredDocuments.map((doc, index) => (
-                    <li
-                      key={doc}
-                      className="col-span-12 rounded-md border border-stone-200/90 bg-white px-2 py-1.5 text-xs leading-tight text-stone-700 sm:col-span-6 lg:col-span-4 dark:border-zinc-600 dark:bg-zinc-900/80 dark:text-zinc-300"
-                    >
-                      <span className="font-semibold text-amber-800 dark:text-amber-300/90">{index + 1}.</span>{' '}
-                      {doc}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ) : null}
-
-            <div className="col-span-12 space-y-6 lg:col-span-7">
-            <div>
+            <div className="col-span-12 space-y-6">
+            <div className="grid grid-cols-12 gap-6 lg:items-stretch">
+            <div className="col-span-12 flex flex-col lg:col-span-6">
                 <div
                   role="group"
                   aria-label={`${TBE_BID_PACKAGE_DOCUMENT_TYPE} area`}
@@ -941,7 +932,7 @@ export default function TbeTqRunner({
                   }}
                   onDragLeave={() => setDragPrimary(false)}
                   onDrop={onPackageDrop}
-                  className={`flex min-h-[12.5rem] flex-col justify-center rounded-2xl border-2 border-dashed px-5 py-6 text-center transition sm:min-h-[14rem] ${
+                  className={`flex min-h-[18rem] flex-1 flex-col justify-center rounded-2xl border-2 border-dashed px-5 py-8 text-center transition sm:min-h-[22rem] lg:min-h-[min(28rem,55vh)] ${
                     isValidatingPrimaryFile ? 'pointer-events-none opacity-60' : ''
                   } ${
                     dragPrimary
@@ -1000,47 +991,20 @@ export default function TbeTqRunner({
                     </button>
                   </div>
                 </div>
-                {mainDocuments.length > 0 ? (
-                  <div className="mt-2 space-y-2">
-                    <ul className="max-h-40 space-y-2 overflow-y-auto text-left text-sm sm:max-h-44">
-                      {mainDocuments.map((f, i) => (
-                        <li
-                          key={primaryFileKey(f)}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-2 py-1.5 dark:border-zinc-600 dark:bg-zinc-900/80"
-                        >
-                          <span className="min-w-0 flex-1 truncate font-medium text-stone-800 dark:text-amber-200/90" title={displayFileName(f)}>
-                            {displayFileName(f)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => removePrimaryAt(i)}
-                            className="shrink-0 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-stone-500 hover:bg-stone-100 hover:text-stone-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-stone-200"
-                          >
-                            Remove
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="text-[11px] text-stone-500 dark:text-zinc-400">
-                      {primaryTotalBytes > 0 ? `${(primaryTotalBytes / (1024 * 1024)).toFixed(2)} MB` : ''}
-                      {isPageCountLoading
-                        ? `${primaryTotalBytes > 0 ? ' · ' : ''}counting PDF pages…`
-                        : mainDocumentPageCount != null && pdfFileCount > 0
-                          ? `${primaryTotalBytes > 0 ? ' · ' : ''}${mainDocumentPageCount} pp.`
-                          : ''}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={clearPrimaryFiles}
-                      className="text-[11px] font-semibold text-amber-800 underline-offset-2 hover:underline dark:text-amber-300/90"
-                    >
-                      Clear all files
-                    </button>
-                  </div>
-                ) : null}
                 {isValidatingPrimaryFile && mainDocuments.length === 0 ? (
                   <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">Validating documents…</p>
                 ) : null}
+            </div>
+            <TbeUploadedDocumentsPanel
+              files={mainDocuments}
+              requiredDocuments={requiredDocuments}
+              onRemoveAt={removePrimaryAt}
+              onClearAll={clearPrimaryFiles}
+              primaryTotalBytes={primaryTotalBytes}
+              isPageCountLoading={isPageCountLoading}
+              mainDocumentPageCount={mainDocumentPageCount}
+              pdfFileCount={pdfFileCount}
+            />
             </div>
 
             {error ? (
@@ -1163,32 +1127,6 @@ export default function TbeTqRunner({
                 Print PDF
               </button>
             </div>
-            </div>
-
-            <aside className="col-span-12 flex min-h-0 flex-col lg:sticky lg:top-4 lg:col-span-5">
-            <div className="flex min-h-[20rem] flex-1 flex-col rounded-2xl border border-stone-200 bg-gradient-to-b from-stone-50 to-white dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-950 lg:min-h-[26rem]">
-              <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4 dark:border-zinc-800">
-                <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">Log</h3>
-                <span className="rounded-md bg-stone-200/80 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
-                  {isGenerating ? 'Working' : tqReport || (tqSkipped && tbeReport) ? 'Done' : 'Standby'}
-                </span>
-              </div>
-              <ul
-                ref={activityRef}
-                className="max-h-[min(36rem,65vh)] flex-1 space-y-2.5 overflow-y-auto px-5 py-4 text-base leading-relaxed lg:max-h-[min(48rem,78vh)]"
-              >
-                {logs.map((line, i) => (
-                  <li
-                    key={`${i}-${line.slice(0, 24)}`}
-                    className="relative border-l-2 border-amber-400/60 pl-3 text-stone-700 dark:border-amber-500/50 dark:text-zinc-300"
-                  >
-                    <span className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-amber-500" aria-hidden />
-                    <span className="leading-snug">{line}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </aside>
             </div>
           </div>
         </div>

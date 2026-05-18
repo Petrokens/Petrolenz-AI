@@ -1,4 +1,12 @@
-/** Shared log list UI for the layout rail and compact in-runner view. */
+function formatLogLine(line) {
+  if (!line || typeof line !== 'string') return '';
+  return line
+    .replace(/https?:\/\/[^\s]+/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/** Shared log list UI for the layout right rail. */
 export default function TbeTqLogPanel({
   logs,
   logStatus,
@@ -18,15 +26,19 @@ export default function TbeTqLogPanel({
         ref={activityRef}
         className={`min-h-0 flex-1 space-y-2.5 overflow-y-auto px-5 py-4 text-base leading-relaxed ${listClassName}`.trim()}
       >
-        {logs.map((line, i) => (
-          <li
-            key={`${i}-${line.slice(0, 24)}`}
-            className="relative border-l-2 border-amber-400/60 pl-3 text-stone-700 dark:border-amber-500/50 dark:text-zinc-300"
-          >
-            <span className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-amber-500" aria-hidden />
-            <span className="leading-snug">{line}</span>
-          </li>
-        ))}
+        {logs.map((line, i) => {
+          const text = formatLogLine(line);
+          if (!text) return null;
+          return (
+            <li
+              key={`${i}-${text.slice(0, 24)}`}
+              className="relative border-l-2 border-amber-400/60 pl-3 text-stone-700 dark:border-amber-500/50 dark:text-zinc-300"
+            >
+              <span className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-amber-500" aria-hidden />
+              <span className="leading-snug">{text}</span>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
