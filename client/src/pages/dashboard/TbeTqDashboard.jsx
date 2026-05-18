@@ -31,5 +31,5 @@ export default function TbeTqDashboard() {
         initialLogs={['Ready. Run phase 1 (TBE), then phase 2 (TQ) when prompted.']}
       />
     </div>
-  );
+  ) ;
 }
