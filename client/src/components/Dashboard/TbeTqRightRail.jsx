@@ -3,7 +3,7 @@ import { BookOpen, FileStack, Lightbulb, ShieldCheck } from 'lucide-react';
 const tips = [
   {
     title: 'Phase 1 — TBE',
-    body: 'Lock package type and a primary bid file before running. The matrix ties requirements to vendor responses.',
+    body: 'Upload the full vendor bid package (MR, proposal, datasheets, drawings, AVL, commercial terms, deviations) before running.',
     icon: FileStack,
   },
   {

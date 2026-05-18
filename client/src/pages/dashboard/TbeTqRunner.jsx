@@ -6,10 +6,17 @@ import {
 } from '../../services/processReportService';
 import ReportMarkdownView from '../../components/Common/ReportMarkdownView';
 import DocumentImageReaderSection from '../../components/Common/DocumentImageReaderSection';
+import { validateTbePrimaryDocumentBundle } from '../../utils/tbeUploadValidation';
 import {
-  validateTbePrimaryDocumentBundle,
-  validateTbeReferenceEngineering,
-} from '../../utils/tbeUploadValidation';
+  collectFilesFromDataTransfer,
+  dedupeFileList,
+  walkDirectoryHandle,
+} from '../../utils/collectDroppedFiles';
+import { partitionPackageUpload } from '../../utils/partitionPackageUpload';
+import {
+  TBE_BID_PACKAGE_DOCUMENT_TYPE,
+  TBE_MAX_PACKAGE_FILES,
+} from '../../config/tbeRequiredDocuments';
 import {
   AlertTriangle,
   BarChart3,
@@ -29,20 +36,13 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-const MAX_REFERENCE_FILES = 12;
-const PRIMARY_NAME_RE = /\.(pdf|docx|txt|csv|md)$/i;
-
 function primaryFileKey(file) {
-  return `${file.name}:${file.size}:${file.lastModified}`;
+  const rel = file.webkitRelativePath || file.name;
+  return `${rel}:${file.size}:${file.lastModified}`;
 }
 
-function supportFileKey(file) {
-  return `${file.name}:${file.size}:${file.lastModified}`;
-}
-
-function filterPrimaryExtensionFiles(fileList) {
-  if (!fileList?.length) return [];
-  return [...fileList].filter((f) => f && PRIMARY_NAME_RE.test(String(f.name || '').toLowerCase()));
+function displayFileName(file) {
+  return file.webkitRelativePath || file.name;
 }
 
 async function getPdfPageCount(file) {
@@ -323,9 +323,7 @@ function BundleWorkflowStepCard({ step, index, total, done, active, isGenerating
  * (not the shared Process / QA–QC stepper + console layout).
  */
 export default function TbeTqRunner({
-  documentTypes,
-  documentTypeFieldLabel = 'Package type',
-  supportModalDescription,
+  requiredDocuments = [],
   pageTitle = 'TBE / TQ',
   pageDescription,
   /** Short product intro shown as a compact card (preferred over a long pageDescription). */
@@ -336,10 +334,7 @@ export default function TbeTqRunner({
   initialLogs = [],
   reportCategory = 'TBE / Procurement',
 }) {
-  const [documentType, setDocumentType] = useState('');
   const [mainDocuments, setMainDocuments] = useState([]);
-  const [supportDocuments, setSupportDocuments] = useState([]);
-  const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const [logs, setLogs] = useState(initialLogs);
   const [isGenerating, setIsGenerating] = useState(false);
   const [genPhase, setGenPhase] = useState(null);
@@ -354,22 +349,20 @@ export default function TbeTqRunner({
   const [dragPrimary, setDragPrimary] = useState(false);
   const [fileValidationMessage, setFileValidationMessage] = useState('');
   const [isValidatingPrimaryFile, setIsValidatingPrimaryFile] = useState(false);
-  const [isValidatingSupportFile, setIsValidatingSupportFile] = useState(false);
   const activityRef = useRef(null);
   const reportMarkdownAnchorRef = useRef(null);
-  const primaryFileRef = useRef(null);
-  const supportFileRef = useRef(null);
-  const prevPrimaryCountRef = useRef(0);
+  const packageFileRef = useRef(null);
+  const packageFolderRef = useRef(null);
 
-  const resolvedDocumentType = documentType;
+  const resolvedDocumentType = TBE_BID_PACKAGE_DOCUMENT_TYPE;
   const primaryPreviewFile = useMemo(
     () =>
       mainDocuments.find((f) => f.name?.toLowerCase().endsWith('.pdf')) ?? mainDocuments[0] ?? null,
     [mainDocuments],
   );
-  const locked = Boolean(resolvedDocumentType && mainDocuments.length > 0 && !fileValidationMessage);
+  const locked = Boolean(mainDocuments.length > 0 && !fileValidationMessage);
   const canRunTbe =
-    Boolean(resolvedDocumentType && mainDocuments.length > 0) &&
+    Boolean(mainDocuments.length > 0) &&
     !fileValidationMessage &&
     !isValidatingPrimaryFile &&
     !isGenerating &&
@@ -423,7 +416,7 @@ export default function TbeTqRunner({
       if (activeIdx < 0) activeIdx = n - 1;
     }
     return { stepDone, activeIdx, locked, shipped };
-  }, [resolvedDocumentType, mainDocuments.length, fileValidationMessage, logs, tbeReport, tqReport, tqSkipped, genPhase]);
+  }, [mainDocuments.length, fileValidationMessage, logs, tbeReport, tqReport, tqSkipped, genPhase]);
 
   const progressUi = useMemo(() => {
     const n = ALL_RUN_STEPS.length;
@@ -444,83 +437,37 @@ export default function TbeTqRunner({
     activityRef.current.scrollTop = activityRef.current.scrollHeight;
   }, [logs]);
 
-  const mergePrimaryFiles = useCallback(
-    (incomingList) => {
-      setError('');
-      setFileValidationMessage('');
-      const raw = incomingList?.length ? [...incomingList] : [];
-      const picked = filterPrimaryExtensionFiles(raw);
-      if (raw.length && !picked.length) {
-        toast.error('Only PDF, DOCX, TXT, CSV, or MD files can be used as primary uploads.', {
-          id: 'tbe-primary-file-type',
-          duration: 7000,
-        });
-        if (primaryFileRef.current) primaryFileRef.current.value = '';
-        return;
-      }
-      if (!picked.length) {
-        setMainDocuments([]);
-        setSupportDocuments([]);
-        if (primaryFileRef.current) primaryFileRef.current.value = '';
-        return;
-      }
-      if (!documentType) {
-        setFileValidationMessage(
-          'Select a package type first, then upload the primary document that matches that package.',
-        );
-        if (primaryFileRef.current) primaryFileRef.current.value = '';
-        return;
-      }
-
-      setSupportDocuments([]);
-      const first = picked[0];
-      if (picked.length > 1) {
-        toast.error('Only one primary file is accepted. Using the first valid file you selected.', {
-          id: 'tbe-primary-one',
-          duration: 7000,
-        });
-      }
-      setMainDocuments([first]);
-      if (primaryFileRef.current) primaryFileRef.current.value = '';
-    },
-    [documentType],
-  );
-
-  const appendReferenceFiles = useCallback((incomingList) => {
-    const raw = incomingList?.length ? [...incomingList] : [];
-    const picked = filterPrimaryExtensionFiles(raw);
-    if (raw.length && !picked.length) {
-      toast.error('Only PDF, DOCX, TXT, CSV, or MD files can be used as reference uploads.', {
-        id: 'tbe-ref-file-type',
-        duration: 7000,
-      });
-      if (supportFileRef.current) supportFileRef.current.value = '';
+  const mergePackageFiles = useCallback((incomingList, { replace = false } = {}) => {
+    setError('');
+    setFileValidationMessage('');
+    const picked = dedupeFileList(incomingList?.length ? [...incomingList] : []);
+    if (!picked.length) {
+      if (replace) setMainDocuments([]);
+      if (packageFileRef.current) packageFileRef.current.value = '';
+      if (packageFolderRef.current) packageFolderRef.current.value = '';
       return;
     }
-    if (!picked.length) return;
-    setSupportDocuments((prev) => {
-      const seen = new Set(prev.map(supportFileKey));
-      const merged = [...prev];
+
+    setMainDocuments((prev) => {
+      const seen = new Set((replace ? [] : prev).map(primaryFileKey));
+      const merged = replace ? [] : [...prev];
       for (const f of picked) {
-        const k = supportFileKey(f);
+        const k = primaryFileKey(f);
         if (seen.has(k)) continue;
         seen.add(k);
         merged.push(f);
       }
-      if (merged.length > MAX_REFERENCE_FILES) {
-        toast.error(`You can attach at most ${MAX_REFERENCE_FILES} reference files.`, {
-          id: 'tbe-ref-cap',
+      if (merged.length > TBE_MAX_PACKAGE_FILES) {
+        toast.error(`You can attach at most ${TBE_MAX_PACKAGE_FILES} files per package.`, {
+          id: 'tbe-package-cap',
           duration: 7000,
         });
-        return merged.slice(0, MAX_REFERENCE_FILES);
+        return merged.slice(0, TBE_MAX_PACKAGE_FILES);
       }
       return merged;
     });
-    if (supportFileRef.current) supportFileRef.current.value = '';
-  }, []);
-
-  const removeReferenceAt = useCallback((index) => {
-    setSupportDocuments((prev) => prev.filter((_, i) => i !== index));
+    if (packageFileRef.current) packageFileRef.current.value = '';
+    if (packageFolderRef.current) packageFolderRef.current.value = '';
   }, []);
 
   const removePrimaryAt = useCallback((index) => {
@@ -529,26 +476,13 @@ export default function TbeTqRunner({
 
   const clearPrimaryFiles = useCallback(() => {
     setMainDocuments([]);
-    setSupportDocuments([]);
     setFileValidationMessage('');
-    if (primaryFileRef.current) primaryFileRef.current.value = '';
+    if (packageFileRef.current) packageFileRef.current.value = '';
+    if (packageFolderRef.current) packageFolderRef.current.value = '';
   }, []);
 
   useEffect(() => {
-    const n = mainDocuments.length;
-    if (n === 0) {
-      prevPrimaryCountRef.current = 0;
-      return;
-    }
-    if (prevPrimaryCountRef.current === 0 && n > 0) {
-      setSupportDocuments([]);
-      setIsSupportModalOpen(true);
-    }
-    prevPrimaryCountRef.current = n;
-  }, [mainDocuments.length]);
-
-  useEffect(() => {
-    if (!mainDocuments.length || !documentType) {
+    if (!mainDocuments.length) {
       setFileValidationMessage('');
       return undefined;
     }
@@ -556,17 +490,13 @@ export default function TbeTqRunner({
     setIsValidatingPrimaryFile(true);
     (async () => {
       try {
-        const result = await validateTbePrimaryDocumentBundle({
-          documentType,
-          files: mainDocuments,
-          documentTypes,
-        });
+        const result = await validateTbePrimaryDocumentBundle({ files: mainDocuments });
         if (cancelled) return;
         setFileValidationMessage(result.ok ? '' : result.message);
       } catch {
         if (!cancelled) {
           setFileValidationMessage(
-            'Could not re-check the primary files after your change. Try re-uploading or adjusting package type.',
+            'Could not validate the package files. Try re-uploading or use a different folder.',
           );
         }
       } finally {
@@ -576,7 +506,7 @@ export default function TbeTqRunner({
     return () => {
       cancelled = true;
     };
-  }, [documentType, primaryBundleSig, documentTypes]);
+  }, [primaryBundleSig]);
 
   useEffect(() => {
     if (!fileValidationMessage) return;
@@ -594,8 +524,6 @@ export default function TbeTqRunner({
     setError('');
     setFileValidationMessage('');
     setMainDocuments([]);
-    setSupportDocuments([]);
-    prevPrimaryCountRef.current = 0;
     setLogs(initialLogs.length ? initialLogs : ['Ready.']);
   };
 
@@ -610,12 +538,13 @@ export default function TbeTqRunner({
     setLogs(['Phase 1 — TBE: extracting and evaluating…']);
 
     try {
+      const uploadParts = partitionPackageUpload(mainDocuments);
       let receivedReport = null;
       await generateProcessReportStream(
         {
           documentType: resolvedDocumentType,
-          mainDocument: mainDocuments,
-          supportDocuments,
+          mainDocument: uploadParts.mainDocument,
+          supportDocuments: uploadParts.supportDocuments,
           reportCategory,
           workflow: 'tbe',
         },
@@ -657,12 +586,13 @@ export default function TbeTqRunner({
     setLogs(['Phase 2 — TQ: building vendor queries from TBE output…']);
 
     try {
+      const uploadParts = partitionPackageUpload(mainDocuments);
       let receivedReport = null;
       await generateProcessReportStream(
         {
           documentType: resolvedDocumentType,
-          mainDocument: mainDocuments,
-          supportDocuments,
+          mainDocument: uploadParts.mainDocument,
+          supportDocuments: uploadParts.supportDocuments,
           reportCategory,
           workflow: 'tq',
           tbePriorMarkdown: tbeReport.report_markdown,
@@ -700,29 +630,6 @@ export default function TbeTqRunner({
     setTqSkipped(true);
     pushLog('TQ phase skipped. Final deliverable is the TBE report only.');
   };
-
-  const handleSupportModalContinue = useCallback(async () => {
-    if (!supportDocuments.length) {
-      setIsSupportModalOpen(false);
-      return;
-    }
-    setIsValidatingSupportFile(true);
-    try {
-      for (const file of supportDocuments) {
-        const result = await validateTbeReferenceEngineering(file);
-        if (!result.ok) {
-          toast.error(`${file.name}: ${result.message}`, {
-            id: 'tbe-reference-file-validation',
-            duration: 9000,
-          });
-          return;
-        }
-      }
-      setIsSupportModalOpen(false);
-    } finally {
-      setIsValidatingSupportFile(false);
-    }
-  }, [supportDocuments]);
 
   const activeModalReport = reportModalTab === 'tq' && tqReport ? tqReport : tbeReport;
 
@@ -810,13 +717,38 @@ export default function TbeTqRunner({
     if (!tbeReport && !tqReport) setIsReportModalOpen(false);
   }, [tbeReport, tqReport]);
 
-  const onPrimaryDrop = (e) => {
+  const onPackageDrop = async (e) => {
     e.preventDefault();
     e.stopPropagation();
     setDragPrimary(false);
-    const list = e.dataTransfer.files;
-    if (list?.length) mergePrimaryFiles(list);
+    const collected = await collectFilesFromDataTransfer(e.dataTransfer);
+    if (collected.length) mergePackageFiles(collected, { replace: true });
   };
+
+  const browseVendorPackage = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    packageFileRef.current?.click();
+  }, []);
+
+  const browseVendorFolder = useCallback(
+    async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof window.showDirectoryPicker === 'function') {
+        try {
+          const dir = await window.showDirectoryPicker({ mode: 'read' });
+          const collected = await walkDirectoryHandle(dir);
+          if (collected.length) mergePackageFiles(collected, { replace: true });
+          return;
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+      packageFolderRef.current?.click();
+    },
+    [mergePackageFiles],
+  );
 
   return (
     <div className="space-y-6">
@@ -963,35 +895,27 @@ export default function TbeTqRunner({
         <div className="p-6 sm:p-8">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)]">
             <div className="min-w-0 space-y-6">
-            <div>
-              <label
-                htmlFor="tbe-doc-type"
-                className="mb-2.5 block text-base font-semibold text-stone-800 dark:text-stone-200"
-              >
-                {documentTypeFieldLabel}
-              </label>
-              <select
-                id="tbe-doc-type"
-                value={documentType}
-                onChange={(e) => setDocumentType(e.target.value)}
-                className="w-full appearance-none rounded-xl border-2 border-stone-200 bg-stone-50/80 px-4 py-3.5 text-base font-medium text-stone-900 shadow-sm outline-none transition focus:border-amber-600 focus:ring-2 focus:ring-amber-600/20 dark:border-zinc-600 dark:bg-zinc-900 dark:text-stone-100 dark:focus:border-amber-500 sm:py-4"
-              >
-                <option value="">Select…</option>
-                {documentTypes.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {requiredDocuments.length > 0 ? (
+              <div className="rounded-lg border border-stone-200 bg-stone-50/70 px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-900/50">
+                <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">Required documents:</p>
+                <ol className="mt-1.5 grid list-none grid-cols-3 gap-1.5">
+                  {requiredDocuments.map((doc, index) => (
+                    <li
+                      key={doc}
+                      className="rounded-md border border-stone-200/90 bg-white px-2 py-1.5 text-[11px] leading-tight text-stone-700 dark:border-zinc-600 dark:bg-zinc-900/80 dark:text-zinc-300"
+                    >
+                      <span className="font-semibold text-amber-800 dark:text-amber-300/90">{index + 1}.</span>{' '}
+                      {doc}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
 
-            <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
-              <div>
-                <p className="mb-2.5 text-sm font-bold uppercase tracking-[0.12em] text-stone-500 dark:text-zinc-500">
-                  Primary
-                </p>
-                <label
-                  htmlFor="tbe-primary-file"
+            <div>
+                <div
+                  role="group"
+                  aria-label="Vendor bid package upload"
                   onDragEnter={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -1003,37 +927,66 @@ export default function TbeTqRunner({
                     setDragPrimary(true);
                   }}
                   onDragLeave={() => setDragPrimary(false)}
-                  onDrop={onPrimaryDrop}
-                  className={`flex min-h-[12.5rem] cursor-pointer flex-col justify-center rounded-2xl border-2 border-dashed px-5 py-6 text-center transition sm:min-h-[14rem] ${
+                  onDrop={onPackageDrop}
+                  className={`flex min-h-[12.5rem] flex-col justify-center rounded-2xl border-2 border-dashed px-5 py-6 text-center transition sm:min-h-[14rem] ${
                     isValidatingPrimaryFile ? 'pointer-events-none opacity-60' : ''
                   } ${
                     dragPrimary
                       ? 'border-amber-500 bg-amber-50/80 dark:border-amber-400 dark:bg-amber-950/40'
-                      : 'border-stone-300 bg-stone-50/60 hover:border-amber-400/70 dark:border-zinc-600 dark:bg-zinc-900/50'
+                      : 'border-stone-300 bg-stone-50/60 dark:border-zinc-600 dark:bg-zinc-900/50'
                   }`}
                 >
                   <Paperclip className="mx-auto mb-3 h-10 w-10 text-amber-700 dark:text-amber-400 sm:h-12 sm:w-12" aria-hidden />
-                  <span className="text-base font-semibold text-stone-800 dark:text-stone-100">Primary file</span>
+                  <span className="text-base font-semibold text-stone-800 dark:text-stone-100">Vendor bid package</span>
                   <span className="mt-2 text-sm text-stone-500 dark:text-zinc-500">
-                    One file only · drag & drop or browse · PDF, DOCX, TXT, CSV, MD
+                    Drag &amp; drop any files or an entire folder here — all file types supported
                   </span>
                   <input
-                    ref={primaryFileRef}
-                    id="tbe-primary-file"
+                    ref={packageFileRef}
+                    id="tbe-package-file"
                     type="file"
-                    accept=".pdf,.docx,.txt,.csv,.md"
+                    multiple
                     className="sr-only"
                     disabled={isValidatingPrimaryFile}
                     onChange={(e) => {
                       const list = e.target.files;
-                      if (list?.length) mergePrimaryFiles(list);
+                      if (list?.length) mergePackageFiles(list, { replace: true });
                       e.target.value = '';
                     }}
                   />
-                  <span className="mt-4 inline-flex items-center justify-center rounded-lg bg-amber-700 px-5 py-3 text-sm font-bold uppercase tracking-wide text-white dark:bg-amber-600">
-                    {isValidatingPrimaryFile ? 'Checking…' : 'Browse files'}
-                  </span>
-                </label>
+                  <input
+                    ref={packageFolderRef}
+                    type="file"
+                    multiple
+                    className="sr-only"
+                    disabled={isValidatingPrimaryFile}
+                    webkitdirectory=""
+                    directory=""
+                    onChange={(e) => {
+                      const list = e.target.files;
+                      if (list?.length) mergePackageFiles(list, { replace: true });
+                      e.target.value = '';
+                    }}
+                  />
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isValidatingPrimaryFile}
+                      onClick={browseVendorPackage}
+                      className="inline-flex items-center justify-center rounded-lg bg-amber-700 px-5 py-3 text-sm font-bold uppercase tracking-wide text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-amber-600 dark:hover:bg-amber-500"
+                    >
+                      {isValidatingPrimaryFile ? 'Checking…' : 'Browse'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isValidatingPrimaryFile}
+                      onClick={browseVendorFolder}
+                      className="text-xs font-semibold text-amber-900 underline-offset-2 hover:underline disabled:opacity-60 dark:text-amber-200/90"
+                    >
+                      Select folder
+                    </button>
+                  </div>
+                </div>
                 {mainDocuments.length > 0 ? (
                   <div className="mt-2 space-y-2">
                     <ul className="max-h-40 space-y-2 overflow-y-auto text-left text-sm sm:max-h-44">
@@ -1042,8 +995,8 @@ export default function TbeTqRunner({
                           key={primaryFileKey(f)}
                           className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-2 py-1.5 dark:border-zinc-600 dark:bg-zinc-900/80"
                         >
-                          <span className="min-w-0 flex-1 truncate font-medium text-stone-800 dark:text-amber-200/90" title={f.name}>
-                            {f.name}
+                          <span className="min-w-0 flex-1 truncate font-medium text-stone-800 dark:text-amber-200/90" title={displayFileName(f)}>
+                            {displayFileName(f)}
                           </span>
                           <button
                             type="button"
@@ -1068,58 +1021,13 @@ export default function TbeTqRunner({
                       onClick={clearPrimaryFiles}
                       className="text-[11px] font-semibold text-amber-800 underline-offset-2 hover:underline dark:text-amber-300/90"
                     >
-                      Remove primary file
+                      Clear all files
                     </button>
                   </div>
                 ) : null}
                 {isValidatingPrimaryFile && mainDocuments.length === 0 ? (
-                  <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">Validating file against package type…</p>
+                  <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">Validating bid package…</p>
                 ) : null}
-              </div>
-
-              <div>
-                <p className="mb-2.5 text-sm font-bold uppercase tracking-[0.12em] text-stone-500 dark:text-zinc-500">
-                  Reference (optional)
-                </p>
-                <div className="flex min-h-[12.5rem] flex-col justify-between rounded-2xl border border-stone-200 bg-white px-5 py-5 dark:border-zinc-700 dark:bg-zinc-900/60 sm:min-h-[14rem]">
-                  <div className="max-h-44 min-h-[4rem] space-y-2 overflow-y-auto text-left sm:max-h-52">
-                    {supportDocuments.length > 0 ? (
-                      supportDocuments.map((f, i) => (
-                        <div
-                          key={supportFileKey(f)}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50/80 px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-900/60"
-                        >
-                          <span className="min-w-0 flex-1 truncate font-medium text-stone-800 dark:text-stone-200" title={f.name}>
-                            {f.name}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => removeReferenceAt(i)}
-                            className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase text-stone-500 hover:bg-stone-200 dark:hover:bg-zinc-800"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-sm leading-relaxed text-stone-500 dark:text-zinc-400">
-                        No reference files yet. Optional — add specs, addenda, prior correspondence, or other context (up to{' '}
-                        {MAX_REFERENCE_FILES} files).
-                      </p>
-                    )}
-                  </div>
-                  <p className="mt-3 text-xs font-medium text-stone-500 dark:text-zinc-500 sm:text-sm">
-                    {supportDocuments.length}/{MAX_REFERENCE_FILES} attached
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setIsSupportModalOpen(true)}
-                    className="mt-4 w-full rounded-lg border border-amber-700/40 bg-amber-50 py-3 text-base font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-950/70"
-                  >
-                    {supportDocuments.length ? 'Manage references' : 'Attach'}
-                  </button>
-                </div>
-              </div>
             </div>
 
             {error ? (
@@ -1281,95 +1189,6 @@ export default function TbeTqRunner({
         />
       ) : null}
 
-      {isSupportModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={() => setIsSupportModalOpen(false)}
-            className="absolute inset-0 bg-black/50"
-          />
-          <div className="relative w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl dark:border-zinc-600 dark:bg-zinc-900">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-lg font-bold text-stone-900 dark:text-white">Reference files (optional)</h3>
-                {supportModalDescription ? (
-                  <p className="mt-1 text-sm text-stone-600 dark:text-zinc-400">{supportModalDescription}</p>
-                ) : null}
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsSupportModalOpen(false)}
-                className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 dark:hover:bg-zinc-800"
-                aria-label="Close"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="mt-5">
-              <label className="mb-2 block text-sm font-semibold text-stone-700 dark:text-zinc-300">
-                Add files (PDF, DOCX, TXT, CSV, MD) — up to {MAX_REFERENCE_FILES}
-              </label>
-              <input
-                ref={supportFileRef}
-                type="file"
-                multiple
-                accept=".pdf,.docx,.txt,.csv,.md"
-                onChange={(e) => {
-                  const list = e.target.files;
-                  if (list?.length) appendReferenceFiles(list);
-                  e.target.value = '';
-                }}
-                className="block w-full text-sm text-stone-700 file:mr-4 file:rounded-lg file:border-0 file:bg-amber-700 file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-amber-600 dark:text-zinc-300 dark:file:bg-amber-600"
-              />
-              {supportDocuments.length > 0 ? (
-                <ul className="mt-3 max-h-40 space-y-1.5 overflow-y-auto text-left text-xs">
-                  {supportDocuments.map((f, i) => (
-                    <li
-                      key={supportFileKey(f)}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1.5 dark:border-zinc-600 dark:bg-zinc-800/80"
-                    >
-                      <span className="min-w-0 flex-1 truncate text-stone-800 dark:text-stone-200" title={f.name}>
-                        {f.name}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => removeReferenceAt(i)}
-                        className="shrink-0 text-[10px] font-bold uppercase text-stone-500 hover:text-stone-800 dark:text-zinc-400"
-                      >
-                        Remove
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-2 text-xs text-stone-500 dark:text-zinc-500">No files selected yet.</p>
-              )}
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setSupportDocuments([]);
-                  setIsSupportModalOpen(false);
-                }}
-                className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
-              >
-                Skip
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleSupportModalContinue()}
-                disabled={isValidatingSupportFile}
-                className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-amber-600"
-              >
-                {isValidatingSupportFile ? 'Checking…' : 'Continue'}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
       {isReportModalOpen && activeModalReport ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6">
           <button
@@ -1444,7 +1263,7 @@ export default function TbeTqRunner({
                       </span>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <span className="text-stone-500 dark:text-zinc-500">Package type</span>
+                      <span className="text-stone-500 dark:text-zinc-500">Package</span>
                       <span className="font-medium text-stone-900 dark:text-stone-100">{resolvedDocumentType || '—'}</span>
                     </div>
                     <div className="flex justify-between gap-3">

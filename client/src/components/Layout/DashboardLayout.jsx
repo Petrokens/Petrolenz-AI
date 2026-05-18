@@ -34,7 +34,7 @@ export default function DashboardLayout() {
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <Topbar />
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-              <main className="min-h-0 flex-1 overflow-y-auto bg-[#f4f4f5] px-4 py-5 sm:px-6 sm:py-6 dark:bg-zinc-950">
+              <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#f4f4f5] px-4 py-5 sm:px-6 sm:py-6 dark:bg-zinc-950">
                 <Outlet />
               </main>
               <TbeTqRightRail />
@@ -59,7 +59,7 @@ export default function DashboardLayout() {
 
         <div className="flex flex-col flex-1 overflow-hidden">
           <Topbar />
-          <main className="min-h-0 flex-1 overflow-y-auto p-6">
+          <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-6">
             <Outlet />
           </main>
           <DashboardFooter />

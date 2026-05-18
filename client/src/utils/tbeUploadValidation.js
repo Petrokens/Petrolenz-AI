@@ -1,7 +1,8 @@
 import { validateEngineeringDocument } from './engineeringDocumentGuard.js';
-import { TBE_PACKAGE_TYPE_KEYWORDS, packageTypeKeywordScore } from '../config/tbePackageTypeRules';
+import { TBE_BID_PACKAGE_DOCUMENT_TYPE } from '../config/tbeRequiredDocuments';
 
 const SAMPLE_MAX = 14000;
+const BUNDLE_SAMPLE_PER_FILE = 8000;
 
 function configurePdfWorker(pdfjsLib) {
   if (!pdfjsLib?.GlobalWorkerOptions) return;
@@ -56,159 +57,49 @@ export async function peekDocumentTextSample(file) {
 }
 
 /**
- * Primary file: must look like an engineering package, and must align with the selected package type
- * better than any other listed type (keyword scores on filename + sample).
+ * Validate bid package uploads: engineering-related content across the combined bundle.
  */
-export async function validateTbePrimaryDocument({ documentType, file, documentTypes }) {
-  if (!file) return { ok: true };
-
-  if (!documentType) {
-    return {
-      ok: false,
-      message:
-        'Select a package type first, then upload the primary document that matches that package.',
-    };
-  }
-
-  if (!documentTypes?.includes(documentType)) {
-    return { ok: false, message: 'Choose a valid package type from the list before uploading.' };
-  }
-
-  let sample = '';
-  try {
-    sample = await peekDocumentTextSample(file);
-  } catch {
-    sample = '';
-  }
-
-  const haystack = `${file.name} ${sample}`.toLowerCase();
-
-  if (!validateEngineeringDocument(file.name, sample)) {
-    return {
-      ok: false,
-      message:
-        'This file does not look like an engineering or bid-technical document. Upload vendor proposals, MRs, datasheets, drawings, specifications, bid tabulations, or similar — not unrelated office or personal files.',
-    };
-  }
-
-  if (!TBE_PACKAGE_TYPE_KEYWORDS[documentType]?.length) {
+export async function validateTbePrimaryDocumentBundle({ files }) {
+  const list = Array.isArray(files) ? files.filter(Boolean) : [];
+  if (!list.length) {
     return { ok: true };
   }
 
-  const scores = documentTypes.map((t) => ({
-    type: t,
-    score: packageTypeKeywordScore(t, haystack),
-  }));
+  let engineeringHits = 0;
+  let combined = '';
 
-  const selectedScore = packageTypeKeywordScore(documentType, haystack);
-  const maxScore = Math.max(0, ...scores.map((s) => s.score));
-
-  if (maxScore === 0) {
-    return {
-      ok: false,
-      message: `This upload does not clearly match "${documentType}" (or any listed package type). Rename the file or use a document whose title or body mentions the right kind of content, or change the package type to match what you are uploading.`,
-    };
+  for (const file of list) {
+    let sample = '';
+    try {
+      sample = await peekDocumentTextSample(file);
+    } catch {
+      sample = '';
+    }
+    if (validateEngineeringDocument(file.name, sample)) {
+      engineeringHits += 1;
+    }
+    combined += `${file.name} ${sample.slice(0, BUNDLE_SAMPLE_PER_FILE)} `;
+    if (combined.length > 48000) break;
   }
 
-  if (selectedScore < maxScore) {
-    const best = scores.find((s) => s.score === maxScore);
-    const hint = best?.type || 'another package type';
+  if (engineeringHits === 0) {
     return {
       ok: false,
-      message: `The file content lines up more closely with "${hint}" than with "${documentType}". Either change Package type to "${hint}" or upload the correct primary document for "${documentType}".`,
+      message:
+        'These files do not look like an engineering or bid package (MR, proposals, datasheets, drawings, specs, AVL, commercial terms, deviations, etc.). Check the folder and try again.',
     };
   }
 
   return { ok: true };
 }
 
-const BUNDLE_SAMPLE_PER_FILE = 8000;
-
-/**
- * Validate one primary file as the bid package: engineering-related; filename + text sample drive package-type scoring.
- */
-export async function validateTbePrimaryDocumentBundle({ documentType, files, documentTypes }) {
-  const list = Array.isArray(files) ? files.filter(Boolean) : [];
-  if (!list.length) {
-    return { ok: true };
-  }
-  if (list.length > 1) {
-    return {
-      ok: false,
-      message: 'Only one primary package file is allowed. Remove extra files and keep a single bid package upload.',
-    };
-  }
-
-  if (!documentType) {
-    return {
-      ok: false,
-      message:
-        'Select a package type first, then upload the primary document that matches that package.',
-    };
-  }
-
-  if (!documentTypes?.includes(documentType)) {
-    return { ok: false, message: 'Choose a valid package type from the list before uploading.' };
-  }
-
-  for (const file of list) {
-    let sample = '';
-    try {
-      sample = await peekDocumentTextSample(file);
-    } catch {
-      sample = '';
-    }
-    if (!validateEngineeringDocument(file.name, sample)) {
-      return {
-        ok: false,
-        message:
-          'One or more files do not look like engineering or bid-technical documents. Upload vendor proposals, MRs, datasheets, drawings, specifications, bid tabulations, or similar — not unrelated office or personal files.',
-      };
-    }
-  }
-
-  let combined = '';
-  for (const file of list) {
-    let sample = '';
-    try {
-      sample = await peekDocumentTextSample(file);
-    } catch {
-      sample = '';
-    }
-    combined += `${file.name} ${sample.slice(0, BUNDLE_SAMPLE_PER_FILE)} `;
-    if (combined.length > 48000) break;
-  }
-  const haystack = combined.toLowerCase();
-
-  if (!TBE_PACKAGE_TYPE_KEYWORDS[documentType]?.length) {
-    return { ok: true };
-  }
-
-  const scores = documentTypes.map((t) => ({
-    type: t,
-    score: packageTypeKeywordScore(t, haystack),
-  }));
-
-  const selectedScore = packageTypeKeywordScore(documentType, haystack);
-  const maxScore = Math.max(0, ...scores.map((s) => s.score));
-
-  if (maxScore === 0) {
-    return {
-      ok: false,
-      message: `This upload does not clearly match "${documentType}" (or any listed package type). Rename the file or use a document whose title or body mentions the right kind of content, or change the package type.`,
-    };
-  }
-
-  if (selectedScore < maxScore) {
-    const best = scores.find((s) => s.score === maxScore);
-    const hint = best?.type || 'another package type';
-    return {
-      ok: false,
-      message: `The file aligns more closely with "${hint}" than with "${documentType}". Either change Package type to "${hint}" or upload the correct primary document for "${documentType}".`,
-    };
-  }
-
-  return { ok: true };
+/** @deprecated Use validateTbePrimaryDocumentBundle — kept for any legacy callers. */
+export async function validateTbePrimaryDocument({ file, documentType, documentTypes }) {
+  return validateTbePrimaryDocumentBundle({
+    files: file ? [file] : [],
+    documentType: documentType || TBE_BID_PACKAGE_DOCUMENT_TYPE,
+    documentTypes,
+  });
 }
 
 /** Optional reference: still require engineering-related content. */
