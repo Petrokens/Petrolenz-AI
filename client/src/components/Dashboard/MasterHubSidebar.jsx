@@ -60,7 +60,7 @@ export default function MasterHubSidebar() {
   };
 
   return (
-    <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-[#d9dde2] bg-white text-[#0c2340] shadow-[2px_0_24px_rgba(12,35,64,0.04)] dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:shadow-[2px_0_24px_rgba(0,0,0,0.35)]">
+    <aside id="app-sidebar" className="flex h-screen w-64 shrink-0 flex-col border-r border-[#d9dde2] bg-white text-[#0c2340] shadow-[2px_0_24px_rgba(12,35,64,0.04)] dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:shadow-[2px_0_24px_rgba(0,0,0,0.35)]">
       <div className="border-b border-[#d9dde2] px-3 py-4 dark:border-zinc-800">
         <div className="flex items-center gap-3 rounded-xl border border-[#d9dde2] bg-[#f8fafc] px-3 py-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/90">
           <img src={logo} alt="" className="h-11 w-11 shrink-0 object-contain" width={44} height={44} />

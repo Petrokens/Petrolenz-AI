@@ -30,7 +30,7 @@ export default function DashboardLayout() {
     return (
       <SidebarDrawerProvider>
         <div className="flex h-screen overflow-hidden bg-[#f4f4f5] text-neutral-900 dark:bg-zinc-950 dark:text-zinc-100">
-          <SidebarDrawer>{sidebar}</SidebarDrawer>
+          <SidebarDrawer widthClass="w-[15.5rem]">{sidebar}</SidebarDrawer>
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <Topbar />
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">

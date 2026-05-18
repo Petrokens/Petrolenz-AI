@@ -41,7 +41,7 @@ export default function TgiTbrSidebar() {
   };
 
   return (
-    <aside className="flex h-screen w-[15.5rem] shrink-0 flex-col border-r border-neutral-200/90 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <aside id="app-sidebar" className="flex h-screen w-[15.5rem] shrink-0 flex-col border-r border-neutral-200/90 bg-white dark:border-zinc-800 dark:bg-zinc-950">
       <div className="border-b border-neutral-200/80 px-4 py-5 dark:border-zinc-800">
         <div className="min-w-0 leading-tight">
           <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-zinc-500">
