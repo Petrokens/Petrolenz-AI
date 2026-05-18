@@ -6,7 +6,6 @@ import {
   printProcessReportPdf,
 } from '../../services/processReportService';
 import ReportMarkdownView from '../../components/Common/ReportMarkdownView';
-import DocumentImageReaderSection from '../../components/Common/DocumentImageReaderSection';
 import { validateTbePrimaryDocumentBundle } from '../../utils/tbeUploadValidation';
 import {
   collectFilesFromDataTransfer,
@@ -365,11 +364,6 @@ export default function TbeTqRunner({
   const packageFolderRef = useRef(null);
 
   const resolvedDocumentType = TBE_BID_PACKAGE_DOCUMENT_TYPE;
-  const primaryPreviewFile = useMemo(
-    () =>
-      mainDocuments.find((f) => f.name?.toLowerCase().endsWith('.pdf')) ?? mainDocuments[0] ?? null,
-    [mainDocuments],
-  );
   const locked = Boolean(mainDocuments.length > 0 && !fileValidationMessage);
   const canRunTbe =
     Boolean(mainDocuments.length > 0) &&
@@ -1131,15 +1125,6 @@ export default function TbeTqRunner({
           </div>
         </div>
       </section>
-
-      {primaryPreviewFile ? (
-        <DocumentImageReaderSection
-          mainDocument={primaryPreviewFile}
-          logs={logs}
-          isGenerating={isGenerating}
-          workflow="tbe_tq"
-        />
-      ) : null}
 
       {isReportModalOpen && activeModalReport ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6">
