@@ -222,6 +222,14 @@ export async function updateProcessReport(id, reportStructured) {
   return response.data?.report;
 }
 
+export async function fetchReportDashboardStats() {
+  const response = await api.get('/qc/dashboard-stats');
+  return {
+    qaqcTotal: Number(response.data?.qaqcTotal) || 0,
+    tbeTqTotal: Number(response.data?.tbeTqTotal) || 0,
+  };
+}
+
 export async function fetchTbeReportHistory() {
   const response = await api.get('/qc/tbe-reports');
   return response.data?.history || [];
@@ -240,6 +248,15 @@ export async function deleteProcessReport(id) {
 export function getProcessReportDownloadUrl(id) {
   const baseUrl = api.defaults.baseURL || '';
   return `${baseUrl}/qc/process-report/${id}/download`;
+}
+
+/** Fetches the generated report PDF (same file as print/download). */
+export async function fetchProcessReportPdfBlob(id) {
+  if (!id) throw new Error('Report id is required.');
+  const response = await api.get(`/qc/process-report/${id}/download`, {
+    responseType: 'blob',
+  });
+  return response.data;
 }
 
 /**

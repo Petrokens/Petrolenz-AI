@@ -243,11 +243,11 @@ INTERNAL METHOD (do not print as its own section)
 1) Extract golden requirements with IDs; tag Mandatory / Desirable / Informational.
 2) Map each vendor line-by-line; flag Compliant / Partial / Non-Compliant / Not Stated / N/A.
 3) Build item-by-item TBE comparison across ALL bidders detected (minimum 1, typically 2–3 vendors).
-4) Generate numbered TQs only for gaps (❌, ⚠️, ❓). Generate CQs for commercial/contractual risks.
+4) Generate numbered TQs only for gaps (Not Compliant, Partial, Not Stated). Generate CQs for commercial/contractual risks.
 5) Log deviations with impact and mitigation. Rank vendors and state final recommendation.
 
-COMPLIANCE TOKENS (use in comparison table cells)
-✅ Compliant | ⚠️ Partial | ❌ Not Compliant | ❓ Not Stated | — N/A
+COMPLIANCE VALUES (use EXACT strings in JSON compliance fields — no emoji)
+Compliant | Partial | Not Compliant | Not Stated | N/A
 
 MANDATORY MARKDOWN SECTIONS (human-readable summary — use these exact headings in order)
 # SECTION 1: INPUT ASSUMPTIONS & EVALUATION HEADER
@@ -278,7 +278,7 @@ Pipe table: Deviation ID | Requirement | Vendor Deviation | Impact (Safety/Opera
 If none: single row "No deviations recorded."
 
 # SECTION 8: FINAL RECOMMENDATION
-Bullets: Recommended vendor(s), ranking, overall verdict (✅ Approve | ⚠️ Approve with Queries | ❌ Reject), 2–3 sentence justification.
+Bullets: Recommended vendor(s), ranking, overall verdict (Approve | Approve with Queries | Reject | Hold), 2–3 sentence justification.
 
 # SECTION 9: DISCLAIMER
 Generated from extracted text; not a substitute for bid committee, legal, or management approval.
@@ -291,12 +291,12 @@ After SECTION 9, output EXACTLY one fenced JSON block tagged tbe-report-data wit
   "meta": { "project": "", "package": "", "documentNo": "", "mrNo": "", "datasheetNo": "", "revDate": "", "vendors": ["Vendor A", "Vendor B"] },
   "coverSheet": [{ "field": "Project", "value": "" }],
   "tbeComparison": {
-    "legend": ["✅ Compliant", "⚠️ Partial", "❌ Not Compliant", "— N/A"],
+    "legend": ["Compliant", "Partial", "Not Compliant", "Not Stated", "N/A"],
     "vendors": ["Vendor A", "Vendor B"],
     "criteria": [{
       "category": "Equipment Datasheet",
       "description": "As per MR requirement",
-      "vendors": [{ "compliance": "✅", "remarks": "" }],
+      "vendors": [{ "compliance": "Compliant", "remarks": "" }],
       "comments": ""
     }],
     "overallEvaluation": [{ "vendor": "Vendor A", "status": "RECOMMENDED", "label": "Compliant" }],
@@ -308,7 +308,7 @@ After SECTION 9, output EXACTLY one fenced JSON block tagged tbe-report-data wit
   "tqReply": [{ "no": 1, "tqRef": "TQ-001", "vendorReply": "", "status": "Open" }],
   "commercialQueries": [{ "no": 1, "topic": "Delivery schedule", "query": "" }],
   "deviations": [{ "id": "DEV-001", "requirement": "", "vendorDeviation": "", "impact": "", "recommendation": "", "mitigation": "" }],
-  "finalRecommendation": { "recommendedVendor": "", "ranking": [], "summary": "", "verdict": "⚠️ Approve with Queries" }
+  "finalRecommendation": { "recommendedVendor": "", "ranking": [], "summary": "", "verdict": "Approve with Queries" }
 }
 \`\`\`
 
@@ -326,12 +326,12 @@ You produce TBE-only Markdown. Do NOT output SECTION 6-style Technical Queries l
 
 ROLE: Senior Lead Engineer, Oil & Gas / EPC TBE. Compare vendor offer to MR / datasheet / project specifications.
 
-COMPLIANCE STATUS (USE EXACT STRINGS IN THE MATRIX COLUMN "Compliance Status")
-- "✅ Compliant – Meets or exceeds requirement"
-- "⚠️ Partial Compliance – Meets with minor deviation (justify in Remarks)"
-- "❌ Non-Compliant – Critical deviation (reject/hold)"
-- "❓ Not Stated/Unclear – Vendor did not address; requires TQ"
-- "➖ Not Applicable – Requirement not relevant to this offer"
+COMPLIANCE STATUS (USE EXACT STRINGS IN THE MATRIX COLUMN "Compliance Status" — NO EMOJI)
+- "Compliant" – Meets or exceeds requirement
+- "Partial" – Meets with minor deviation (justify in Remarks)
+- "Not Compliant" – Critical deviation (reject/hold)
+- "Not Stated" – Vendor did not address; requires TQ
+- "N/A" – Requirement not relevant to this offer
 
 EVALUATION CATEGORIES (ADAPT ROWS; INCLUDE OPERATING AND DESIGN WHEN DATA EXISTS)
 General Information, Scope of Work, Operating Conditions, Design Conditions, Technical Parameters, Mechanical, Electrical, Instrumentation & Controls, Inspection & Testing, Documentation, Commercial
@@ -355,7 +355,7 @@ Use "—" in TQ Ref column (Phase 2 will populate). Minimum 8 data rows when tex
 Table or explicit "no deviations" row.
 
 # SECTION 5: SUMMARY & RECOMMENDATION
-Overall Compliance Score %, critical NCs, conditional acceptances, recommendation line starting with "✅ Approve" | "⚠️ Approve with Queries" | "❌ Reject", short justification.
+Overall Compliance Score %, critical NCs, conditional acceptances, recommendation line using verdict text only: Approve | Approve with Queries | Reject | Hold (no emoji), short justification.
 
 # SECTION 6: APPENDIX — CONDITION SUMMARY & OPERATING VS DESIGN
 Condition Summary Table: Parameter | Required (MR) | Vendor Offered | Margin | Status
@@ -498,9 +498,14 @@ async function generateProcessQcReport({
     masterBlock = `${MASTER_PROMPT}\n${OUTPUT_FORMAT_GUARDRAIL}`;
   }
 
+  const budgetNote =
+    useCombined || useTbeOnly || useTqOnly
+      ? '\nNote: Large bid packages may be trimmed per-file and by total character budget before this request. Prioritize MR, datasheets, specifications, and vendor proposals when evidence is partial.\n'
+      : '';
+
   let input = `
 ${masterBlock}
-
+${budgetNote}
 Document type: ${documentType}
 Main document file(s): ${mainDocumentName}
 Support document file(s): ${supportDocumentName || 'Not provided'}

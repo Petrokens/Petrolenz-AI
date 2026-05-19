@@ -152,7 +152,8 @@ function streamProcessReportPdf(res, opts) {
           ? 'Petrolenz TQ Report Engine'
           : 'Petrolenz QA/QC Report Engine';
   const userToolLabel = `User: ${userDisplayName} | Tool: ${toolName}`;
-  const companyName = userToolLabel;
+  const headerBrand =
+    reportKind === 'tbe_tq' ? 'Petrolenz TBE / TQ System' : userToolLabel;
   const legalCompanyName = 'Petrokens Engineering and Services Pvt Ltd';
   const copyrightText = `Copyright © ${new Date().getFullYear()} ${legalCompanyName}`;
 
@@ -209,8 +210,8 @@ function streamProcessReportPdf(res, opts) {
     doc.text(generatedLabel, margin, headerY, { lineBreak: false });
 
     doc.font('Helvetica-Bold').fontSize(6).fillColor('#333333');
-    const companyX = margin + textWidth - doc.widthOfString(companyName);
-    doc.text(companyName, companyX, headerY, { lineBreak: false });
+    const brandX = margin + textWidth - doc.widthOfString(headerBrand);
+    doc.text(headerBrand, brandX, headerY, { lineBreak: false });
 
     doc.font('Helvetica').fontSize(7).fillColor('#333333');
     doc.text(pageLabel, margin, footerY, { lineBreak: false });

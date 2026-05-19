@@ -1,15 +1,17 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
   ClipboardCheck,
+  FileStack,
   Gauge,
   Layers,
+  Loader2,
   Route,
   Settings,
   Shield,
-  Sparkles,
 } from 'lucide-react';
+import { fetchReportDashboardStats } from '@/services/processReportService';
 import {
   QA_QC_PROCESS,
   TBE_TQ_DASHBOARD,
@@ -57,6 +59,25 @@ const QUICK_LINKS = [
 
 export default function MasterDashboard() {
   const navigate = useNavigate();
+  const [reportStats, setReportStats] = useState({ qaqcTotal: null, tbeTqTotal: null });
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const stats = await fetchReportDashboardStats();
+        if (active) setReportStats(stats);
+      } catch {
+        if (active) setReportStats({ qaqcTotal: 0, tbeTqTotal: 0 });
+      } finally {
+        if (active) setStatsLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const formattedDate = useMemo(
     () =>
@@ -124,17 +145,29 @@ export default function MasterDashboard() {
             <ClipboardCheck className="h-5 w-5" aria-hidden />
           </div>
           <div>
-            <p className="text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">11+</p>
-            <p className="text-xs font-medium text-[#4a5563] dark:text-zinc-400">QA/QC disciplines</p>
+            <p className="flex min-h-[2rem] items-center text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">
+              {statsLoading ? (
+                <Loader2 className="h-6 w-6 animate-spin text-[#5a6b7d] dark:text-zinc-500" aria-label="Loading" />
+              ) : (
+                reportStats.qaqcTotal
+              )}
+            </p>
+            <p className="text-xs font-medium text-[#4a5563] dark:text-zinc-400">QA/QC stored reports</p>
           </div>
         </div>
         <div className="flex items-center gap-4 rounded-xl border border-[#d9dde2] bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#eceef1] text-[#0c2340] dark:bg-zinc-800 dark:text-zinc-200">
-            <Sparkles className="h-5 w-5" aria-hidden />
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#eceef1] text-[#1e4d73] dark:bg-zinc-800 dark:text-sky-300">
+            <FileStack className="h-5 w-5" aria-hidden />
           </div>
           <div>
-            <p className="text-sm font-semibold leading-snug text-[#0c2340] dark:text-zinc-100">AI-assisted</p>
-            <p className="text-xs font-medium text-[#4a5563] dark:text-zinc-400">Report generation</p>
+            <p className="flex min-h-[2rem] items-center text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">
+              {statsLoading ? (
+                <Loader2 className="h-6 w-6 animate-spin text-[#5a6b7d] dark:text-zinc-500" aria-label="Loading" />
+              ) : (
+                reportStats.tbeTqTotal
+              )}
+            </p>
+            <p className="text-xs font-medium text-[#4a5563] dark:text-zinc-400">TBE &amp; TQ stored reports</p>
           </div>
         </div>
       </section>

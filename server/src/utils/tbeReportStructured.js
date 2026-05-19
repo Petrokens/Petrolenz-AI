@@ -2,6 +2,12 @@
  * Extract and validate structured TBE/TQ report JSON from AI markdown output.
  */
 
+const {
+  DEFAULT_LEGEND,
+  normalizeComplianceValue,
+  normalizeVerdictValue,
+} = require('./tbeComplianceLabels');
+
 const JSON_FENCE_RE = /```(?:json)?\s*tbe-report-data\s*([\s\S]*?)```/i;
 const GENERIC_JSON_FENCE_RE = /```json\s*([\s\S]*?)```/i;
 
@@ -60,7 +66,7 @@ function normalizeStructured(raw) {
     vendors: vendors.map((_, i) => {
       const cell = asArray(row?.vendors)[i] || {};
       return {
-        compliance: String(cell?.compliance ?? cell?.status ?? '—').trim() || '—',
+        compliance: normalizeComplianceValue(cell?.compliance ?? cell?.status ?? 'N/A'),
         remarks: String(cell?.remarks ?? cell?.details ?? '').trim(),
       };
     }),
@@ -80,13 +86,8 @@ function normalizeStructured(raw) {
     coverSheet: normalizeCoverSheet(raw),
     tbeComparison: {
       legend: asArray(raw?.tbeComparison?.legend).length
-        ? asArray(raw?.tbeComparison?.legend).map(String)
-        : [
-            '✅ Compliant / Acceptable',
-            '⚠️ Partial / Clarification',
-            '❌ Not Compliant',
-            '— Not Applicable',
-          ],
+        ? asArray(raw?.tbeComparison?.legend).map((e) => normalizeComplianceValue(e))
+        : DEFAULT_LEGEND,
       vendors,
       criteria,
       overallEvaluation: asArray(raw?.tbeComparison?.overallEvaluation).map((row) => ({
@@ -127,7 +128,7 @@ function normalizeStructured(raw) {
       recommendedVendor: String(raw?.finalRecommendation?.recommendedVendor ?? '').trim(),
       ranking: asArray(raw?.finalRecommendation?.ranking).map(String),
       summary: String(raw?.finalRecommendation?.summary ?? '').trim(),
-      verdict: String(raw?.finalRecommendation?.verdict ?? '').trim(),
+      verdict: normalizeVerdictValue(raw?.finalRecommendation?.verdict ?? ''),
     },
   };
 }

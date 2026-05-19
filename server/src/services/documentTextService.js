@@ -35,6 +35,8 @@ function getCreateCanvas() {
 
 const MIN_NATIVE_TEXT_CHARS_FOR_OCR_SKIP = 120;
 const MAX_PAGES_FOR_OCR = Number(process.env.PDF_OCR_MAX_PAGES || 20);
+const TBE_FAST_PDF_PARSE_MIN_CHARS = Number(process.env.TBE_FAST_PDF_PARSE_MIN_CHARS || 600);
+const TBE_FAST_OCR_MAX_PAGES = Number(process.env.TBE_FAST_OCR_MAX_PAGES || 8);
 /** Same ceiling as OCR by default so mid-document drawing pages are not skipped. */
 const MAX_PAGES_FOR_IMAGE_ANALYSIS = Number(
   process.env.PDF_IMAGE_ANALYSIS_MAX_PAGES || process.env.PDF_OCR_MAX_PAGES || 20,
@@ -78,17 +80,18 @@ async function extractPdfText(buffer) {
   }
 }
 
-async function extractPdfPagesWithPdfJs(buffer) {
+async function loadPdfDocument(buffer) {
   const pdfJs = await getPdfJs();
   const loadingTask = pdfJs.getDocument({
     data: new Uint8Array(buffer),
     useSystemFonts: true,
     isEvalSupported: false,
   });
+  return loadingTask.promise;
+}
 
-  const pdf = await loadingTask.promise;
+async function extractPdfPagesFromDocument(pdf) {
   const pages = [];
-
   for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
     const page = await pdf.getPage(pageNum);
     const textContent = await page.getTextContent();
@@ -106,22 +109,19 @@ async function extractPdfPagesWithPdfJs(buffer) {
       hasNativeText: nativeText.length > 0,
     });
   }
-
   return pages;
 }
 
-async function renderPdfPageToPngBase64(buffer, pageNumber, scale = 2) {
+async function extractPdfPagesWithPdfJs(buffer) {
+  const pdf = await loadPdfDocument(buffer);
+  return extractPdfPagesFromDocument(pdf);
+}
+
+async function renderPdfPageToPngBase64FromDocument(pdf, pageNumber, scale = 2) {
   const createCanvas = getCreateCanvas();
   if (!createCanvas) {
     throw new Error('canvas is not installed or failed to load');
   }
-  const pdfJs = await getPdfJs();
-  const loadingTask = pdfJs.getDocument({
-    data: new Uint8Array(buffer),
-    useSystemFonts: true,
-    isEvalSupported: false,
-  });
-  const pdf = await loadingTask.promise;
   const page = await pdf.getPage(pageNumber);
   const viewport = page.getViewport({ scale });
   const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
@@ -133,6 +133,11 @@ async function renderPdfPageToPngBase64(buffer, pageNumber, scale = 2) {
   }).promise;
 
   return canvas.toBuffer('image/png').toString('base64');
+}
+
+async function renderPdfPageToPngBase64(buffer, pageNumber, scale = 2) {
+  const pdf = await loadPdfDocument(buffer);
+  return renderPdfPageToPngBase64FromDocument(pdf, pageNumber, scale);
 }
 
 /**
@@ -214,18 +219,31 @@ async function analyzeDrawingPageWithVision(base64Png, pageNumber) {
   }
 }
 
-async function extractPdfTextPageWise(buffer, onProgress) {
+function resolvePageWiseLimits(options = {}) {
+  const skipVision = Boolean(options.skipVision);
+  return {
+    maxOcrPages: Number(options.maxOcrPages ?? MAX_PAGES_FOR_OCR),
+    maxVisionPages: skipVision
+      ? 0
+      : Number(options.maxVisionPages ?? MAX_PAGES_FOR_IMAGE_ANALYSIS),
+    skipVision,
+  };
+}
+
+async function extractPdfTextPageWise(buffer, onProgress, options = {}) {
   const emit = (line) => {
     if (typeof onProgress === 'function') onProgress(line);
   };
+  const limits = resolvePageWiseLimits(options);
 
+  let pdf = null;
   let pages = [];
 
   try {
-    pages = await extractPdfPagesWithPdfJs(buffer);
+    pdf = await loadPdfDocument(buffer);
+    pages = await extractPdfPagesFromDocument(pdf);
     emit(`PDF opened successfully. Total pages detected: ${pages.length}.`);
   } catch (_error) {
-    // Fallback to old parser if pdf.js fails for malformed/encrypted inputs.
     emit('Page-wise parser failed, falling back to basic PDF text extraction...');
     const fallbackText = await extractPdfText(buffer);
     emit(`Fallback extraction complete (${fallbackText.length} chars).`);
@@ -249,10 +267,13 @@ async function extractPdfTextPageWise(buffer, onProgress) {
     }
 
     const shouldOcr =
-      page.pageNumber <= MAX_PAGES_FOR_OCR && nativeText.length < MIN_NATIVE_TEXT_CHARS_FOR_OCR_SKIP;
+      page.pageNumber <= limits.maxOcrPages && nativeText.length < MIN_NATIVE_TEXT_CHARS_FOR_OCR_SKIP;
 
     const shouldAnalyzeDrawing =
-      page.pageNumber <= MAX_PAGES_FOR_IMAGE_ANALYSIS && (!nativeText || nativeText.length < 400);
+      !limits.skipVision &&
+      limits.maxVisionPages > 0 &&
+      page.pageNumber <= limits.maxVisionPages &&
+      (!nativeText || nativeText.length < 400);
 
     /** OCR the canvas raster for drawing-style pages too (native text can be partial / junk). */
     const ocrWithDrawing = String(process.env.PDF_OCR_WITH_DRAWING || '1') !== '0';
@@ -274,7 +295,7 @@ async function extractPdfTextPageWise(buffer, onProgress) {
         );
       } else {
         try {
-          pageImageBase64 = await renderPdfPageToPngBase64(buffer, page.pageNumber, rasterScale);
+          pageImageBase64 = await renderPdfPageToPngBase64FromDocument(pdf, page.pageNumber, rasterScale);
         } catch (error) {
           const msg = error?.message || String(error);
           emit(`Page ${page.pageNumber}: PDF page raster (canvas) failed: ${msg}`);
@@ -334,15 +355,38 @@ async function extractPdfTextPageWise(buffer, onProgress) {
   return finalText;
 }
 
-async function extractTextFromFile(file, onProgress) {
+async function extractTextFromFile(file, onProgress, options = {}) {
   if (!file?.buffer) return '';
 
+  const mode = String(options.mode || 'full').toLowerCase();
   const ext = path.extname(file.originalname || '').toLowerCase();
   const mime = String(file.mimetype || '').toLowerCase();
 
   if (mime.includes('pdf') || ext === '.pdf') {
-    const pdfText = await extractPdfTextPageWise(file.buffer, onProgress);
-    if (pdfText) return pdfText;
+    if (mode === 'tbe_fast') {
+      const quick = await extractPdfText(file.buffer);
+      if (quick.length >= TBE_FAST_PDF_PARSE_MIN_CHARS) {
+        if (typeof onProgress === 'function') {
+          onProgress(
+            `Fast PDF extraction (${quick.length} chars) — skipping slow per-page OCR/vision for ${file.originalname}.`,
+          );
+        }
+        return quick;
+      }
+      if (typeof onProgress === 'function') {
+        onProgress(
+          `Light PDF extraction for ${file.originalname} (pdf-parse ${quick.length} chars; OCR on first ${TBE_FAST_OCR_MAX_PAGES} pages only).`,
+        );
+      }
+      const light = await extractPdfTextPageWise(file.buffer, onProgress, {
+        maxOcrPages: TBE_FAST_OCR_MAX_PAGES,
+        skipVision: true,
+      });
+      if (light) return light;
+    } else {
+      const pdfText = await extractPdfTextPageWise(file.buffer, onProgress);
+      if (pdfText) return pdfText;
+    }
 
     const fallbackText = await extractWithTextract(file.originalname || `file${ext}`, file.buffer);
     return fallbackText;
@@ -364,4 +408,8 @@ async function extractTextFromFile(file, onProgress) {
   return textractText;
 }
 
-module.exports = { extractTextFromFile };
+module.exports = {
+  extractTextFromFile,
+  extractPdfTextPageWise,
+  extractPdfText,
+};

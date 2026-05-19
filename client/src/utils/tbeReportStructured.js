@@ -1,3 +1,10 @@
+import {
+  COMPLIANCE_OPTIONS,
+  normalizeComplianceValue,
+  normalizeLegendEntry,
+  normalizeVerdictValue,
+} from './tbeComplianceLabels';
+
 const JSON_FENCE_RE = /```(?:json)?\s*tbe-report-data\s*([\s\S]*?)```/i;
 const GENERIC_JSON_FENCE_RE = /```json\s*([\s\S]*?)```/i;
 
@@ -30,7 +37,7 @@ export function emptyTbeReportStructured(vendorCount = 3) {
       { field: 'Prepared By / Checked By / Approved By', value: 'TBD / TBD / TBD' },
     ],
     tbeComparison: {
-      legend: ['✅ Compliant', '⚠️ Partial', '❌ Not Compliant', '— N/A'],
+      legend: [...COMPLIANCE_OPTIONS],
       vendors,
       criteria: [
         {
@@ -70,7 +77,7 @@ export function normalizeTbeReportStructured(raw) {
     vendors: vendorList.map((_, i) => {
       const cell = asArray(row?.vendors)[i] || {};
       return {
-        compliance: String(cell?.compliance ?? '—').trim() || '—',
+        compliance: normalizeComplianceValue(cell?.compliance ?? 'N/A'),
         remarks: String(cell?.remarks ?? '').trim(),
       };
     }),
@@ -95,7 +102,7 @@ export function normalizeTbeReportStructured(raw) {
       : emptyTbeReportStructured(vendorList.length).coverSheet,
     tbeComparison: {
       legend: asArray(raw?.tbeComparison?.legend).length
-        ? asArray(raw?.tbeComparison?.legend).map(String)
+        ? asArray(raw?.tbeComparison?.legend).map(normalizeLegendEntry).filter(Boolean)
         : emptyTbeReportStructured().tbeComparison.legend,
       vendors: vendorList,
       criteria: criteria.length ? criteria : emptyTbeReportStructured(vendorList.length).tbeComparison.criteria,
@@ -137,7 +144,7 @@ export function normalizeTbeReportStructured(raw) {
       recommendedVendor: String(raw?.finalRecommendation?.recommendedVendor ?? '').trim(),
       ranking: asArray(raw?.finalRecommendation?.ranking).map(String),
       summary: String(raw?.finalRecommendation?.summary ?? '').trim(),
-      verdict: String(raw?.finalRecommendation?.verdict ?? '').trim(),
+      verdict: normalizeVerdictValue(raw?.finalRecommendation?.verdict ?? ''),
     },
   };
 }

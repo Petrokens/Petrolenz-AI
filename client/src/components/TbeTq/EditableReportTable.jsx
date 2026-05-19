@@ -50,6 +50,18 @@ export default function EditableReportTable({
                 <td key={col.key} className="border-b border-stone-100 px-2 py-1 align-top dark:border-zinc-800">
                   {col.readOnly ? (
                     <span className="text-stone-600 dark:text-zinc-400">{row[col.key]}</span>
+                  ) : col.type === 'select' && Array.isArray(col.options) ? (
+                    <select
+                      value={row[col.key] ?? ''}
+                      onChange={(e) => onCellChange(rowIndex, col.key, e.target.value)}
+                      className={cellInputClass()}
+                    >
+                      {col.options.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
                   ) : (
                     <input
                       type="text"

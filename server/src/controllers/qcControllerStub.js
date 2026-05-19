@@ -5,6 +5,10 @@ const { generateProcessQcReport } = require('../services/openaiService');
 const ProcessReport = require('../models/ProcessReport');
 const User = require('../models/User');
 const { extractStructuredFromMarkdown } = require('../utils/tbeReportStructured');
+const { mapWithConcurrency } = require('../utils/asyncPool');
+const { applyDocumentTextBudget, extractionModeForWorkflow } = require('../utils/textBudget');
+
+const EXTRACTION_CONCURRENCY = Number(process.env.EXTRACTION_CONCURRENCY || 4);
 
 const processReports = new Map();
 const REPORT_ENGINE_BANNER = [
@@ -130,13 +134,50 @@ async function buildProcessReport({
     throw new Error('At least one main project document is required.');
   }
 
-  const mainTextParts = [];
-  for (let i = 0; i < mains.length; i += 1) {
-    const main = mains[i];
-    emit(`Extracting text from main document ${i + 1}/${mains.length}: ${main.originalname}...`);
-    const chunk = await extractTextFromFile(main, (line) => emit(`[main ${i + 1}] ${line}`));
-    mainTextParts.push(`\n\n--- SOURCE FILE: ${main.originalname} ---\n\n${chunk}`);
+  const extractionMode = extractionModeForWorkflow(workflow);
+  if (extractionMode === 'tbe_fast') {
+    emit(
+      `TBE fast extraction enabled (parallel up to ${EXTRACTION_CONCURRENCY} files; OCR capped; vision skipped on bulk package).`,
+    );
+  } else {
+    emit(`Full extraction mode (parallel up to ${EXTRACTION_CONCURRENCY} files).`);
   }
+
+  const extractOne = async (file, role, index, total) => {
+    const label = role === 'main' ? 'main' : 'support';
+    emit(`Extracting text from ${label} document ${index + 1}/${total}: ${file.originalname}...`);
+    const chunk = await extractTextFromFile(
+      file,
+      (line) => emit(`[${label} ${index + 1}] ${line}`),
+      { mode: extractionMode },
+    );
+    return {
+      name: file.originalname,
+      role,
+      text: String(chunk || ''),
+    };
+  };
+
+  const supports = Array.isArray(supportFiles) ? supportFiles.filter(Boolean) : [];
+
+  const [mainChunks, supportChunks] = await Promise.all([
+    mapWithConcurrency(mains, EXTRACTION_CONCURRENCY, (file, i) =>
+      extractOne(file, 'main', i, mains.length),
+    ),
+    mapWithConcurrency(supports, EXTRACTION_CONCURRENCY, (file, i) =>
+      extractOne(file, 'support', i, supports.length),
+    ),
+  ]);
+
+  let budgetedParts = [...mainChunks, ...supportChunks];
+  if (extractionMode === 'tbe_fast' && budgetedParts.length) {
+    const budget = applyDocumentTextBudget(budgetedParts, { onProgress: emit });
+    budgetedParts = budget.parts;
+  }
+
+  const mainTextParts = budgetedParts
+    .filter((p) => p.role === 'main')
+    .map((p) => `\n\n--- SOURCE FILE: ${p.name} ---\n\n${p.text}`);
   const mainText = mainTextParts.join('');
   const mainDocumentLabel =
     mains.length === 1
@@ -144,16 +185,17 @@ async function buildProcessReport({
       : mains.map((m) => m.originalname).join('; ');
   emit(`Main document(s) parsed (${mainText?.length || 0} chars total from ${mains.length} file(s)).`);
 
-  const supports = Array.isArray(supportFiles) ? supportFiles.filter(Boolean) : [];
-  let supportText = '';
-  const supportNames = [];
-  for (let i = 0; i < supports.length; i += 1) {
-    const file = supports[i];
-    emit(`Extracting text from support document ${i + 1}/${supports.length}: ${file.originalname}...`);
-    const chunk = await extractTextFromFile(file, (line) => emit(`[support ${i + 1}] ${line}`));
-    supportText += `\n\n--- SUPPORT FILE: ${file.originalname} ---\n\n${chunk}`;
-    supportNames.push(file.originalname);
+  if (!String(mainText || '').trim()) {
+    throw new Error(
+      'No readable text could be extracted from the uploaded package. Use text-based PDFs/Word/Excel, or reduce scanned-only drawings.',
+    );
   }
+
+  const supportParts = budgetedParts.filter((p) => p.role === 'support');
+  const supportText = supportParts
+    .map((p) => `\n\n--- SUPPORT FILE: ${p.name} ---\n\n${p.text}`)
+    .join('');
+  const supportNames = supports.map((f) => f.originalname);
   if (supports.length) {
     emit(`Support document(s) parsed (${supportText.length} chars from ${supports.length} file(s)).`);
   }
@@ -422,6 +464,43 @@ exports.getProcessReportById = async (req, res) => {
   }
   if (!record) return res.status(404).json({ error: 'Report not found' });
   return res.status(200).json({ report: record });
+};
+
+function ownerFilterForRequest(req) {
+  const userId = String(req.user?.user_id || '').trim();
+  const isPrivileged = Number(req.user?.role_id) === 1;
+  if (!isPrivileged && userId) return { checked_by_user_id: userId };
+  return {};
+}
+
+const TBE_TQ_REPORT_FILTER = {
+  $or: [
+    { workflow: { $in: ['tbe_tq', 'tbe', 'tq'] } },
+    { report_markdown: /TBE\s*(?:&|and)\s*TQ\s+Report/i },
+    { report_markdown: /TGI\/TBR\s+Report/i },
+  ],
+};
+
+exports.getReportDashboardStats = async (req, res) => {
+  try {
+    const owner = ownerFilterForRequest(req);
+    const [tbeTqTotal, qaqcTotal] = await Promise.all([
+      ProcessReport.countDocuments({ ...owner, ...TBE_TQ_REPORT_FILTER }),
+      ProcessReport.countDocuments({
+        ...owner,
+        workflow: { $nin: ['tbe_tq', 'tbe', 'tq'] },
+        report_markdown: {
+          $not: /TBE\s*(?:&|and)\s*TQ\s+Report/i,
+        },
+      }),
+    ]);
+    return res.status(200).json({ qaqcTotal, tbeTqTotal });
+  } catch (error) {
+    return res.status(500).json({
+      error: 'Failed to fetch report counts.',
+      details: error.message,
+    });
+  }
 };
 
 exports.getTbeReportHistory = async (req, res) => {

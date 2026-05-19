@@ -13,6 +13,7 @@ import {
   exportTqReply,
 } from '@/utils/exportTbeTableExcel';
 import EditableReportTable from './EditableReportTable';
+import { COMPLIANCE_OPTIONS, VERDICT_OPTIONS } from '@/utils/tbeComplianceLabels';
 
 const SECTIONS = [
   { id: 'cover', label: '1. Cover Sheet' },
@@ -107,7 +108,12 @@ export default function TbeTqReportModal({ report, onClose, onSaved }) {
       { key: 'description', label: 'Description' },
     ];
     vendors.forEach((v) => {
-      cols.push({ key: `${v}_compliance`, label: `${v} — Compliance` });
+      cols.push({
+        key: `${v}_compliance`,
+        label: `${v} — Compliance`,
+        type: 'select',
+        options: COMPLIANCE_OPTIONS,
+      });
       cols.push({ key: `${v}_remarks`, label: `${v} — Remarks` });
     });
     cols.push({ key: 'comments', label: 'Remarks / Comments' });
@@ -459,22 +465,42 @@ export default function TbeTqReportModal({ report, onClose, onSaved }) {
                 />
                 <div className="space-y-3 rounded-lg border border-stone-200 p-4 dark:border-zinc-700">
                   {[
-                    ['recommendedVendor', 'Recommended vendor'],
-                    ['verdict', 'Verdict (✅ / ⚠️ / ❌)'],
-                  ].map(([key, label]) => (
+                    ['recommendedVendor', 'Recommended vendor', 'text'],
+                    ['verdict', 'Verdict', 'select'],
+                  ].map(([key, label, fieldType = 'text']) => (
                     <div key={key}>
                       <label className="mb-1 block text-xs font-semibold text-stone-600 dark:text-zinc-400">{label}</label>
-                      <input
-                        type="text"
-                        value={data.finalRecommendation?.[key] || ''}
-                        onChange={(e) =>
-                          patch((prev) => ({
-                            ...prev,
-                            finalRecommendation: { ...prev.finalRecommendation, [key]: e.target.value },
-                          }))
-                        }
-                        className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-900"
-                      />
+                      {fieldType === 'select' ? (
+                        <select
+                          value={data.finalRecommendation?.[key] || ''}
+                          onChange={(e) =>
+                            patch((prev) => ({
+                              ...prev,
+                              finalRecommendation: { ...prev.finalRecommendation, [key]: e.target.value },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-900"
+                        >
+                          <option value="">Select verdict</option>
+                          {VERDICT_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type="text"
+                          value={data.finalRecommendation?.[key] || ''}
+                          onChange={(e) =>
+                            patch((prev) => ({
+                              ...prev,
+                              finalRecommendation: { ...prev.finalRecommendation, [key]: e.target.value },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-900"
+                        />
+                      )}
                     </div>
                   ))}
                   <div>
