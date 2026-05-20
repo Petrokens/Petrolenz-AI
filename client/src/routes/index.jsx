@@ -11,6 +11,7 @@ import { PublicAuthRoute } from '@/components/auth/PublicAuthRoute';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 
 import LoginPage from '../feature/auth/pages/Login';
+import Landing from '@/pages/Landing';
 import ForgotPasswordPage from '../feature/auth/pages/ForgotPassword';
 import CreateUserPage from '../feature/admin/pages/CreateUser';
 
@@ -80,7 +81,7 @@ function ProductNamespaceCaseRedirect({ targetPrefix }) {
   return <Navigate to={to} replace />;
 }
 
-function RootRedirect() {
+function LandingRoute() {
   const { ready, authenticated } = useSessionAuth();
 
   if (!ready) {
@@ -94,7 +95,8 @@ function RootRedirect() {
   if (authenticated) {
     return <Navigate to="/dashboard" replace />;
   }
-  return <Navigate to="/login" replace />;
+
+  return <Landing />;
 }
 
 function AppRoutesInner() {
@@ -248,8 +250,8 @@ function AppRoutesInner() {
         <Route path=":department/:id" element={<LegacyDeptChecklistRedirect />} />
       </Route>
 
-      <Route path="/" element={<RootRedirect />} />
-      <Route path="*" element={<RootRedirect />} />
+      <Route path="/" element={<LandingRoute />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
