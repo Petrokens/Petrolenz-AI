@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BarChart3,
   Brain,
+  Briefcase,
   CheckCircle2,
   ChevronRight,
   Cloud,
@@ -11,12 +12,17 @@ import {
   GitBranch,
   HardHat,
   Layers,
+  Lightbulb,
+  Link2,
   Menu,
   Network,
+  PlayCircle,
+  Settings2,
   Shield,
   Sparkles,
   Workflow,
   X,
+  Users,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import logo from '@/assets/logo.png';
@@ -132,9 +138,67 @@ const stats = [
 
 const HEADER_SCROLL_OFFSET = 88;
 
+/** Center column lifecycle stepper — matches marketing reference */
+const PLATFORM_SHOWCASE_STEPS = [
+  {
+    name: 'Concept',
+    blurb: 'Scope, basis of design & early assurance.',
+    icon: Lightbulb,
+    badge: 'bg-amber-100 text-amber-700',
+  },
+  {
+    name: 'Design',
+    blurb: 'Multidisciplinary deliverables & reviews.',
+    icon: Layers,
+    badge: 'bg-sky-100 text-[#1d4ed8]',
+  },
+  {
+    name: 'Procurement',
+    blurb: 'Technical evaluation & vendor clarity.',
+    icon: Briefcase,
+    badge: 'bg-emerald-100 text-emerald-700',
+  },
+  {
+    name: 'Construction',
+    blurb: 'Constructability & execution readiness.',
+    icon: HardHat,
+    badge: 'bg-amber-200 text-amber-900',
+  },
+  {
+    name: 'Operations',
+    blurb: 'Asset intelligence & performance.',
+    icon: Settings2,
+    badge: 'bg-blue-100 text-blue-700',
+  },
+];
+
+/** Bottom white bar — value props */
+const PLATFORM_BENEFIT_BAR = [
+  {
+    icon: CheckCircle2,
+    title: 'Improve quality',
+    description: 'Consistent validation across calculations, drawings, and reports.',
+  },
+  {
+    icon: Users,
+    title: 'Enhance collaboration',
+    description: 'One hub for multidisciplinary context and transparent decisions.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Accelerate delivery',
+    description: 'AI-assisted reviews and traceable knowledge where teams work.',
+  },
+  {
+    icon: Shield,
+    title: 'Reduce technical risk',
+    description: 'Standards-aware guidance with explicit gaps when data is missing.',
+  },
+];
+
 const navLinks = [
-  { href: '#platform', label: 'Platform', accent: '#0b4d99' },
-  { href: '#modules', label: 'Modules', accent: '#1d6fc7' },
+  { href: '#platform', label: 'Platform', accent: '#2563eb' },
+  { href: '#modules', label: 'Modules', accent: '#3b82f6' },
   { href: '#ecosystem', label: 'Ecosystem', accent: '#0891b2' },
   { href: '#capabilities', label: 'Capabilities', accent: '#4f46e5' },
   { href: '#why', label: 'Why us', accent: '#7c3aed' },
@@ -160,16 +224,27 @@ function handleAnchorClick(event, href) {
   window.history.replaceState(null, '', href);
 }
 
-function SectionLabel({ children, dark = false }) {
+function SectionLabel({ children, dark = false, mutedLines = false, tone }) {
+  const hero = tone === 'hero' && !dark;
+  const lineClass = mutedLines
+    ? dark
+      ? 'bg-white/25'
+      : hero
+        ? 'bg-[rgba(59,130,246,0.38)]'
+        : 'bg-slate-300'
+    : dark
+      ? 'bg-[#7eb8ff]/50'
+      : 'bg-[#0b4d99]/35';
+  const lineW = mutedLines ? 'w-8' : 'w-6';
   return (
     <span
       className={`inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] ${
-        dark ? 'text-[#8ebfff]' : 'text-[#0b4d99]'
+        dark ? 'text-[#8ebfff]' : hero ? 'text-[color:var(--lp-hero-accent)]' : 'text-[#0b4d99]'
       }`}
     >
-      <span className={`h-px w-6 ${dark ? 'bg-[#7eb8ff]/50' : 'bg-[#0b4d99]/35'}`} />
+      <span className={`h-px shrink-0 ${lineW} ${lineClass}`} />
       {children}
-      <span className={`h-px w-6 ${dark ? 'bg-[#7eb8ff]/50' : 'bg-[#0b4d99]/35'}`} />
+      <span className={`h-px shrink-0 ${lineW} ${lineClass}`} />
     </span>
   );
 }
@@ -216,10 +291,10 @@ function NavLink({ href, label, onClick, dark, accent }) {
         onClick?.(e);
       }}
       style={{ '--nav-accent': accent }}
-      className={`landing-nav-link group relative shrink-0 rounded-lg px-3 py-2 text-[13px] transition-all duration-300 sm:px-4 sm:text-sm ${
+      className={`landing-nav-link group relative shrink-0 rounded-2xl px-3 py-2 text-[13px] transition-all duration-300 sm:px-4 sm:text-sm ${
         dark
-          ? 'font-medium text-white/90 hover:bg-white/10 hover:text-white'
-          : 'font-bold tracking-[0.14em] text-slate-700 hover:bg-white hover:shadow-sm sm:tracking-[0.16em]'
+          ? 'font-medium text-white/90 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+          : 'font-bold tracking-[0.14em] text-slate-700 hover:bg-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4d99]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white sm:tracking-[0.16em]'
       }`}
     >
       <NavWords label={label} />
@@ -407,17 +482,17 @@ export default function Landing() {
             className="mx-auto grid min-h-0 w-full max-w-[1280px] flex-1 grid-cols-1 content-center gap-12 overflow-y-auto overflow-x-hidden px-5 py-6 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-16 lg:px-10 lg:py-8"
           >
             <motion.div className="max-w-xl lg:max-w-none">
-            <h1 className="landing-hero-title mt-2 text-[2.1rem] font-bold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-[2.85rem] xl:text-[3.15rem]">
-              <span className="text-white">Engineering </span>
+            <h1 className="landing-hero-title mt-2 text-[2rem] font-extrabold leading-[1.1] tracking-[-0.025em] sm:text-4xl lg:text-[2.75rem] xl:text-[3rem]">
+              <span className="text-slate-50">Engineering </span>
               <span className="landing-hero-gradient-word">Intelligence</span>
-              <span className="text-white"> Platform</span>
+              <span className="text-slate-50"> Platform</span>
             </h1>
-            <p className="mt-6 max-w-xl text-pretty text-base font-medium leading-relaxed text-white/88 sm:text-lg">
+            <p className="landing-hero-tagline mt-5 max-w-xl text-pretty sm:mt-6">
               Engineering Beyond Documents.
               <br />
               Intelligence Beyond Automation.
             </p>
-            <p className="mt-5 max-w-xl text-pretty text-[15px] leading-relaxed text-white/50 sm:text-base">
+            <p className="landing-hero-lead mt-4 max-w-xl text-pretty sm:mt-5">
               PETROLENZ™ transforms how industrial and engineering projects are reviewed,
               validated, optimized, and executed—connecting knowledge, data, and intelligent
               decisions in one ecosystem.
@@ -430,7 +505,7 @@ export default function Landing() {
               ref={heroHubTilt.ref}
               onMouseMove={heroHubTilt.onMove}
               onMouseLeave={heroHubTilt.onLeave}
-              className="landing-3d-card landing-hero-hub landing-hero-hub-glow rounded-3xl border border-cyan-400/20 bg-gradient-to-br from-[#0c2347]/92 to-[#040d1c]/95 p-6 shadow-2xl backdrop-blur-md sm:p-7"
+              className="landing-3d-card landing-hero-hub landing-hero-hub-glow rounded-3xl border border-[rgba(59,130,246,0.28)] bg-gradient-to-br from-[#0c2347]/92 to-[#040d1c]/95 p-6 shadow-2xl backdrop-blur-md sm:p-7"
             >
               <div className="flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-start sm:justify-between">
                 <div>
@@ -452,14 +527,14 @@ export default function Landing() {
                     key={m.num}
                     className="group flex cursor-default items-start gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.04] px-3.5 py-3.5 transition hover:border-white/12 hover:bg-white/[0.07]"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2d7dd2]/22 text-[#7eb8ff] ring-1 ring-white/10">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(59,130,246,0.22)] text-[#93c5fd] ring-1 ring-white/10">
                       <m.icon className="h-[18px] w-[18px]" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-snug text-white">{m.title}</p>
                       <p className="mt-1 text-xs leading-relaxed text-white/48">{m.description}</p>
                     </div>
-                    <ChevronRight className="mt-1.5 h-4 w-4 shrink-0 text-white/30 transition group-hover:translate-x-0.5 group-hover:text-[#7eb8ff]" />
+                    <ChevronRight className="mt-1.5 h-4 w-4 shrink-0 text-white/30 transition group-hover:translate-x-0.5 group-hover:text-[#93c5fd]" />
                   </li>
                 ))}
               </ul>
@@ -502,77 +577,255 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Platform */}
-      <section id="platform" className="scroll-mt-28 bg-[#f8fafc] py-20 sm:py-28">
-        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
-          <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
-            <motion.div {...fadeUp}>
-              <SectionLabel>Unified platform</SectionLabel>
-              <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+      {/* Platform — reference UI: headline + CTAs · vertical stepper · lifecycle dashboard · bar */}
+      <section id="platform" className="landing-platform-section scroll-mt-28 py-16 sm:py-20 lg:py-24">
+        <div className="landing-platform-shell mx-auto max-w-[1340px] px-5 lg:px-10">
+          <div className="landing-showcase-grid">
+            <motion.div {...fadeUp} className="landing-showcase-copy">
+              <SectionLabel mutedLines tone="hero">
+                Unified platform
+              </SectionLabel>
+              <h2 className="landing-showcase-heading mt-5 text-[1.85rem] font-bold tracking-[-0.025em] text-[color:var(--lp-hero-ink)] sm:text-[2rem] lg:text-[2.2rem]">
                 A unified platform for{' '}
-                <span className="text-[#0b4d99]">intelligent engineering</span>
+                <span className="text-[color:var(--lp-hero-accent)]">intelligent engineering</span>
               </h2>
-              <p className="mt-6 text-base leading-relaxed text-slate-600">
-                Built for engineering organizations, EPC contractors, asset owners, and industrial
-                operators—Petrolenz connects engineering knowledge, project data, and intelligent
-                decision systems into one digital ecosystem.
+              <p className="mt-5 max-w-lg text-[1.02rem] leading-relaxed text-[color:var(--lp-hero-muted)]">
+                Connect engineering knowledge, project data, and intelligent decisions—purpose-built for
+                EPC contractors, asset owners, and industrial operators across the full lifecycle.
               </p>
-              <p className="mt-4 text-base leading-relaxed text-slate-600">
-                More than software: an engineering intelligence layer that continuously improves
-                quality, traceability, collaboration, and project outcomes.
-              </p>
-              <ul className="mt-8 space-y-4">
+
+              <div className="landing-showcase-mini-cards mt-9">
                 {[
-                  { icon: Workflow, text: 'Full lifecycle—from concept to operations' },
-                  { icon: Network, text: 'Multidisciplinary intelligence in one hub' },
-                  { icon: Brain, text: 'Actionable intelligence from engineering data' },
-                ].map((item) => (
-                  <li key={item.text} className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0b4d99]/8 text-[#0b4d99]">
-                      <item.icon className="h-4 w-4" />
+                  {
+                    icon: Workflow,
+                    title: 'Full lifecycle',
+                    text: 'From concept through operations.',
+                  },
+                  {
+                    icon: Network,
+                    title: 'Multidisciplinary intelligence',
+                    text: 'One operational hub for every discipline.',
+                  },
+                  {
+                    icon: Link2,
+                    title: 'Actionable intelligence',
+                    text: 'Turn engineering data into next steps.',
+                  },
+                ].map((c) => (
+                  <div key={c.title} className="landing-showcase-mini-card">
+                    <span className="landing-showcase-mini-icon">
+                      <c.icon className="h-[18px] w-[18px]" strokeWidth={2} />
                     </span>
-                    <span className="text-sm font-medium text-slate-700">{item.text}</span>
-                  </li>
+                    <div>
+                      <p className="text-sm font-bold text-[color:var(--lp-hero-ink)]">{c.title}</p>
+                      <p className="mt-1 text-xs leading-snug text-[color:var(--lp-hero-muted)]">{c.text}</p>
+                    </div>
+                  </div>
                 ))}
-              </ul>
+              </div>
+
+              <div className="mt-10 flex flex-wrap gap-3">
+                <motion.a
+                  href="#modules"
+                  onClick={(e) => handleAnchorClick(e, '#modules')}
+                  className="landing-showcase-btn-primary landing-cta-gradient inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold text-white shadow-lg sm:text-[0.9375rem]"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  Explore Platform
+                  <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
+                </motion.a>
+                <motion.a
+                  href="#capabilities"
+                  onClick={(e) => handleAnchorClick(e, '#capabilities')}
+                  className="landing-showcase-btn-ghost inline-flex items-center gap-2 rounded-2xl border-2 border-[color:color-mix(in_srgb,var(--lp-hero-accent)_45%,transparent)] bg-white px-6 py-3.5 text-sm font-bold text-[color:var(--lp-hero-accent-mid)] shadow-sm hover:bg-[#eff6ff] sm:text-[0.9375rem]"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  <PlayCircle className="h-5 w-5" strokeWidth={2} />
+                  View Architecture
+                </motion.a>
+              </div>
             </motion.div>
 
             <motion.div
               {...fadeUp}
-              className="landing-3d-panel landing-surface-card relative rounded-3xl p-8 lg:p-10"
+              transition={{ ...fadeUp.transition, delay: 0.06 }}
+              className="landing-showcase-stepper-wrap"
             >
-              <div className="absolute -right-6 -top-6 h-24 w-24 rounded-2xl bg-[#0b4d99]/20 blur-2xl" />
-              <p className="text-sm font-semibold text-[#0b4d99]">Lifecycle coverage</p>
-              <div className="mt-6 space-y-3">
-                {['Concept', 'Design', 'Procurement', 'Construction', 'Operations'].map((phase, i) => (
-                  <div key={phase} className="flex items-center gap-4">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0b4d99] text-xs font-bold text-white">
-                      {i + 1}
+              <div className="landing-showcase-stepper" role="list" aria-label="Engineering lifecycle phases">
+                <div className="landing-showcase-stepper-line" aria-hidden />
+                {PLATFORM_SHOWCASE_STEPS.map((step) => (
+                  <div key={step.name} className="landing-showcase-step" role="listitem">
+                    <span className={`landing-showcase-step-node ${step.badge}`}>
+                      <step.icon className="h-4 w-4" strokeWidth={2.25} />
                     </span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
-                      <motion.div
-                        className="h-full rounded-full bg-gradient-to-r from-[#0b4d99] to-[#2d7dd2]"
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${(i + 1) * 20}%` }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.6, delay: i * 0.08 }}
-                      />
+                    <div className="landing-showcase-phase-card landing-3d-panel">
+                      <p className="text-sm font-bold text-[color:var(--lp-hero-ink)]">{step.name}</p>
+                      <p className="mt-1 text-xs leading-snug text-[color:var(--lp-hero-muted)]">{step.blurb}</p>
                     </div>
-                    <span className="w-24 text-sm font-medium text-slate-700">{phase}</span>
                   </div>
                 ))}
               </div>
-              <p className="mt-8 border-t border-slate-200 pt-6 text-sm leading-relaxed text-slate-500">
-                PETROLENZ brings together intelligent applications to support the entire engineering
-                lifecycle under one modular architecture.
-              </p>
+              <div className="landing-showcase-wireframe mt-10" aria-hidden>
+                <svg viewBox="0 0 400 140" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full">
+                  <defs>
+                    <linearGradient id="lp-wf-glow" x1="200" y1="140" x2="200" y2="40" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="rgb(59,130,246)" stopOpacity="0.35" />
+                      <stop offset="1" stopColor="rgb(59,130,246)" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <ellipse cx="200" cy="128" rx="160" ry="28" fill="url(#lp-wf-glow)" />
+                  <ellipse
+                    cx="200"
+                    cy="124"
+                    rx="118"
+                    ry="18"
+                    stroke="rgba(59,130,246,0.35)"
+                    strokeWidth="1"
+                    strokeDasharray="6 10"
+                  />
+                  <path
+                    d="M118 118V72h42l14-38h52l14 42h52v42"
+                    stroke="rgba(59,130,246,0.65)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M228 118V88h54M118 118H88v-46h38M274 118h38v-32h-32"
+                    stroke="rgba(37,99,235,0.55)"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="200" cy="48" r="6" stroke="rgba(147,197,253,0.9)" strokeWidth="2" fill="rgba(239,246,255,0.5)" />
+                </svg>
+              </div>
+            </motion.div>
+
+            <motion.div
+              {...fadeUp}
+              transition={{ ...fadeUp.transition, delay: 0.1 }}
+              className="landing-showcase-dash landing-platform-lifecycle-card landing-3d-panel relative overflow-hidden border border-white/90 bg-white p-7 shadow-xl sm:p-8"
+            >
+              <div className="pointer-events-none absolute inset-0 landing-platform-bloom-soft opacity-[0.45]" aria-hidden />
+
+              <div className="relative">
+                <h3 className="text-[1.0625rem] font-bold tracking-tight text-[color:var(--lp-hero-ink)]">
+                  Lifecycle coverage
+                </h3>
+                <p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
+                  Telemetry snapshot (illustrative)
+                </p>
+
+                <div className="landing-showcase-dash-timeline mt-8">
+                  <div className="landing-showcase-dash-line" aria-hidden />
+                  <div className="landing-showcase-dash-nodes">
+                    {['Concept', 'Design', 'Procurement', 'Construction', 'Operations'].map((phase, idx) => {
+                      const active = idx === 4;
+                      return (
+                        <div key={phase} className="landing-showcase-dash-node">
+                          <span
+                            className={
+                              active
+                                ? 'landing-showcase-dash-dot landing-showcase-dash-dot--active'
+                                : 'landing-showcase-dash-dot'
+                            }
+                            aria-current={active ? 'step' : undefined}
+                          />
+                          <span className="landing-showcase-dash-label">{phase}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="landing-showcase-stats mt-10 grid grid-cols-2 gap-3 sm:gap-4">
+                  <div className="landing-showcase-stat">
+                    <p className="landing-showcase-stat-label">Engineering health</p>
+                    <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
+                      <p className="landing-showcase-stat-value">
+                        92<span className="text-lg font-semibold text-slate-400">%</span>
+                      </p>
+                      <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200/70">
+                        +8% vs last month
+                      </span>
+                    </div>
+                    <svg
+                      className="landing-showcase-sparkline mt-4 h-11 w-full"
+                      viewBox="0 0 120 36"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden
+                    >
+                      <path
+                        d="M0 26 L16 28 L28 22 L42 24 L54 14 L72 18 L84 12 L104 16 L120 10"
+                        stroke="url(#lp-spark)"
+                        strokeWidth="2.25"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <defs>
+                        <linearGradient id="lp-spark" x1="0" y1="0" x2="120" y2="0" gradientUnits="userSpaceOnUse">
+                          <stop stopColor="#2563eb" />
+                          <stop offset="1" stopColor="#38bdf8" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                  </div>
+                  <div className="landing-showcase-stat">
+                    <p className="landing-showcase-stat-label">Active projects</p>
+                    <p className="landing-showcase-stat-value mt-2">38</p>
+                  </div>
+                  <div className="landing-showcase-stat">
+                    <p className="landing-showcase-stat-label">AI suggestions</p>
+                    <p className="landing-showcase-stat-value mt-2">126</p>
+                  </div>
+                  <div className="landing-showcase-stat">
+                    <p className="landing-showcase-stat-label">Knowledge nodes</p>
+                    <p className="landing-showcase-stat-value mt-2">2.4k</p>
+                  </div>
+                </div>
+
+                <p className="landing-showcase-dash-foot mt-10 border-t border-slate-200 pt-6 text-[0.9rem] leading-relaxed text-[color:var(--lp-hero-muted)]">
+                  PETROLENZ brings together intelligent applications to support the entire engineering
+                  lifecycle under{' '}
+                  <strong className="font-semibold text-[color:var(--lp-hero-accent)]">
+                    one modular architecture
+                  </strong>
+                  .
+                </p>
+              </div>
             </motion.div>
           </div>
+
+          <motion.div
+            {...fadeUp}
+            transition={{ ...fadeUp.transition, delay: 0.08 }}
+            className="landing-showcase-benefits mt-12 rounded-[20px] border border-white/80 bg-white p-6 shadow-[0_10px_40px_-20px_rgba(15,23,42,0.12)] sm:p-8 lg:p-10"
+          >
+            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+              {PLATFORM_BENEFIT_BAR.map((b) => (
+                <div key={b.title} className="landing-showcase-benefit">
+                  <span className="landing-showcase-benefit-icon">
+                    <b.icon className="h-5 w-5" strokeWidth={2} />
+                  </span>
+                  <div>
+                    <p className="font-bold text-[color:var(--lp-hero-ink)]">{b.title}</p>
+                    <p className="mt-2 text-sm leading-snug text-[color:var(--lp-hero-muted)]">{b.description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
         </div>
       </section>
 
       {/* Modules — bento */}
-      <section id="modules" className="scroll-mt-28 bg-[#f4f7fc] py-20 sm:py-28">
+      <section
+        id="modules"
+        className="scroll-mt-28 bg-[color:color-mix(in_srgb,var(--lp-platform-bg)_58%,var(--lp-surface))] py-20 sm:py-28"
+      >
         <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
           <motion.div {...fadeUp} className="max-w-2xl">
             <SectionLabel>Intelligence modules</SectionLabel>
@@ -596,8 +849,10 @@ export default function Landing() {
                 }`}
               >
                 <motion.div className="flex items-start justify-between gap-4">
-                  <span className="font-mono text-xs font-bold text-[#2d7dd2]">{mod.num}</span>
-                  <span className="landing-icon-glow flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0b4d99] to-[#2d7dd2] text-white transition group-hover:scale-105">
+                  <span className="font-mono text-xs font-bold text-[color:var(--lp-hero-accent)]">
+                    {mod.num}
+                  </span>
+                  <span className="landing-icon-glow flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[color:var(--lp-hero-accent-mid)] to-[color:var(--lp-hero-accent)] text-white shadow-md shadow-[rgba(37,99,235,0.22)] transition group-hover:scale-105">
                     <mod.icon className="h-6 w-6" />
                   </span>
                 </motion.div>
@@ -756,7 +1011,7 @@ export default function Landing() {
                   key={link.href}
                   href={link.href}
                   onClick={(e) => handleAnchorClick(e, link.href)}
-                  className="text-sm text-slate-500 transition hover:text-[#0b4d99]"
+                  className="text-sm text-slate-500 transition hover:text-[color:var(--lp-hero-accent)]"
                 >
                   {link.label}
                 </a>

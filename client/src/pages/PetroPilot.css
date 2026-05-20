@@ -1,321 +1,573 @@
-.qwen-chat-page {
+/* Petro Pilot — light workbench (hero palette: #2563eb / #3b82f6 on #f8fafc) */
+
+.petropilot-page {
+  --pp-accent: #3b82f6;
+  --pp-accent-deep: #2563eb;
+  --pp-ink: #1e293b;
+  --pp-ink-soft: #475569;
+  --pp-canvas: #f1f5f9;
+  --pp-card: #ffffff;
+  --pp-card-muted: #f8fafc;
+  --pp-border: rgba(15, 23, 42, 0.08);
+  --pp-border-strong: rgba(37, 99, 235, 0.22);
+  --pp-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 12px 40px -16px rgba(15, 23, 42, 0.12);
+
   min-height: 100vh;
-  background: radial-gradient(circle at top, #0b1e3f, #050912 60%);
-  color: #f7f8fb;
-  padding-bottom: 80px;
+  padding: clamp(16px, 3vw, 28px);
+  padding-bottom: clamp(32px, 6vw, 64px);
+  color: var(--pp-ink);
+  background-color: var(--pp-canvas);
+  background-image:
+    linear-gradient(rgba(59, 130, 246, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: center top;
 }
 
-.qwen-hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  padding: 60px clamp(24px, 4vw, 80px);
-  gap: 32px;
+.petropilot-shell {
+  margin: 0 auto;
+  max-width: 1320px;
 }
 
-.qwen-hero .eyebrow {
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.85rem;
-}
-
-.qwen-hero h1 {
-  font-size: clamp(2.5rem, 4vw, 4rem);
-  margin: 12px 0;
-  font-weight: 800;
-}
-
-.qwen-hero h1 span {
-  color: #60a5ff;
-}
-
-.qwen-hero .subtitle {
-  color: rgba(255, 255, 255, 0.75);
-  max-width: 640px;
-  line-height: 1.6;
-  font-size: 1.05rem;
-}
-
-.hero-quick-prompts {
-  margin-top: 24px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.quick-prompt-btn {
-  background: rgba(96, 165, 255, 0.14);
-  border: 1px solid rgba(96, 165, 255, 0.4);
-  color: #f5f7ff;
-  border-radius: 999px;
-  padding: 10px 20px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.quick-prompt-btn:hover {
-  background: rgba(96, 165, 255, 0.3);
-  border-color: rgba(255, 255, 255, 0.6);
-}
-
-.hero-accent-card {
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 24px;
-  padding: 32px;
-  max-width: 320px;
-  backdrop-filter: blur(20px);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-}
-
-.hero-accent-card p {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
-}
-
-.hero-accent-card h3 {
-  margin: 12px 0 8px;
-  font-size: 1.5rem;
-}
-
-.accent-footnote {
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 0.85rem;
-}
-
-.qwen-chat-layout {
+/* App frame: rail + main chat */
+.petropilot-app {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-  gap: 32px;
-  padding: 0 clamp(24px, 4vw, 80px);
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: clamp(16px, 2.5vw, 24px);
+  align-items: stretch;
+  min-height: min(88vh, 900px);
 }
 
-@media (max-width: 1000px) {
-  .qwen-chat-layout {
+@media (max-width: 960px) {
+  .petropilot-app {
     grid-template-columns: 1fr;
+    min-height: unset;
   }
 }
 
-.chat-column {
-  background: rgba(15, 23, 42, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 24px;
-  padding: 24px;
-  backdrop-filter: blur(16px);
-  min-height: 480px;
+/* Left rail */
+.petropilot-rail {
   display: flex;
   flex-direction: column;
+  gap: 1rem;
 }
 
-.chat-feed {
-  flex: 1;
-  overflow-y: auto;
-  padding-right: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+@media (min-width: 961px) {
+  .petropilot-rail {
+    position: sticky;
+    top: clamp(16px, 3vw, 28px);
+    align-self: start;
+    max-height: calc(100vh - clamp(32px, 6vw, 56px));
+    overflow-y: auto;
+  }
 }
 
-.chat-bubble {
-  border-radius: 18px;
-  padding: 16px;
-  max-width: 90%;
-  background: rgba(96, 165, 255, 0.08);
-  border: 1px solid rgba(96, 165, 255, 0.2);
+.petropilot-rail-brand {
+  border-radius: 16px;
+  border: 1px solid var(--pp-border);
+  background: var(--pp-card);
+  box-shadow: var(--pp-shadow);
+  padding: 1.15rem 1.2rem 1.25rem;
 }
 
-.chat-bubble.assistant {
-  align-self: flex-start;
+.petropilot-eyebrow-wrap {
+  display: inline-flex;
+  margin-bottom: 0.5rem;
 }
 
-.chat-bubble.user {
-  align-self: flex-end;
-  background: rgba(96, 165, 255, 0.18);
+.petropilot-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 0.625rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  background: linear-gradient(180deg, rgba(239, 246, 255, 0.9) 0%, #fff 100%);
+  color: var(--pp-accent-deep);
 }
 
-.bubble-meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.5);
-  margin-bottom: 8px;
-}
-
-.bubble-content pre {
+.petropilot-hero-title {
   margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.95rem;
-  color: #f9fbff;
+  font-size: clamp(1.125rem, 2.2vw, 1.35rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--pp-ink);
 }
 
-.loading-indicator {
+.petropilot-hero-accent {
+  color: var(--pp-accent);
+  font-weight: 800;
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+}
+
+.petropilot-hero-subtitle {
+  margin: 0.65rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--pp-ink-soft);
+}
+
+.petropilot-model-inline {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--pp-border);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pp-accent-deep);
+}
+
+.petropilot-model-inline code {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--pp-ink-soft);
+  word-break: break-all;
+}
+
+/* Quick prompts — vertical list */
+.petropilot-quick-wrap {
+  border-radius: 16px;
+  border: 1px solid var(--pp-border);
+  background: var(--pp-card);
+  box-shadow: var(--pp-shadow);
+  padding: 0.9rem 1rem 1rem;
+}
+
+.petropilot-quick-wrap > p {
+  margin: 0 0 0.65rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pp-ink-soft);
+}
+
+.petropilot-quick-row {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.7);
+  flex-direction: column;
+  gap: 0.45rem;
 }
 
-.chat-input-bar {
-  margin-top: 20px;
-  display: flex;
-  gap: 12px;
-}
-
-.chat-input-bar textarea {
-  flex: 1;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.3);
-  padding: 14px;
-  color: #f5f7ff;
-  font-size: 1rem;
-  resize: none;
-  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
-}
-
-.chat-input-bar textarea:focus {
-  outline: none;
-  border-color: rgba(96, 165, 255, 0.4);
-}
-
-.send-btn {
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  border: none;
-  background: linear-gradient(135deg, #60a5ff, #8b5cf6);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.petropilot-chip {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
   cursor: pointer;
-  transition: opacity 0.2s ease;
+  color: var(--pp-ink);
+  border: 1px solid var(--pp-border);
+  background: var(--pp-card-muted);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
-.send-btn:disabled {
-  opacity: 0.4;
+.petropilot-chip:hover:not(:disabled) {
+  border-color: var(--pp-border-strong);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+.petropilot-chip:disabled {
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
-.chat-error {
-  margin-top: 12px;
-  color: #fca5a5;
-  font-size: 0.9rem;
+.petropilot-chip--wide {
+  margin-top: 0.85rem;
+  text-align: center;
+  justify-content: center;
+  background: linear-gradient(145deg, var(--pp-accent-deep) 0%, var(--pp-accent) 100%);
+  color: #fff;
+  border: none;
+  box-shadow:
+    0 6px 20px -6px rgba(37, 99, 235, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
-.attachment-column {
+.petropilot-chip--wide:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    0 10px 28px -8px rgba(37, 99, 235, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Main chat column */
+.petropilot-main {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  min-height: min(76vh, 720px);
 }
 
-.attach-card,
-.prompt-card {
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 24px;
-  padding: 24px;
-  backdrop-filter: blur(16px);
+@media (max-width: 960px) {
+  .petropilot-main {
+    min-height: 520px;
+  }
 }
 
-.attach-card h3,
-.prompt-card h4 {
-  margin: 0 0 12px;
-  font-size: 1.3rem;
-}
-
-.attach-card p {
-  color: rgba(255, 255, 255, 0.75);
-  line-height: 1.5;
-}
-
-.upload-dropzone {
-  margin-top: 16px;
-  border: 1.5px dashed rgba(96, 165, 255, 0.4);
+.petropilot-chat-shell {
+  flex: 1;
   border-radius: 18px;
-  padding: 28px;
+  border: 1px solid var(--pp-border);
+  background: var(--pp-card);
+  box-shadow: var(--pp-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.petropilot-chat-head-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.petropilot-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid var(--pp-border);
+  background: linear-gradient(180deg, #fff 0%, var(--pp-card-muted) 100%);
+}
+
+.petropilot-chat-head-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #047857;
+}
+
+.petropilot-chat-head-live::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+}
+
+.petropilot-chat-head-title {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--pp-ink);
+}
+
+.petropilot-chat-head-meta {
+  font-size: 0.75rem;
+  color: var(--pp-ink-soft);
+  max-width: 36ch;
+  line-height: 1.35;
+}
+
+.petropilot-chat-feed {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  scroll-behavior: smooth;
+  background: linear-gradient(180deg, var(--pp-card-muted) 0%, #fff 18%);
+}
+
+.petropilot-msg {
+  max-width: min(94%, 680px);
+  border-radius: 14px;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--pp-border);
+}
+
+.petropilot-msg--assistant {
+  align-self: flex-start;
+  background: #fff;
+  border-left: 3px solid var(--pp-accent);
+}
+
+.petropilot-msg--user {
+  align-self: flex-end;
+  background: linear-gradient(
+    135deg,
+    rgba(37, 99, 235, 0.08) 0%,
+    rgba(59, 130, 246, 0.06) 100%
+  );
+  border-color: rgba(59, 130, 246, 0.2);
+}
+
+.petropilot-msg-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pp-ink-soft);
+  margin-bottom: 0.45rem;
+}
+
+.petropilot-msg-body {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.90625rem;
+  line-height: 1.55;
+  color: var(--pp-ink);
+}
+
+.petropilot-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.8125rem;
+  color: var(--pp-ink-soft);
+  background: var(--pp-card-muted);
+  border-radius: 12px;
+  border: 1px dashed var(--pp-border);
+}
+
+.petropilot-composer {
+  display: flex;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-top: 1px solid var(--pp-border);
+  background: #fff;
+}
+
+.petropilot-composer textarea {
+  flex: 1;
+  min-height: 48px;
+  max-height: 160px;
+  resize: vertical;
+  border-radius: 12px;
+  border: 1px solid var(--pp-border);
+  background: var(--pp-card-muted);
+  padding: 0.75rem 0.9rem;
+  color: var(--pp-ink);
+  font-size: 0.90625rem;
+  line-height: 1.45;
+  font-family: inherit;
+}
+
+.petropilot-composer textarea::placeholder {
+  color: rgba(71, 85, 105, 0.65);
+}
+
+.petropilot-composer textarea:focus {
+  outline: none;
+  border-color: var(--pp-border-strong);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.petropilot-send-btn {
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: linear-gradient(145deg, var(--pp-accent-deep) 0%, var(--pp-accent) 100%);
+  box-shadow:
+    0 6px 20px -6px rgba(37, 99, 235, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.petropilot-send-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.petropilot-send-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.petropilot-send-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.petropilot-error {
+  margin: 0.35rem 1rem 0;
+  padding: 0.5rem 0.85rem;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+/* Side panels in rail */
+.petropilot-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.petropilot-panel {
+  border-radius: 16px;
+  border: 1px solid var(--pp-border);
+  background: var(--pp-card);
+  box-shadow: var(--pp-shadow);
+  padding: 1rem 1.1rem;
+}
+
+.petropilot-panel h3,
+.petropilot-panel h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pp-ink);
+}
+
+.petropilot-panel p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--pp-ink-soft);
+}
+
+.petropilot-dropzone {
+  margin-top: 0.85rem;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(59, 130, 246, 0.35);
+  background: rgba(239, 246, 255, 0.55);
+  padding: 1.35rem 1rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  color: rgba(255, 255, 255, 0.8);
+  gap: 0.5rem;
   cursor: pointer;
-  transition: border 0.2s ease;
+  color: var(--pp-ink);
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
-.upload-dropzone:hover {
-  border-color: rgba(255, 255, 255, 0.8);
+.petropilot-dropzone:hover,
+.petropilot-dropzone--active {
+  border-color: var(--pp-accent);
+  background: rgba(219, 234, 254, 0.65);
 }
 
-.upload-dropzone input {
+.petropilot-dropzone input {
   display: none;
 }
 
-.attachment-list {
-  margin-top: 16px;
+.petropilot-list {
+  margin-top: 0.85rem;
+  max-height: 200px;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-height: 260px;
-  overflow-y: auto;
+  gap: 0.45rem;
 }
 
-.attachment-item {
+.petropilot-att {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 16px;
-  padding: 12px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid var(--pp-border);
+  background: var(--pp-card-muted);
 }
 
-.attachment-meta {
+.petropilot-att-meta {
   display: flex;
   align-items: center;
-  gap: 12px;
-  color: rgba(255, 255, 255, 0.9);
+  gap: 0.5rem;
+  color: var(--pp-ink);
+  min-width: 0;
 }
 
-.attachment-meta small {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.icon-btn {
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.7);
-  cursor: pointer;
-}
-
-.footnote {
-  margin-top: 12px;
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.prompt-card p {
-  color: rgba(255, 255, 255, 0.7);
-  line-height: 1.5;
-}
-
-.full-width {
-  width: 100%;
-  text-align: center;
-  justify-content: center;
-}
-
-.empty-state {
-  color: rgba(255, 255, 255, 0.5);
+.petropilot-att-meta p {
   margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--pp-ink);
 }
 
+.petropilot-att-meta small {
+  font-size: 0.65rem;
+  color: var(--pp-ink-soft);
+}
+
+.petropilot-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pp-ink-soft);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.petropilot-icon-btn:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+
+.petropilot-footnote {
+  margin-top: 0.75rem;
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  color: var(--pp-ink-soft);
+}
+
+.petropilot-empty {
+  margin: 0;
+  padding: 0.85rem;
+  font-size: 0.75rem;
+  text-align: center;
+  color: rgba(71, 85, 105, 0.55);
+  background: var(--pp-card-muted);
+  border-radius: 10px;
+  border: 1px dashed var(--pp-border);
+}
