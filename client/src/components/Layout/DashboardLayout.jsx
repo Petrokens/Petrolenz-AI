@@ -8,7 +8,7 @@ import SidebarDrawer from '@/components/Layout/SidebarDrawer';
 import DashboardFooter from '@/components/Layout/DashboardFooter';
 import { Outlet } from 'react-router-dom';
 import { useDashboardTheme } from '@/lib/useDashboardTheme';
-import { isMainDashboardShell, isTbeTqWorkspace } from '@/lib/dashboardPaths';
+import { isMainDashboardShell, isTbeTqWorkspace, TBE_TQ_REPORTS } from '@/lib/dashboardPaths';
 import { SidebarDrawerProvider } from '@/context/SidebarDrawerContext';
 import { TbeTqShellProvider } from '@/context/TbeTqShellContext';
 
@@ -26,6 +26,7 @@ export default function DashboardLayout() {
   }
 
   const lightHubShell = isMainDashboardShell(pathname);
+  const showTbeTqRightRail = pathname !== TBE_TQ_REPORTS;
 
   if (tbeTqShell) {
     return (
@@ -39,7 +40,7 @@ export default function DashboardLayout() {
               <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#f4f4f5] px-4 py-5 sm:px-6 sm:py-6 dark:bg-zinc-950">
                 <Outlet />
               </main>
-              <TbeTqRightRail />
+              {showTbeTqRightRail ? <TbeTqRightRail /> : null}
             </div>
             <DashboardFooter />
           </div>
