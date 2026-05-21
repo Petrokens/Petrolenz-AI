@@ -14,9 +14,11 @@ import {
 import { partitionPackageUpload } from '../../utils/partitionPackageUpload';
 import TbeUploadedDocumentsPanel from '@/components/Dashboard/TbeUploadedDocumentsPanel';
 import {
-  TBE_BID_PACKAGE_DOCUMENT_TYPE,
+  TBE_BID_PACKAGE_UPLOAD_LABEL,
+  TBE_DEFAULT_WORKFLOW_DOCUMENT_TYPE,
   TBE_MAX_PACKAGE_FILES,
 } from '../../config/tbeRequiredDocuments';
+import { inferPackageFileTypesLabel } from '../../utils/inferPackageFileTypes';
 import {
   AlertTriangle,
   BarChart3,
@@ -67,7 +69,7 @@ async function getPdfPageCount(file) {
 
 /** System workflow (infographic steps 1–5 = TBE run, 6–8 = TQ run). Regexes match streaming log output. */
 const TBE_PHASE1_STEPS = [
-  { key: 'package', label: TBE_BID_PACKAGE_DOCUMENT_TYPE, detail: 'MR, vendor docs & TQ replies', re: null },
+  { key: 'package', label: TBE_BID_PACKAGE_UPLOAD_LABEL, detail: 'MR, vendor docs & TQ replies', re: null },
   {
     key: 'cover',
     label: 'Data Extraction',
@@ -342,7 +344,10 @@ export default function TbeTqRunner({
   const packageFileRef = useRef(null);
   const packageFolderRef = useRef(null);
 
-  const resolvedDocumentType = TBE_BID_PACKAGE_DOCUMENT_TYPE;
+  const resolvedDocumentType = useMemo(() => {
+    const fromFiles = inferPackageFileTypesLabel(mainDocuments);
+    return fromFiles || TBE_DEFAULT_WORKFLOW_DOCUMENT_TYPE;
+  }, [mainDocuments]);
   const locked = Boolean(mainDocuments.length > 0 && !fileValidationMessage);
   const canRun =
     Boolean(mainDocuments.length > 0) &&
@@ -784,7 +789,7 @@ return (
             <div className="col-span-12 flex flex-col lg:col-span-6">
                 <div
                   role="group"
-                  aria-label={`${TBE_BID_PACKAGE_DOCUMENT_TYPE} area`}
+                  aria-label={`${TBE_BID_PACKAGE_UPLOAD_LABEL} upload area`}
                   onDragEnter={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -806,10 +811,15 @@ return (
                   }`}
                 >
                   <Paperclip className="mx-auto mb-3 h-10 w-10 text-amber-700 dark:text-amber-400 sm:h-12 sm:w-12" aria-hidden />
-                  <span className="text-base font-semibold text-stone-800 dark:text-stone-100">{TBE_BID_PACKAGE_DOCUMENT_TYPE}</span>
+                  <span className="text-base font-semibold text-stone-800 dark:text-stone-100">{TBE_BID_PACKAGE_UPLOAD_LABEL}</span>
                   <span className="mt-2 text-sm text-stone-500 dark:text-zinc-500">
-                    Drag &amp; drop any files or an entire folder here — all file types supported
+                    Drag &amp; drop any files or an entire folder here — PDF, Word, Excel, CAD, images, and more
                   </span>
+                  {mainDocuments.length > 0 ? (
+                    <span className="mt-1 text-xs font-medium text-amber-900 dark:text-amber-200/90">
+                      Document type: {resolvedDocumentType}
+                    </span>
+                  ) : null}
                   <input
                     ref={packageFileRef}
                     id="tbe-package-file"

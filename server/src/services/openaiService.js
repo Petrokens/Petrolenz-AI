@@ -251,10 +251,10 @@ Compliant | Partial | Not Compliant | Not Stated | N/A
 
 MANDATORY MARKDOWN SECTIONS (human-readable summary — use these exact headings in order)
 # SECTION 1: INPUT ASSUMPTIONS & EVALUATION HEADER
-Evaluation date, document issue, assumptions (max 6 bullets if needed). Tool: Petrolenz TBE & TQ Unified Report Engine.
+Markdown pipe table Item | Value — rows (at minimum): Evaluation date | (ISO date) | Document issue / revision | (infer from bid package or N/A) | Tool | Petrolenz TBE & TQ Unified Report Engine. After the table, add **Assumptions** as bullets only if inputs are missing or ambiguous (max 6).
 
 # SECTION 2: TBE COVER SHEET
-Pipe table Field | Value — rows: Project | Package | Document No. (TBE-[PROJECT]-[PKG]-[SEQ]) | Vendor (primary or "Multi-vendor") | MR No. | Datasheet No. | Rev/Date | Prepared By / Checked By / Approved By (TBD placeholders).
+Pipe table Field | Value — rows: Project | Package | Document type | (uploaded file formats only: PDF, Word, Excel, CAD, etc. — use the value from the prompt; NEVER "Document Upload") | Document No. (TBE-[PROJECT]-[PKG]-[SEQ]) | Vendor (primary or "Multi-vendor") | MR No. | Datasheet No. | Rev/Date | Prepared By / Checked By / Approved By (TBD placeholders).
 
 # SECTION 3: TBE COMPARISON TABLE
 Multi-vendor comparison matching bid-desk layout:
@@ -338,10 +338,7 @@ General Information, Scope of Work, Operating Conditions, Design Conditions, Tec
 
 MANDATORY OUTPUT — USE THESE MARKDOWN HEADINGS IN THIS EXACT ORDER
 # SECTION 1: INPUT ASSUMPTIONS & EVALUATION HEADER
-- **Evaluation date:** (ISO-style or clear calendar date)
-- **Document revision / issue:** (infer or N/A)
-- If inputs are missing or ambiguous, start with a short **Assumptions:** bullet list (max 6 bullets), then continue.
-- Note in one line: "TQ / CQ lists will be issued in Phase 2 after this TBE package is approved for query generation."
+Markdown pipe table Item | Value — rows: Evaluation date | (ISO-style date) | Document revision / issue | (infer or N/A) | Tool | Petrolenz TBE Report Engine — Phase 1. If inputs are missing or ambiguous, add **Assumptions** bullets below the table (max 6). One line after table: "TQ / CQ lists will be issued in Phase 2 after this TBE package is approved for query generation."
 
 # SECTION 2: TBE COVER SHEET
 Markdown pipe table Field | Value with rows: Project | Package | Document No. (TBE-[PROJECT]-[PKG]-[SEQ]) | Vendor | MR No. | Datasheet No. | Rev/Date | Prepared By / Checked By / Approved By (TBD if unknown)
@@ -363,14 +360,13 @@ Condition Summary Table: Parameter | Required (MR) | Vendor Offered | Margin | S
 # SECTION 7: DISCLAIMER
 Generated from extracted text; does not replace bid committee or legal sign-off.
 
-TOOL LINE (SECTION 1): Petrolenz TBE Report Engine — Phase 1
 `;
 
 const TBE_ONLY_FORMAT_GUARDRAIL = `
 OUTPUT FORMAT (STRICT) — TBE PHASE ONLY
 - Markdown only (no JSON/XML; no full-document code fences).
 - Top-level headings exactly: "# SECTION 1: INPUT ASSUMPTIONS & EVALUATION HEADER" through "# SECTION 7: DISCLAIMER".
-- SECTION 2, 3, 4 MUST use Markdown pipe tables with header row, --- divider, ≥1 data row.
+- SECTION 1, 2, 3, 4 MUST use Markdown pipe tables with header row, --- divider, ≥1 data row.
 - SECTION 3 header row must match the master prompt exactly.
 - Do not output TQ or CQ numbered lists in this phase.
 `;
@@ -413,7 +409,7 @@ const TBE_TQ_OUTPUT_FORMAT_GUARDRAIL = `
 OUTPUT FORMAT ENFORCEMENT (STRICT) — UNIFIED TBE & TQ
 - Return Markdown sections 1–9 as specified, then the json tbe-report-data fenced block (required).
 - Headings exactly "# SECTION 1:" through "# SECTION 9:" — do not skip numbers.
-- SECTION 2–7 MUST use Markdown pipe tables (header | --- | ≥1 data row).
+- SECTION 1–7 MUST use Markdown pipe tables (header | --- | ≥1 data row).
 - SECTION 3 must be the multi-vendor TBE COMPARISON TABLE (not the old single-vendor compliance matrix).
 - For missing values use "N/A". The tbe-report-data JSON must be valid and complete.
 - Do not wrap the entire response in an outer code fence.
@@ -506,7 +502,7 @@ async function generateProcessQcReport({
   let input = `
 ${masterBlock}
 ${budgetNote}
-Document type: ${documentType}
+Uploaded file formats (Document type field value): ${documentType}
 Main document file(s): ${mainDocumentName}
 Support document file(s): ${supportDocumentName || 'Not provided'}
 

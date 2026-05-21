@@ -11,7 +11,14 @@ export const TBE_REQUIRED_DOCUMENTS = [
   'Deviation List',
 ];
 
-export const TBE_BID_PACKAGE_DOCUMENT_TYPE = 'Document Upload';
+/** Upload zone title (not stored as document_type). */
+export const TBE_BID_PACKAGE_UPLOAD_LABEL = 'Bid package';
+
+/** Fallback when no files are attached yet (workflow is identified separately). */
+export const TBE_DEFAULT_WORKFLOW_DOCUMENT_TYPE = 'TBE / TQ';
+
+/** @deprecated Use TBE_BID_PACKAGE_UPLOAD_LABEL + inferPackageFileTypesLabel — kept for imports. */
+export const TBE_BID_PACKAGE_DOCUMENT_TYPE = TBE_BID_PACKAGE_UPLOAD_LABEL;
 
 /** Aligns with server multer limits: 15 main + 35 support slots. */
 export const TBE_MAX_PACKAGE_FILES = 50;

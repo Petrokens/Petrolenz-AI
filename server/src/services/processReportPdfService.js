@@ -16,6 +16,8 @@ const MARKDOWN_TABLE_LINE = /^\s*\|.*\|\s*$/;
 const MARKDOWN_TABLE_DIVIDER = /^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*$/;
 const BOLD_KEY_VALUE_LINE = /^\s*\*\*([^*]+):\*\*\s*(.*)\s*$/;
 const SPACED_KEY_VALUE_LINE = /^([^:][^]*?)\s{2,}(.+)$/;
+/** Evaluation header lines: "Evaluation date: 2026-05-21" (not URLs or markdown headings). */
+const PLAIN_KEY_VALUE_LINE = /^\s*([A-Za-z][A-Za-z0-9\s/&.'-]{2,80}):\s+(.+)\s*$/;
 
 /** Strip inline markdown markers that PDFKit cannot render directly. */
 function plainLine(line) {
@@ -37,13 +39,20 @@ function splitTableCells(line) {
     .map((cell) => plainLine(cell.trim()));
 }
 
-const TABLE_CELL_PAD_X = 5;
-const TABLE_CELL_PAD_Y = 5;
-const TABLE_MIN_ROW_HEIGHT = 16;
-const FOOTER_RESERVE = 96;
+const TABLE_CELL_PAD_X = 7;
+const TABLE_CELL_PAD_Y = 7;
+const TABLE_CELL_LINE_GAP = 3;
+const TABLE_MIN_ROW_HEIGHT = 20;
+const TABLE_FONT_FLOOR = 8;
+const FOOTER_FONT_SIZE = 7;
+const FOOTER_BOTTOM_PAD = 4;
+const FOOTER_TEXT_BAND = 8;
+const FOOTER_RULE_GAP_ABOVE_TEXT = 4;
+const FOOTER_CONTENT_GAP = 4;
+const FOOTER_RESERVE =
+  FOOTER_CONTENT_GAP + FOOTER_RULE_GAP_ABOVE_TEXT + FOOTER_TEXT_BAND + FOOTER_BOTTOM_PAD;
 const CONTENT_START_Y = 58;
 const HEADER_Y = 16;
-const FOOTER_RULE_GAP = 10;
 const UNICODE_BULLET_PREFIX = /^[\u2022\u2023\u25E6\u2043\u2219]\s+(.+)$/;
 
 function pageMargins(margin) {
@@ -62,6 +71,8 @@ function getPageLayout(doc, margin) {
   const left = m.left ?? margin;
   const right = m.right ?? margin;
   const bottom = m.bottom ?? margin + FOOTER_RESERVE;
+  const footerY = pageHeight - FOOTER_BOTTOM_PAD - FOOTER_TEXT_BAND;
+  const footerRuleY = footerY - FOOTER_RULE_GAP_ABOVE_TEXT;
   return {
     pageWidth,
     pageHeight,
@@ -69,43 +80,46 @@ function getPageLayout(doc, margin) {
     marginRight: right,
     textWidth: pageWidth - left - right,
     bottomLimit: pageHeight - bottom,
-    footerY: pageHeight - margin - 42,
-    footerRuleY: pageHeight - margin - FOOTER_RESERVE + FOOTER_RULE_GAP,
+    footerY,
+    footerRuleY,
   };
 }
 
-/** Scale table font to fit portrait width; driven by column count and content width. */
+/** Portrait table font — larger base size; only modest shrink for very wide tables. */
 function tableFontSize(colCount, textWidth) {
   const density = colCount / Math.max(textWidth / 72, 1);
-  if (colCount >= 12 || density > 0.2) return 5;
-  if (colCount >= 10) return 5.5;
-  if (colCount >= 8) return 6;
-  if (colCount >= 6) return 6.5;
-  if (colCount >= 5) return 7.5;
-  if (colCount >= 4) return 8;
-  return 9;
+  let size = 11;
+  if (colCount >= 12 || density > 0.28) size = 8.5;
+  else if (colCount >= 10) size = 9;
+  else if (colCount >= 8) size = 9.5;
+  else if (colCount >= 6) size = 10;
+  else if (colCount >= 5) size = 10.5;
+  else if (colCount >= 4) size = 10.5;
+  return Math.max(TABLE_FONT_FLOOR, size);
 }
 
-function computeColumnWeights(headers, rows) {
+function computeColumnWeights(headers, rows, doc = null, fontSize = 10) {
   const colCount = Math.max(1, headers.length);
-  const weights = new Array(colCount).fill(10);
-  const bump = (cells) => {
+  const weights = new Array(colCount).fill(12);
+  const bump = (cells, bold = false) => {
     cells.forEach((cell, i) => {
       if (i >= colCount) return;
       const text = plainLine(cell || '');
       const wordCount = text.split(/\s+/).filter(Boolean).length;
-      const chars = Math.min(text.length, 140);
-      weights[i] = Math.max(weights[i], Math.sqrt(chars) * 2.8 + Math.min(wordCount, 8) * 3);
+      const chars = Math.min(text.length, 200);
+      let score = Math.sqrt(chars) * 3.2 + Math.min(wordCount, 12) * 3.5;
+      if (doc) {
+        doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(fontSize);
+        score = Math.max(score, doc.widthOfString(text) * 0.85);
+      }
+      weights[i] = Math.max(weights[i], score);
     });
   };
-  bump(headers);
-  rows.forEach(bump);
-  if (colCount > 2) weights[0] *= 1.55;
+  bump(headers, true);
+  rows.forEach((row) => bump(row, false));
+  if (colCount > 2) weights[0] *= 1.45;
   if (colCount >= 6) {
-    weights[0] *= 1.15;
-    for (let i = 1; i < colCount; i += 1) {
-      weights[i] *= 0.92;
-    }
+    weights[0] *= 1.1;
   }
   return weights;
 }
@@ -128,23 +142,251 @@ function ensurePortraitPage(doc, margins, addContentPage) {
   }
 }
 
-function computeColumnWidths(weights, textWidth, colCount = weights.length) {
-  const total = weights.reduce((sum, w) => sum + w, 0) || 1;
-  const minCol =
-    colCount >= 10
-      ? Math.max(20, textWidth / colCount * 0.55)
-      : colCount >= 6
-        ? Math.max(24, textWidth / colCount * 0.65)
-        : Math.min(36, textWidth / weights.length);
-  let widths = weights.map((w) => Math.max(minCol, (w / total) * textWidth));
+const COMPLIANCE_STATUS_RE =
+  /^(compliant|partial|not\s+compliant|not\s+stated|n\/a|hold|recommended|not\s+recommended)$/i;
+
+function longestTokenWidth(doc, text, font, fontSize) {
+  doc.font(font).fontSize(fontSize);
+  const tokens = plainLine(text)
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!tokens.length) return 0;
+  return Math.max(...tokens.map((token) => doc.widthOfString(token)));
+}
+
+function classifyTableColumn(header) {
+  const h = plainLine(header || '').toLowerCase();
+  if (/compliance/i.test(h)) return 'compliance';
+  if (/remark|detail/i.test(h)) return 'remarks';
+  if (/^no\.?$|^#|^sr\.?$|^\d+$/.test(h.trim())) return 'index';
+  if (/priority/i.test(h)) return 'priority';
+  if (/^tq\s*ref\b|tq\s*reference/i.test(h)) return 'tqRef';
+  if (/^topic$/i.test(h.trim()) || (/\btopic\b/i.test(h) && !/commercial/i.test(h))) return 'cqTopic';
+  if (/reference/i.test(h)) return 'reference';
+  if (/commercial\s*query/i.test(h)) return 'query';
+  if (/vendor\s*reply|reply\s*summary/i.test(h)) return 'query';
+  if (/technical\s*query|^query$/i.test(h)) return 'query';
+  return 'flex';
+}
+
+const NARROW_COLUMN_MAX_WIDTH = {
+  tqRef: 68,
+  cqTopic: 96,
+};
+
+function measureColumnMinWidths(doc, headers, rows, textWidth, fontSize) {
+  const colCount = Math.max(1, headers.length);
+  const colTypes = headers.map((h) => classifyTableColumn(h));
+  const mins = new Array(colCount).fill(40);
+  const pad = TABLE_CELL_PAD_X * 2 + 12;
+
+  doc.font('Helvetica-Bold').fontSize(fontSize);
+  const compliantW = doc.widthOfString('Compliant') + pad;
+  const notCompliantW = doc.widthOfString('Not Compliant') + pad;
+  doc.font('Helvetica').fontSize(fontSize);
+  const importantW = doc.widthOfString('Important') + pad;
+  const criticalW = doc.widthOfString('Critical') + pad;
+
+  for (let i = 0; i < colCount; i += 1) {
+    const header = plainLine(headers[i] || '');
+    const type = colTypes[i];
+
+    doc.font('Helvetica-Bold').fontSize(fontSize);
+    const headerWords = longestTokenWidth(doc, header, 'Helvetica-Bold', fontSize) + pad;
+    const headerLine = doc.widthOfString(header) + pad;
+
+    if (type === 'compliance') {
+      mins[i] = Math.max(mins[i], compliantW, notCompliantW, headerWords, 76);
+    } else if (type === 'remarks') {
+      mins[i] = Math.max(mins[i], headerWords, 92);
+    } else if (type === 'index') {
+      mins[i] = Math.max(mins[i], headerWords, 34);
+    } else if (type === 'priority') {
+      mins[i] = Math.max(mins[i], headerWords, importantW, criticalW, 88);
+    } else if (type === 'tqRef' || type === 'cqTopic') {
+      doc.font('Helvetica').fontSize(fontSize);
+      const sampleW =
+        type === 'tqRef'
+          ? doc.widthOfString('TQ-000') + pad
+          : doc.widthOfString('Delivery schedule') + pad;
+      const cap = NARROW_COLUMN_MAX_WIDTH[type];
+      mins[i] = Math.min(Math.max(mins[i], sampleW, headerWords, 44), cap);
+    } else if (type === 'reference') {
+      mins[i] = Math.max(mins[i], headerWords, 96, Math.min(headerLine, textWidth * 0.3));
+    } else if (type === 'query') {
+      mins[i] = Math.max(mins[i], headerWords, textWidth * 0.2);
+    } else {
+      mins[i] = Math.max(mins[i], headerWords, 52);
+    }
+  }
+
+  for (const row of rows) {
+    for (let i = 0; i < colCount; i += 1) {
+      const cell = plainLine(row[i] || '-');
+      const tokenW = longestTokenWidth(doc, cell, 'Helvetica', fontSize) + pad;
+      mins[i] = Math.max(mins[i], tokenW);
+      if (COMPLIANCE_STATUS_RE.test(cell.trim())) {
+        doc.font('Helvetica').fontSize(fontSize);
+        mins[i] = Math.max(mins[i], doc.widthOfString(cell.trim()) + pad);
+      }
+      if (colTypes[i] === 'priority') {
+        doc.font('Helvetica').fontSize(fontSize);
+        mins[i] = Math.max(mins[i], doc.widthOfString(cell.trim()) + pad, importantW, criticalW);
+      }
+      const narrowCap = NARROW_COLUMN_MAX_WIDTH[colTypes[i]];
+      if (narrowCap) {
+        mins[i] = Math.min(mins[i], narrowCap);
+      }
+    }
+  }
+
+  return { mins, colTypes };
+}
+
+function applyNarrowColumnCaps(widths, colTypes, textWidth, primaryIdx) {
+  const out = [...widths];
+  let reclaimed = 0;
+  for (let i = 0; i < out.length; i += 1) {
+    const cap = NARROW_COLUMN_MAX_WIDTH[colTypes[i]];
+    if (cap && out[i] > cap) {
+      reclaimed += out[i] - cap;
+      out[i] = cap;
+    }
+  }
+  if (reclaimed > 0.5 && primaryIdx >= 0 && primaryIdx < out.length) {
+    out[primaryIdx] += reclaimed;
+  }
+  const sum = out.reduce((s, w) => s + w, 0);
+  if (Math.abs(sum - textWidth) > 0.5 && primaryIdx >= 0 && primaryIdx < out.length) {
+    out[primaryIdx] += textWidth - sum;
+  }
+  return out;
+}
+
+function findPrimaryFlexColumnIndex(headers, colTypes) {
+  let idx = colTypes.findIndex((t) => t === 'query' || t === 'flex');
+  if (idx >= 0) return idx;
+  let best = 0;
+  let bestLen = -1;
+  headers.forEach((h, i) => {
+    if (colTypes[i] === 'index' || colTypes[i] === 'priority' || colTypes[i] === 'tqRef' || colTypes[i] === 'cqTopic') {
+      return;
+    }
+    const len = plainLine(h).length;
+    if (len > bestLen) {
+      bestLen = len;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** Allocate column widths: fixed cols keep mins, primary column absorbs remaining page width. */
+function layoutFlexibleTableColumns(headers, mins, colTypes, textWidth) {
+  const floors = [...mins];
+  const primary = findPrimaryFlexColumnIndex(headers, colTypes);
+
+  let widths = [...floors];
+  const fixedSum = widths.reduce((sum, w, i) => (i === primary ? sum : sum + w), 0);
+  widths[primary] = Math.max(floors[primary] * 0.5, textWidth - fixedSum);
+
+  let sum = widths.reduce((s, w) => s + w, 0);
+  if (sum > textWidth + 0.5) {
+    let overflow = sum - textWidth;
+    const shrinkOrder = widths
+      .map((w, i) => ({ i, w, type: colTypes[i], slack: w - floors[i] }))
+      .filter((c) => c.i !== primary && c.slack > 0.5)
+      .sort((a, b) => {
+        const pri = {
+          flex: 0,
+          query: 1,
+          reference: 2,
+          remarks: 3,
+          compliance: 4,
+          index: 5,
+          tqRef: 5,
+          cqTopic: 5,
+          priority: 6,
+        };
+        return (pri[a.type] ?? 2) - (pri[b.type] ?? 2) || b.slack - a.slack;
+      });
+
+    for (const col of shrinkOrder) {
+      if (overflow <= 0.5) break;
+      const cut = Math.min(col.slack, overflow);
+      widths[col.i] -= cut;
+      overflow -= cut;
+    }
+    if (overflow > 0.5) {
+      widths[primary] = Math.max(floors[primary] * 0.75, widths[primary] - overflow);
+    }
+  }
+
+  sum = widths.reduce((s, w) => s + w, 0);
+  if (sum < textWidth - 0.5) {
+    widths[primary] += textWidth - sum;
+  } else if (sum > textWidth + 0.5) {
+    const scale = textWidth / sum;
+    widths = widths.map((w, i) => w * scale);
+  }
+
+  widths = normalizeWidthsToPage(widths, textWidth);
+  return applyNarrowColumnCaps(widths, colTypes, textWidth, primary);
+}
+
+function normalizeWidthsToPage(widths, textWidth) {
+  const rounded = widths.map((w) => Math.max(8, w));
+  let sum = rounded.reduce((s, w) => s + w, 0);
+  if (sum <= 0) return [textWidth];
+  if (Math.abs(sum - textWidth) > 0.5) {
+    const scale = textWidth / sum;
+    const scaled = rounded.map((w) => w * scale);
+    const drift = textWidth - scaled.reduce((s, w) => s + w, 0);
+    scaled[scaled.length - 1] += drift;
+    return scaled;
+  }
+  return rounded;
+}
+
+function textWidthCapEstimate(text, fontSize) {
+  const len = String(text || '').length;
+  return Math.sqrt(Math.max(len, 1)) * fontSize * 0.62 + TABLE_CELL_PAD_X * 2 + 14;
+}
+
+function distributeExtraColumnWidth(widths, textWidth, contentMins, weights) {
   const sum = widths.reduce((s, w) => s + w, 0);
+  const extra = textWidth - sum;
+  if (extra <= 0.5) return widths;
+  const flex = widths.map((w, i) => Math.max(w, (contentMins?.[i] ?? 0) * 0.5 + (weights[i] ?? 1)));
+  const flexTotal = flex.reduce((s, v) => s + v, 0) || 1;
+  return widths.map((w, i) => w + (flex[i] / flexTotal) * extra);
+}
+
+function computeColumnWidths(weights, textWidth, colCount = weights.length, contentMins = null) {
+  const floors = Array.isArray(contentMins) ? contentMins : new Array(colCount).fill(0);
+  const total = weights.reduce((sum, w) => sum + w, 0) || 1;
+
+  let widths = weights.map((w, i) => {
+    const weightShare = (w / total) * textWidth;
+    return Math.max(floors[i] || 0, weightShare);
+  });
+
+  let sum = widths.reduce((s, w) => s + w, 0);
   if (sum > textWidth) {
     const scale = textWidth / sum;
-    widths = widths.map((w) => w * scale);
-  } else if (sum < textWidth) {
-    widths[widths.length - 1] += textWidth - sum;
+    widths = widths.map((w, i) => Math.max(floors[i] || 0, w * scale));
+    sum = widths.reduce((s, w) => s + w, 0);
+  }
+
+  if (sum < textWidth) {
+    return distributeExtraColumnWidth(widths, textWidth, floors, weights);
   }
   return widths;
+}
+
+function computeFlexibleColumnWidths(doc, headers, rows, textWidth, fontSize) {
+  const { mins, colTypes } = measureColumnMinWidths(doc, headers, rows, textWidth, fontSize);
+  return layoutFlexibleTableColumns(headers, mins, colTypes, textWidth);
 }
 
 function columnOffsets(colWidths, leftMargin) {
@@ -155,6 +397,123 @@ function columnOffsets(colWidths, leftMargin) {
     x += w;
   });
   return offsets;
+}
+
+function findNextNonBlankBlock(blocks, fromIndex) {
+  for (let i = fromIndex + 1; i < blocks.length; i += 1) {
+    if (blocks[i].type !== 'blank') return blocks[i];
+  }
+  return null;
+}
+
+function findKeyValueStartIndex(blocks, fromIndex) {
+  for (let i = fromIndex + 1; i < blocks.length; i += 1) {
+    if (blocks[i]?.type === 'keyValue') return i;
+    if (blocks[i]?.type !== 'blank' && blocks[i]?.type !== 'paragraph') return -1;
+  }
+  return -1;
+}
+
+function collectKeyValueGroupFromBlocks(blocks, startIndex) {
+  const group = [];
+  let i = startIndex;
+  while (i < blocks.length && blocks[i]?.type === 'keyValue') {
+    group.push(blocks[i]);
+    i += 1;
+  }
+  return group;
+}
+
+function measureKeyValueRowHeight(doc, row, kvWidths, kvFontSize) {
+  const labelText = plainLine(row.label || '-');
+  const valueText = plainLine(row.value || '-');
+  const labelH = measureCellTextHeight(
+    doc,
+    labelText,
+    kvWidths[0] - TABLE_CELL_PAD_X * 2,
+    'Helvetica-Bold',
+    kvFontSize,
+    'left',
+  );
+  const valueH = measureCellTextHeight(
+    doc,
+    valueText,
+    kvWidths[1] - TABLE_CELL_PAD_X * 2,
+    'Helvetica',
+    kvFontSize,
+    'left',
+  );
+  return Math.max(
+    TABLE_MIN_ROW_HEIGHT,
+    labelH + TABLE_CELL_PAD_Y * 2,
+    valueH + TABLE_CELL_PAD_Y * 2,
+  );
+}
+
+/** Total height for a Field/Value table — used to avoid splitting across pages. */
+function measureKeyValueGroupTotalHeight(doc, keyValueGroup, textWidth, kvFontSize = 11) {
+  if (!keyValueGroup.length) return 0;
+  const [col1Width, col2Width] = computeKeyValueColumnWidths(
+    doc,
+    keyValueGroup,
+    textWidth,
+    kvFontSize,
+  );
+  const kvWidths = [col1Width, col2Width];
+  const headerHeight = measureRowHeight(
+    doc,
+    ['Field', 'Value'],
+    kvWidths,
+    'Helvetica-Bold',
+    kvFontSize,
+    2,
+  );
+  let total = headerHeight;
+  for (const row of keyValueGroup) {
+    total += measureKeyValueRowHeight(doc, row, kvWidths, kvFontSize);
+  }
+  return total + 10;
+}
+
+function normalizeTableBlock(tableLines) {
+  const headers = splitTableCells(tableLines[0] || '');
+  const hasDivider = MARKDOWN_TABLE_DIVIDER.test(tableLines[1] || '');
+  const rowLines = hasDivider ? tableLines.slice(2) : tableLines.slice(1);
+  const rows = rowLines.map(splitTableCells);
+  const colCount = Math.max(headers.length, ...rows.map((r) => r.length), 1);
+  const normalizedHeaders = Array.from({ length: colCount }, (_, i) => headers[i] || '-');
+  const normalizedRows = rows.map((row) =>
+    Array.from({ length: colCount }, (_, i) => row[i] || '-'),
+  );
+  return { normalizedHeaders, normalizedRows, colCount };
+}
+
+/** Header + first data row height — used to avoid orphan table headers above the footer. */
+function measureTableLeadIn(doc, tableBlock, margin) {
+  const { normalizedHeaders, normalizedRows, colCount } = normalizeTableBlock(tableBlock.lines || []);
+  const layout = getPageLayout(doc, margin);
+  const fontSize = tableFontSize(colCount, layout.textWidth);
+  const colWidths = computeFlexibleColumnWidths(
+    doc,
+    normalizedHeaders,
+    normalizedRows,
+    layout.textWidth,
+    fontSize,
+  );
+  const columnAligns = inferColumnAlignments(normalizedHeaders, normalizedRows);
+  const headerHeight = measureRowHeight(
+    doc,
+    normalizedHeaders,
+    colWidths,
+    'Helvetica-Bold',
+    fontSize,
+    colCount,
+    columnAligns,
+  );
+  const firstRowHeight = normalizedRows.length
+    ? measureRowHeight(doc, normalizedRows[0], colWidths, 'Helvetica', fontSize, colCount, columnAligns)
+    : TABLE_MIN_ROW_HEIGHT;
+  return headerHeight + firstRowHeight;
 }
 
 /**
@@ -257,33 +616,182 @@ function renderBulletList(doc, bullets, layout, options, addContentPage) {
   doc.x = marginLeft;
 }
 
-function measureRowHeight(doc, cells, colWidths, font, fontSize, colCount) {
+function measureRowHeight(doc, cells, colWidths, font, fontSize, colCount, columnAligns = null) {
   doc.font(font).fontSize(fontSize);
   let maxH = TABLE_MIN_ROW_HEIGHT;
   for (let c = 0; c < colCount; c += 1) {
     const innerW = Math.max(8, colWidths[c] - TABLE_CELL_PAD_X * 2);
     const h = doc.heightOfString(plainLine(cells[c] || '-'), {
       width: innerW,
-      lineGap: 1,
+      lineGap: TABLE_CELL_LINE_GAP,
+      align: columnAligns?.[c] || 'left',
     });
     maxH = Math.max(maxH, h + TABLE_CELL_PAD_Y * 2);
   }
   return maxH;
 }
 
-function drawTableRow(doc, y, cells, colWidths, colOffsets, rowHeight, font, fontSize, colCount, margin) {
+const CENTER_HEADER_RE =
+  /^(no\.?|#|s\.?\s*no\.?|sr\.?|item|ref\.?|priority|status|rank|id|verdict|yes\/no|action)$/i;
+
+function isNumericTableCell(text) {
+  const t = String(text || '').trim();
+  if (!t || t === '-' || /^n\/?a$/i.test(t)) return false;
+  if (!/\d/.test(t)) return false;
+  const stripped = t.replace(/[,$€£%+\-–—\s]/g, '');
+  return stripped.length > 0 && /^[\d.]+$/.test(stripped);
+}
+
+/** Per-column horizontal alignment from header labels and cell content. */
+function inferColumnAlignments(headers, rows) {
+  const colCount = Math.max(1, headers.length);
+  const aligns = [];
+
+  for (let c = 0; c < colCount; c += 1) {
+    const header = plainLine(headers[c] || '').trim();
+    const headerKey = header.toLowerCase();
+
+    if (/^no\.?$/i.test(headerKey.trim()) || CENTER_HEADER_RE.test(headerKey)) {
+      aligns.push('center');
+      continue;
+    }
+
+    if (/^tq\s*ref\b/i.test(headerKey)) {
+      aligns.push('center');
+      continue;
+    }
+
+    if (/^topic$/i.test(headerKey.trim())) {
+      aligns.push('center');
+      continue;
+    }
+
+    if (/priority/i.test(headerKey)) {
+      aligns.push('left');
+      continue;
+    }
+
+    if (/compliance/i.test(headerKey)) {
+      aligns.push('center');
+      continue;
+    }
+
+    if (
+      /^(remark|comment|description|requirement|criteria|query|reference|vendor|deviation|topic|mitigation|document|project|package|prepared|mr\s)/i.test(
+        header,
+      ) ||
+      /remark|comment|description|requirement|criteria|query|reference|detail/i.test(headerKey)
+    ) {
+      aligns.push('left');
+      continue;
+    }
+
+    const samples = rows
+      .slice(0, 16)
+      .map((row) => plainLine(row[c] || '').trim())
+      .filter((s) => s && s !== '-');
+    const numericCount = samples.filter(isNumericTableCell).length;
+    if (samples.length >= 2 && numericCount / samples.length >= 0.6) {
+      aligns.push('right');
+      continue;
+    }
+
+    const shortCount = samples.filter((s) => s.length <= 14).length;
+    if (samples.length >= 2 && shortCount / samples.length >= 0.7 && c > 0) {
+      aligns.push('center');
+      continue;
+    }
+
+    aligns.push(c === 0 ? 'left' : 'left');
+  }
+
+  return aligns;
+}
+
+function measureCellTextHeight(doc, text, innerW, font, fontSize, align) {
+  doc.font(font).fontSize(fontSize);
+  return doc.heightOfString(text, {
+    width: innerW,
+    lineGap: TABLE_CELL_LINE_GAP,
+    align: align || 'left',
+  });
+}
+
+function drawTableCell(doc, opts) {
+  const {
+    x,
+    y,
+    w,
+    rowHeight,
+    text,
+    font,
+    fontSize,
+    align = 'left',
+    valign = 'top',
+  } = opts;
+  const innerW = Math.max(8, w - TABLE_CELL_PAD_X * 2);
+  const innerH = Math.max(8, rowHeight - TABLE_CELL_PAD_Y * 2);
+  const content = plainLine(text || '-');
+
+  doc.font(font).fontSize(fontSize).fillColor('#000000');
+  const textH = measureCellTextHeight(doc, content, innerW, font, fontSize, align);
+
+  let textY = y + TABLE_CELL_PAD_Y;
+  if (valign === 'middle' && textH < innerH - 1) {
+    textY = y + TABLE_CELL_PAD_Y + (innerH - textH) / 2;
+  }
+
+  doc.text(content, x + TABLE_CELL_PAD_X, textY, {
+    width: innerW,
+    lineGap: TABLE_CELL_LINE_GAP,
+    align,
+  });
+}
+
+function drawTableRow(
+  doc,
+  y,
+  cells,
+  colWidths,
+  colOffsets,
+  rowHeight,
+  font,
+  fontSize,
+  colCount,
+  margin,
+  columnAligns = null,
+  { headerRow = false } = {},
+) {
   doc.fillColor('#000000');
   for (let c = 0; c < colCount; c += 1) {
     const x = colOffsets[c];
     const w = colWidths[c];
     doc.rect(x, y, w, rowHeight).stroke('#000000');
+
+    const headerText = plainLine(cells[c] || '');
+    const align = headerRow
+      ? headerText.includes(' ') && headerText.length > 10
+        ? 'left'
+        : 'center'
+      : columnAligns?.[c] || 'left';
+    const innerW = Math.max(8, w - TABLE_CELL_PAD_X * 2);
+    const content = plainLine(cells[c] || '-');
     doc.font(font).fontSize(fontSize);
+    const textH = measureCellTextHeight(doc, content, innerW, font, fontSize, align);
     const innerH = Math.max(8, rowHeight - TABLE_CELL_PAD_Y * 2);
-    doc.text(plainLine(cells[c] || '-'), x + TABLE_CELL_PAD_X, y + TABLE_CELL_PAD_Y, {
-      width: Math.max(8, w - TABLE_CELL_PAD_X * 2),
-      height: innerH,
-      lineGap: 1,
-      align: 'left',
+    const isShortCell = textH < innerH * 0.65;
+    const valign = headerRow || isShortCell ? 'middle' : 'top';
+
+    drawTableCell(doc, {
+      x,
+      y,
+      w,
+      rowHeight,
+      text: cells[c],
+      font,
+      fontSize,
+      align,
+      valign,
     });
   }
   doc.x = margin;
@@ -349,6 +857,16 @@ function parseMarkdownBlocks(markdown) {
         type: 'keyValue',
         label: plainLine(spacedKeyValueMatch[1].trim()),
         value: plainLine(spacedKeyValueMatch[2].trim()),
+      });
+      continue;
+    }
+
+    const plainKeyValueMatch = line.match(PLAIN_KEY_VALUE_LINE);
+    if (plainKeyValueMatch) {
+      blocks.push({
+        type: 'keyValue',
+        label: plainLine(plainKeyValueMatch[1].trim()),
+        value: plainLine(plainKeyValueMatch[2].trim()),
       });
       continue;
     }
@@ -529,6 +1047,8 @@ function normalizePdfTitleCategory(reportCategory, reportKind) {
 }
 
 function streamProcessReportPdf(res, opts) {
+  let doc;
+  try {
   let markdown = stripStructuredDataFromMarkdown(String(opts?.markdown || ''));
   markdown = markdown.replace(/^#\s*Process\s+(TBE\s*(?:&|and)\s*TQ\s+Report)\s*$/gim, '# $1');
   markdown = markdown.replace(/^#\s*Process\s+(TBE\s+Report)\s*$/gim, '# $1');
@@ -587,7 +1107,7 @@ function streamProcessReportPdf(res, opts) {
   const margin = 28;
   const margins = pageMargins(margin);
 
-  const doc = new PDFDocument({
+  doc = new PDFDocument({
     margins,
     size: 'LETTER',
     layout: 'portrait',
@@ -596,6 +1116,11 @@ function streamProcessReportPdf(res, opts) {
       Author: userDisplayName,
       CreationDate: generatedAt instanceof Date ? generatedAt : new Date(generatedAt),
     },
+  });
+
+  doc.on('error', (err) => {
+    console.error('[processReportPdf] PDF stream error:', err);
+    if (!res.writableEnded) res.end();
   });
 
   doc.pipe(res);
@@ -627,10 +1152,10 @@ function streamProcessReportPdf(res, opts) {
     const brandX = marginLeft + textWidth - doc.widthOfString(headerBrand);
     doc.text(headerBrand, brandX, HEADER_Y, { lineBreak: false });
 
-    doc.font('Helvetica').fontSize(7).fillColor('#333333');
+    doc.font('Helvetica').fontSize(FOOTER_FONT_SIZE).fillColor('#333333');
     doc.text(pageLabel, marginLeft, footerY, { lineBreak: false });
 
-    doc.font('Helvetica').fontSize(7).fillColor('#333333');
+    doc.font('Helvetica').fontSize(FOOTER_FONT_SIZE).fillColor('#333333');
     const copyrightX = marginLeft + textWidth - doc.widthOfString(copyrightText);
     doc.text(copyrightText, copyrightX, footerY, { lineBreak: false });
 
@@ -711,9 +1236,33 @@ function streamProcessReportPdf(res, opts) {
         continue;
       }
       const size = Math.max(12, 20 - block.level * 2);
-      ensureHeight(size * 1.6);
+      const blockIndex = blocks.indexOf(block);
+      const nextBlock = findNextNonBlankBlock(blocks, blockIndex);
+      const sectionFollowedByTable = isSectionHeading && nextBlock?.type === 'table';
+      const kvStartIdx = isSectionHeading ? findKeyValueStartIndex(blocks, blockIndex) : -1;
+      const sectionFollowedByKeyTable = kvStartIdx >= 0;
+      const headingHeight = size * 1.6;
+      if (sectionFollowedByTable) {
+        ensureHeight(headingHeight + measureTableLeadIn(doc, nextBlock, margin) + 6);
+      } else if (sectionFollowedByKeyTable) {
+        const layout = layoutWithMarginRef();
+        let bundleHeight = headingHeight + 0.8;
+        for (let i = blockIndex + 1; i < kvStartIdx; i += 1) {
+          const b = blocks[i];
+          if (b?.type === 'paragraph') {
+            doc.font('Helvetica').fontSize(BASE_FONT_SIZE);
+            bundleHeight +=
+              doc.heightOfString(b.text, { width: layout.textWidth, lineGap: 1.5 }) + 10;
+          }
+        }
+        const kvGroup = collectKeyValueGroupFromBlocks(blocks, kvStartIdx);
+        bundleHeight += measureKeyValueGroupTotalHeight(doc, kvGroup, layout.textWidth, 11);
+        ensureHeight(bundleHeight + 6);
+      } else {
+        ensureHeight(headingHeight);
+      }
       if (isSectionHeading) {
-        doc.moveDown(1.0);
+        doc.moveDown(sectionFollowedByTable || sectionFollowedByKeyTable ? 0.45 : 1.0);
       }
       doc.moveDown(0.2);
       renderPaginatedBlock(doc, block.text, layout, {
@@ -722,7 +1271,7 @@ function streamProcessReportPdf(res, opts) {
         lineGap: 2,
       }, addContentPage);
       if (isSectionHeading) {
-        doc.moveDown(0.8);
+        doc.moveDown(sectionFollowedByTable || sectionFollowedByKeyTable ? 0.3 : 0.8);
       }
       doc.font('Helvetica').fontSize(BASE_FONT_SIZE);
       continue;
@@ -743,7 +1292,7 @@ function streamProcessReportPdf(res, opts) {
 
       ensurePortraitPage(doc, margins, addContentPage);
       const { marginLeft, textWidth, bottomLimit } = getPageLayout(doc, margin);
-      const kvFontSize = 9;
+      const kvFontSize = 11;
       const [col1Width, col2Width] = computeKeyValueColumnWidths(
         doc,
         keyValueGroup,
@@ -753,11 +1302,14 @@ function streamProcessReportPdf(res, opts) {
       const kvOffsets = [marginLeft, marginLeft + col1Width];
       const kvWidths = [col1Width, col2Width];
 
+      const kvGroupHeight = measureKeyValueGroupTotalHeight(doc, keyValueGroup, textWidth, kvFontSize);
+      ensureHeight(kvGroupHeight);
+
       let y = doc.y;
       const headerCells = ['Field', 'Value'];
       const headerHeight = measureRowHeight(doc, headerCells, kvWidths, 'Helvetica-Bold', kvFontSize, 2);
-      ensureHeight(headerHeight + TABLE_MIN_ROW_HEIGHT);
       y = doc.y;
+      const kvAligns = ['left', 'left'];
       drawTableRow(
         doc,
         y,
@@ -769,43 +1321,39 @@ function streamProcessReportPdf(res, opts) {
         kvFontSize,
         2,
         marginLeft,
+        kvAligns,
+        { headerRow: true },
       );
       y = doc.y;
 
       for (const row of keyValueGroup) {
         const labelText = plainLine(row.label || '-');
         const valueText = plainLine(row.value || '-');
-        doc.font('Helvetica-Bold').fontSize(kvFontSize);
-        const labelH = doc.heightOfString(labelText, {
-          width: kvWidths[0] - TABLE_CELL_PAD_X * 2,
-          lineGap: 1,
-        });
-        doc.font('Helvetica').fontSize(kvFontSize);
-        const valueH = doc.heightOfString(valueText, {
-          width: kvWidths[1] - TABLE_CELL_PAD_X * 2,
-          lineGap: 1,
-        });
-        const rowHeight = Math.max(TABLE_MIN_ROW_HEIGHT, labelH + TABLE_CELL_PAD_Y * 2, valueH + TABLE_CELL_PAD_Y * 2);
-
-        if (y + rowHeight > bottomLimit) {
-          addContentPage();
-          y = doc.y;
-        }
+        const rowHeight = measureKeyValueRowHeight(doc, row, kvWidths, kvFontSize);
 
         doc.rect(kvOffsets[0], y, kvWidths[0], rowHeight).stroke('#000000');
         doc.rect(kvOffsets[1], y, kvWidths[1], rowHeight).stroke('#000000');
-        doc.font('Helvetica-Bold').fontSize(kvFontSize).fillColor('#000000');
-        const innerH = Math.max(8, rowHeight - TABLE_CELL_PAD_Y * 2);
-        doc.text(labelText, kvOffsets[0] + TABLE_CELL_PAD_X, y + TABLE_CELL_PAD_Y, {
-          width: kvWidths[0] - TABLE_CELL_PAD_X * 2,
-          height: innerH,
-          lineGap: 1,
+        drawTableCell(doc, {
+          x: kvOffsets[0],
+          y,
+          w: kvWidths[0],
+          rowHeight,
+          text: labelText,
+          font: 'Helvetica-Bold',
+          fontSize: kvFontSize,
+          align: 'left',
+          valign: 'top',
         });
-        doc.font('Helvetica').fontSize(kvFontSize);
-        doc.text(valueText, kvOffsets[1] + TABLE_CELL_PAD_X, y + TABLE_CELL_PAD_Y, {
-          width: kvWidths[1] - TABLE_CELL_PAD_X * 2,
-          height: innerH,
-          lineGap: 1,
+        drawTableCell(doc, {
+          x: kvOffsets[1],
+          y,
+          w: kvWidths[1],
+          rowHeight,
+          text: valueText,
+          font: 'Helvetica',
+          fontSize: kvFontSize,
+          align: 'left',
+          valign: 'top',
         });
         y += rowHeight;
         doc.x = marginLeft;
@@ -857,25 +1405,23 @@ function streamProcessReportPdf(res, opts) {
 
     if (block.type === 'table') {
       const tableLines = block.lines || [];
-      const headers = splitTableCells(tableLines[0] || '');
-      const hasDivider = MARKDOWN_TABLE_DIVIDER.test(tableLines[1] || '');
-      const rowLines = hasDivider ? tableLines.slice(2) : tableLines.slice(1);
-      const rows = rowLines.map(splitTableCells);
-      const colCount = Math.max(headers.length, ...rows.map((r) => r.length), 1);
-      const normalizedHeaders = Array.from({ length: colCount }, (_, i) => headers[i] || '-');
-      const normalizedRows = rows.map((row) =>
-        Array.from({ length: colCount }, (_, i) => row[i] || '-'),
-      );
+      const { normalizedHeaders, normalizedRows, colCount } = normalizeTableBlock(tableLines);
 
       ensurePortraitPage(doc, margins, addContentPage);
 
       const buildTableMetrics = () => {
         const layout = getPageLayout(doc, margin);
-        const weights = computeColumnWeights(normalizedHeaders, normalizedRows);
         const fontSize = tableFontSize(colCount, layout.textWidth);
-        const colWidths = computeColumnWidths(weights, layout.textWidth, colCount);
+        const colWidths = computeFlexibleColumnWidths(
+          doc,
+          normalizedHeaders,
+          normalizedRows,
+          layout.textWidth,
+          fontSize,
+        );
         const colOff = columnOffsets(colWidths, layout.marginLeft);
-        return { ...layout, fontSize, colWidths, colOff };
+        const columnAligns = inferColumnAlignments(normalizedHeaders, normalizedRows);
+        return { ...layout, fontSize, colWidths, colOff, columnAligns };
       };
 
       let metrics = buildTableMetrics();
@@ -888,6 +1434,7 @@ function streamProcessReportPdf(res, opts) {
           'Helvetica-Bold',
           m.fontSize,
           colCount,
+          m.columnAligns,
         );
         drawTableRow(
           doc,
@@ -900,11 +1447,24 @@ function streamProcessReportPdf(res, opts) {
           m.fontSize,
           colCount,
           m.marginLeft,
+          m.columnAligns,
+          { headerRow: true },
         );
         return doc.y;
       };
 
       let y = doc.y;
+      const firstRowHeight = normalizedRows.length
+        ? measureRowHeight(
+            doc,
+            normalizedRows[0],
+            metrics.colWidths,
+            'Helvetica',
+            metrics.fontSize,
+            colCount,
+            metrics.columnAligns,
+          )
+        : TABLE_MIN_ROW_HEIGHT;
       let firstHeaderHeight = measureRowHeight(
         doc,
         normalizedHeaders,
@@ -912,8 +1472,10 @@ function streamProcessReportPdf(res, opts) {
         'Helvetica-Bold',
         metrics.fontSize,
         colCount,
+        metrics.columnAligns,
       );
-      if (y + firstHeaderHeight > metrics.bottomLimit) {
+      const tableLeadIn = firstHeaderHeight + firstRowHeight;
+      if (y + tableLeadIn > metrics.bottomLimit) {
         addContentPage();
         metrics = buildTableMetrics();
         y = doc.y;
@@ -924,6 +1486,7 @@ function streamProcessReportPdf(res, opts) {
           'Helvetica-Bold',
           metrics.fontSize,
           colCount,
+          metrics.columnAligns,
         );
       }
 
@@ -937,12 +1500,24 @@ function streamProcessReportPdf(res, opts) {
           'Helvetica',
           metrics.fontSize,
           colCount,
+          metrics.columnAligns,
         );
         if (y + rowHeight > metrics.bottomLimit) {
           addContentPage();
           metrics = buildTableMetrics();
           y = doc.y;
-          y = drawHeaderRow(y, metrics);
+          const repeatHeaderHeight = measureRowHeight(
+            doc,
+            normalizedHeaders,
+            metrics.colWidths,
+            'Helvetica-Bold',
+            metrics.fontSize,
+            colCount,
+            metrics.columnAligns,
+          );
+          if (y + repeatHeaderHeight + rowHeight <= metrics.bottomLimit) {
+            y = drawHeaderRow(y, metrics);
+          }
         }
         drawTableRow(
           doc,
@@ -955,11 +1530,12 @@ function streamProcessReportPdf(res, opts) {
           metrics.fontSize,
           colCount,
           metrics.marginLeft,
+          metrics.columnAligns,
         );
         y = doc.y;
       }
 
-      doc.y = y + 6;
+      doc.y = y + 8;
       resetCursorToLeft();
       doc.font('Helvetica').fontSize(BASE_FONT_SIZE).fillColor('#000000');
       continue;
@@ -972,6 +1548,22 @@ function streamProcessReportPdf(res, opts) {
   }
 
   doc.end();
+  } catch (err) {
+    console.error('[processReportPdf] PDF generation failed:', err);
+    try {
+      if (doc) doc.destroy();
+    } catch (_destroyErr) {
+      /* ignore */
+    }
+    if (!res.headersSent) {
+      res.status(500).json({
+        error: 'Failed to generate PDF report.',
+        details: err.message,
+      });
+      return;
+    }
+    if (!res.writableEnded) res.end();
+  }
 }
 
 module.exports = { streamProcessReportPdf };

@@ -143,6 +143,48 @@ function extractStructuredFromMarkdown(markdown) {
 }
 
 /** Remove machine-readable TBE JSON from markdown shown in PDF/UI (data lives in report_structured). */
+const DOCUMENT_TYPE_FIELD_RE = /^document\s*type$/i;
+const LEGACY_DOCUMENT_UPLOAD_VALUE_RE = /^document\s*upload$/i;
+
+function isUsableDocumentTypeValue(value) {
+  const v = String(value || '').trim();
+  return Boolean(v) && !LEGACY_DOCUMENT_UPLOAD_VALUE_RE.test(v);
+}
+
+/** Ensure cover sheet "Document type" shows PDF, Excel, Word, etc. */
+function applyDocumentTypeToCoverSheet(structured, documentTypeLabel) {
+  if (!structured || typeof structured !== 'object') return structured;
+  const label = String(documentTypeLabel || '').trim();
+  if (!isUsableDocumentTypeValue(label)) return structured;
+
+  const rows = [...(structured.coverSheet || [])];
+  const idx = rows.findIndex((row) => DOCUMENT_TYPE_FIELD_RE.test(String(row?.field || '').trim()));
+  const entry = { field: 'Document type', value: label };
+  if (idx >= 0) {
+    rows[idx] = { ...rows[idx], ...entry };
+  } else {
+    const packageIdx = rows.findIndex((row) => /^package$/i.test(String(row?.field || '').trim()));
+    if (packageIdx >= 0) rows.splice(packageIdx + 1, 0, entry);
+    else rows.push(entry);
+  }
+  return { ...structured, coverSheet: rows };
+}
+
+/** Fix AI markdown/PDF tables that still say Document Upload under Document type. */
+function patchMarkdownDocumentType(markdown, documentTypeLabel) {
+  const label = String(documentTypeLabel || '').trim();
+  if (!isUsableDocumentTypeValue(label)) return String(markdown || '');
+
+  let text = String(markdown || '');
+  text = text.replace(/\*\*Document type:\*\*\s*[^\n]*/gi, `**Document type:** ${label}`);
+  text = text.replace(/\*\*File types:\*\*\s*[^\n]*/gi, `**Document type:** ${label}`);
+  text = text.replace(
+    /(\|\s*Document\s*type\s*\|\s*)(?:Document\s*Upload|[^|\n]+)/gi,
+    `$1${label}`,
+  );
+  return text;
+}
+
 function stripStructuredDataFromMarkdown(markdown) {
   let text = String(markdown || '');
   text = text.replace(new RegExp(JSON_FENCE_RE.source, 'gi'), '');
@@ -170,4 +212,6 @@ module.exports = {
   extractStructuredFromMarkdown,
   normalizeStructured,
   stripStructuredDataFromMarkdown,
+  applyDocumentTypeToCoverSheet,
+  patchMarkdownDocumentType,
 };

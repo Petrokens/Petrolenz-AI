@@ -5,6 +5,7 @@ const MARKDOWN_TABLE_LINE = /^\s*\|.*\|\s*$/;
 const MARKDOWN_TABLE_DIVIDER = /^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*$/;
 const BOLD_KEY_VALUE_LINE = /^\s*\*\*([^*]+):\*\*\s*(.*)\s*$/;
 const SPACED_KEY_VALUE_LINE = /^([^:][^]*?)\s{2,}(.+)$/;
+const PLAIN_KEY_VALUE_LINE = /^\s*([A-Za-z][A-Za-z0-9\s/&.'-]{2,80}):\s+(.+)\s*$/;
 
 const parseInlineMarkdown = (text) => {
   const content = String(text || '');
@@ -97,6 +98,16 @@ export default function ReportMarkdownView({ markdown }) {
         type: 'keyValue',
         label: spacedKeyValueMatch[1].trim(),
         value: spacedKeyValueMatch[2].trim(),
+      });
+      continue;
+    }
+
+    const plainKeyValueMatch = line.match(PLAIN_KEY_VALUE_LINE);
+    if (plainKeyValueMatch) {
+      blocks.push({
+        type: 'keyValue',
+        label: plainKeyValueMatch[1].trim(),
+        value: plainKeyValueMatch[2].trim(),
       });
       continue;
     }

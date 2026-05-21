@@ -1,10 +1,10 @@
-import { TBE_BID_PACKAGE_DOCUMENT_TYPE } from './tbeRequiredDocuments';
+import { TBE_DEFAULT_WORKFLOW_DOCUMENT_TYPE } from './tbeRequiredDocuments';
 
 /**
  * Keywords (lowercase) used to detect engineering / bid content in uploads.
  */
 export const TBE_PACKAGE_TYPE_KEYWORDS = {
-  [TBE_BID_PACKAGE_DOCUMENT_TYPE]: [
+  [TBE_DEFAULT_WORKFLOW_DOCUMENT_TYPE]: [
     'material requisition',
     'mr-',
     ' mr ',

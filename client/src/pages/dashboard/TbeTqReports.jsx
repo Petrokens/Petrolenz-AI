@@ -140,6 +140,7 @@ export default function TbeTqReports() {
                   {entry.report_title || entry.project || entry.file_name}
                 </p>
                 <p className="mt-0.5 truncate text-xs text-stone-500 dark:text-zinc-400">
+                  {entry.document_type ? `${entry.document_type} · ` : ''}
                   {entry.package ? `${entry.package} · ` : ''}
                   {entry.file_name}
                 </p>

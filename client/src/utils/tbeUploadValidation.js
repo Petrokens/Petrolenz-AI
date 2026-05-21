@@ -1,5 +1,5 @@
 import { validateEngineeringDocument } from './engineeringDocumentGuard.js';
-import { TBE_BID_PACKAGE_DOCUMENT_TYPE } from '../config/tbeRequiredDocuments';
+import { TBE_DEFAULT_WORKFLOW_DOCUMENT_TYPE } from '../config/tbeRequiredDocuments';
 import { loadPdfJs } from './pdfjsWorker.js';
 
 const SAMPLE_MAX = 14000;
@@ -91,7 +91,7 @@ export async function validateTbePrimaryDocumentBundle({ files }) {
 export async function validateTbePrimaryDocument({ file, documentType, documentTypes }) {
   return validateTbePrimaryDocumentBundle({
     files: file ? [file] : [],
-    documentType: documentType || TBE_BID_PACKAGE_DOCUMENT_TYPE,
+    documentType: documentType || TBE_DEFAULT_WORKFLOW_DOCUMENT_TYPE,
     documentTypes,
   });
 }

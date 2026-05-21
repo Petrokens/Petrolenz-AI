@@ -4,6 +4,33 @@ import {
   normalizeLegendEntry,
   normalizeVerdictValue,
 } from './tbeComplianceLabels';
+import { inferPackageFileTypesLabel } from './inferPackageFileTypes';
+
+const DOCUMENT_TYPE_FIELD_RE = /^document\s*type$/i;
+const LEGACY_DOCUMENT_UPLOAD_VALUE_RE = /^document\s*upload$/i;
+
+function isUsableDocumentTypeValue(value) {
+  const v = String(value || '').trim();
+  return Boolean(v) && !LEGACY_DOCUMENT_UPLOAD_VALUE_RE.test(v);
+}
+
+export function applyDocumentTypeToCoverSheet(structured, documentTypeLabel) {
+  if (!structured || typeof structured !== 'object') return structured;
+  const label = String(documentTypeLabel || '').trim();
+  if (!isUsableDocumentTypeValue(label)) return structured;
+
+  const rows = [...(structured.coverSheet || [])];
+  const idx = rows.findIndex((row) => DOCUMENT_TYPE_FIELD_RE.test(String(row?.field || '').trim()));
+  const entry = { field: 'Document type', value: label };
+  if (idx >= 0) {
+    rows[idx] = { ...rows[idx], ...entry };
+  } else {
+    const packageIdx = rows.findIndex((row) => /^package$/i.test(String(row?.field || '').trim()));
+    if (packageIdx >= 0) rows.splice(packageIdx + 1, 0, entry);
+    else rows.push(entry);
+  }
+  return { ...structured, coverSheet: rows };
+}
 
 const JSON_FENCE_RE = /```(?:json)?\s*tbe-report-data\s*([\s\S]*?)```/i;
 const GENERIC_JSON_FENCE_RE = /```json\s*([\s\S]*?)```/i;
@@ -29,6 +56,7 @@ export function emptyTbeReportStructured(vendorCount = 3) {
     coverSheet: [
       { field: 'Project', value: '' },
       { field: 'Package', value: '' },
+      { field: 'Document type', value: '' },
       { field: 'Document No.', value: '' },
       { field: 'Vendor', value: vendors.join(', ') },
       { field: 'MR No.', value: '' },
@@ -160,11 +188,27 @@ export function parseStructuredFromMarkdown(markdown) {
   }
 }
 
+function resolveDocumentTypeLabelForReport(report) {
+  const stored = String(report?.document_type || '').trim();
+  if (isUsableDocumentTypeValue(stored)) return stored;
+
+  const names = String(report?.main_document_name || '')
+    .split(';')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const fromNames = inferPackageFileTypesLabel(names.map((name) => ({ name })));
+  return fromNames || '';
+}
+
 export function resolveReportStructured(report) {
+  let data;
   if (report?.report_structured && typeof report.report_structured === 'object') {
-    return normalizeTbeReportStructured(report.report_structured);
+    data = normalizeTbeReportStructured(report.report_structured);
+  } else {
+    data = parseStructuredFromMarkdown(report?.report_markdown) || emptyTbeReportStructured();
   }
-  return parseStructuredFromMarkdown(report?.report_markdown) || emptyTbeReportStructured();
+  const docTypeLabel = resolveDocumentTypeLabelForReport(report);
+  return docTypeLabel ? applyDocumentTypeToCoverSheet(data, docTypeLabel) : data;
 }
 
 /** Strip tbe-report-data JSON from markdown for PDF preview / print (structured data is stored separately). */

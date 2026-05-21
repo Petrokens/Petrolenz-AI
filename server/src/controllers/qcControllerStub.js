@@ -1,10 +1,18 @@
 const crypto = require('crypto');
+const {
+  resolveProcessDocumentType,
+  inferPackageFileTypesLabel,
+} = require('../utils/inferPackageFileTypes');
 const { extractTextFromFile } = require('../services/documentTextService');
 const { streamProcessReportPdf } = require('../services/processReportPdfService');
 const { generateProcessQcReport } = require('../services/openaiService');
 const ProcessReport = require('../models/ProcessReport');
 const User = require('../models/User');
-const { extractStructuredFromMarkdown } = require('../utils/tbeReportStructured');
+const {
+  extractStructuredFromMarkdown,
+  applyDocumentTypeToCoverSheet,
+  patchMarkdownDocumentType,
+} = require('../utils/tbeReportStructured');
 const { mapWithConcurrency } = require('../utils/asyncPool');
 const { applyDocumentTextBudget, extractionModeForWorkflow } = require('../utils/textBudget');
 const {
@@ -136,6 +144,9 @@ async function buildProcessReport({
     normalizeProvidedReportCategory(reportCategoryOverride) || inferReportCategory(documentType);
 
   const mains = Array.isArray(mainFiles) ? mainFiles.filter(Boolean) : [];
+  const supports = Array.isArray(supportFiles) ? supportFiles.filter(Boolean) : [];
+  documentType = resolveProcessDocumentType(documentType, mains, supports, workflow);
+
   if (!mains.length) {
     throw new Error('At least one main project document is required.');
   }
@@ -163,8 +174,6 @@ async function buildProcessReport({
       text: String(chunk || ''),
     };
   };
-
-  const supports = Array.isArray(supportFiles) ? supportFiles.filter(Boolean) : [];
 
   const [mainChunks, supportChunks] = await Promise.all([
     mapWithConcurrency(mains, EXTRACTION_CONCURRENCY, (file, i) =>
@@ -239,7 +248,10 @@ async function buildProcessReport({
   const footerBlock = REPORT_FOOTER_BLOCK(generatedAtIso, workflow);
 
   // Keep disclaimer section produced by AI, then append fixed final footer block.
-  const aiMarkdownWithFooter = `${String(aiMarkdown || '').trim()}\n\n${footerBlock}`;
+  let aiMarkdownWithFooter = `${String(aiMarkdown || '').trim()}\n\n${footerBlock}`;
+  if (workflow === 'tbe_tq' || workflow === 'tbe' || workflow === 'tq') {
+    aiMarkdownWithFooter = patchMarkdownDocumentType(aiMarkdownWithFooter, documentType);
+  }
 
   const bannerLines =
     workflow === 'tbe_tq'
@@ -284,8 +296,11 @@ async function buildProcessReport({
   emit('Saving report in database...');
   const id = newId();
   const createdAt = new Date().toISOString();
-  const report_structured =
+  let report_structured =
     workflow === 'tbe_tq' ? extractStructuredFromMarkdown(aiMarkdownWithFooter) : null;
+  if (report_structured && (workflow === 'tbe_tq' || workflow === 'tbe' || workflow === 'tq')) {
+    report_structured = applyDocumentTypeToCoverSheet(report_structured, documentType);
+  }
   const report_title =
     report_structured?.meta?.project && report_structured?.meta?.package
       ? `${report_structured.meta.project} — ${report_structured.meta.package}`
@@ -353,12 +368,17 @@ exports.reviewChecklistDetail = async (req, res) => {
 
 exports.generateProcessReport = async (req, res) => {
   try {
-    const documentType = String(req.body?.documentType || '').trim() || 'Process Document';
     const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
     const workflow = normalizeWorkflow(req.body?.workflow);
     const tbePriorMarkdown = String(req.body?.tbePriorMarkdown || '');
     const mainFiles = req.files?.mainDocument || [];
     const supportFiles = req.files?.supportDocument || [];
+    const documentType = resolveProcessDocumentType(
+      req.body?.documentType,
+      mainFiles,
+      supportFiles,
+      workflow,
+    );
 
     if (!mainFiles.length) {
       return res.status(400).json({ error: 'Main project document is required.' });
@@ -398,13 +418,18 @@ exports.generateProcessReportStream = async (req, res) => {
   };
 
   try {
-    const documentType = String(req.body?.documentType || '').trim() || 'Process Document';
     const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
     const workflow = normalizeWorkflow(req.body?.workflow);
     const tbePriorMarkdown = String(req.body?.tbePriorMarkdown || '');
     const mainFiles = req.files?.mainDocument || [];
     const supportFiles = req.files?.supportDocument || [];
     const checkedByUserId = String(req.user?.user_id || '').trim();
+    const documentType = resolveProcessDocumentType(
+      req.body?.documentType,
+      mainFiles,
+      supportFiles,
+      workflow,
+    );
 
     if (!mainFiles.length) {
       sendEvent('error', { message: 'Main project document is required.' });
@@ -516,7 +541,10 @@ exports.getTbeReportHistory = async (req, res) => {
 
     const history = reports.map((item) => ({
       id: item.id,
-      document_type: item.document_type || 'Document Upload',
+      document_type:
+        item.document_type && !/^document upload$/i.test(item.document_type)
+          ? item.document_type
+          : 'TBE / TQ',
       file_name: item.main_document_name || 'Unknown',
       report_title: item.report_title || item.main_document_name || 'TBE / TQ Report',
       project: item.report_structured?.meta?.project || '',
@@ -695,7 +723,19 @@ exports.downloadProcessReport = async (req, res) => {
   }
   if (!record) return res.status(404).json({ error: 'Report not found' });
 
-  const markdown = String(record.report_markdown || '').trim();
+  let markdown = String(record.report_markdown || '').trim();
+  const storedDocType = String(record.document_type || '').trim();
+  if (storedDocType && !/^document upload$/i.test(storedDocType)) {
+    markdown = patchMarkdownDocumentType(markdown, storedDocType);
+  } else if (isTbeTqReport(record)) {
+    const fromNames = inferPackageFileTypesLabel(
+      String(record.main_document_name || '')
+        .split(';')
+        .map((name) => ({ originalname: name.trim() }))
+        .filter((f) => f.originalname),
+    );
+    if (fromNames) markdown = patchMarkdownDocumentType(markdown, fromNames);
+  }
   const qaqcHeader = markdown.match(/^#\s*(.+?)\s+QA\/QC\s+Report\s*$/im);
   const tbeTqHeader = markdown.match(/^#\s*(.+?)\s+TBE\s*(?:&|and)\s*TQ\s+Report\s*$/im);
   const tbeOnlyHeader = markdown.match(/^#\s*(.+?)\s+TBE\s+Report\s*$/im);
@@ -727,14 +767,25 @@ exports.downloadProcessReport = async (req, res) => {
     userDisplayName = 'Authorized User';
   }
 
-  streamProcessReportPdf(res, {
-    markdown,
-    reportCategory,
-    reportKind,
-    id,
-    userDisplayName,
-    generatedAt: record.created_at ? new Date(record.created_at) : new Date(),
-  });
+  try {
+    streamProcessReportPdf(res, {
+      markdown,
+      reportCategory,
+      reportKind,
+      id,
+      userDisplayName,
+      generatedAt: record.created_at ? new Date(record.created_at) : new Date(),
+    });
+  } catch (err) {
+    console.error('[downloadProcessReport]', err);
+    if (!res.headersSent) {
+      return res.status(500).json({
+        error: 'Failed to generate PDF report.',
+        details: err.message,
+      });
+    }
+    if (!res.writableEnded) res.end();
+  }
   return undefined;
 };
 
