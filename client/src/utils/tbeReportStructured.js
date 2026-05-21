@@ -166,3 +166,35 @@ export function resolveReportStructured(report) {
   }
   return parseStructuredFromMarkdown(report?.report_markdown) || emptyTbeReportStructured();
 }
+
+/** Strip tbe-report-data JSON from markdown for PDF preview / print (structured data is stored separately). */
+export function stripStructuredDataFromMarkdown(markdown) {
+  let text = String(markdown || '');
+  text = text.replace(new RegExp(JSON_FENCE_RE.source, 'gi'), '');
+  text = text.replace(/```json\s*[\s\S]*?```/gi, (block) => {
+    const inner = block.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+    try {
+      const parsed = JSON.parse(inner);
+      if (parsed && typeof parsed === 'object' && (parsed.meta || parsed.coverSheet || parsed.tbeComparison)) {
+        return '';
+      }
+    } catch {
+      /* keep non-TBE json fences */
+    }
+    return block;
+  });
+  text = text.replace(/\n#+\s*STRUCTURED DATA BLOCK[^\n]*\n[\s\S]*?(?=\n#+\s|\n---\s*\n|$)/gi, '');
+  const metaIdx = text.search(/\n\s*\{\s*"meta"\s*:/i);
+  if (metaIdx !== -1) {
+    const tail = text.slice(metaIdx).trim();
+    try {
+      const parsed = JSON.parse(tail);
+      if (parsed?.meta || parsed?.coverSheet) {
+        text = text.slice(0, metaIdx).trimEnd();
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return text.replace(/\n{3,}/g, '\n\n').trim();
+}

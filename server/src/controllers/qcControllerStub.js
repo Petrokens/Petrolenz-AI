@@ -84,7 +84,8 @@ function normalizeProvidedReportCategory(reportCategoryOverride) {
   if (v === 'hvac') return 'HVAC';
   if (v === 'hse') return 'HSE';
   if (v === 'civil-structural' || v === 'civil' || v === 'structural') return 'Civil & Structural';
-  return '';
+  if (/tbe|procurement|tq/i.test(v)) return String(reportCategoryOverride || '').trim();
+  return String(reportCategoryOverride || '').trim();
 }
 
 function newId() {
@@ -252,12 +253,17 @@ async function buildProcessReport({
           ? 'TBE & TQ Report'
           : 'QA/QC Report';
 
+  const reportHeading =
+    workflow === 'tbe_tq' || workflow === 'tbe' || workflow === 'tq'
+      ? `# ${reportTitleSuffix}`
+      : `# ${reportCategory} ${reportTitleSuffix}`;
+
   const report_markdown = [
     `# ${bannerLines[0]}`,
     `# ${bannerLines[1]}`,
     `# ${bannerLines[2]}`,
     '',
-    `# ${reportCategory} ${reportTitleSuffix}`,
+    reportHeading,
     '',
     `**Document type:** ${documentType}`,
     `**Main document(s):** ${mainDocumentLabel}`,
@@ -278,7 +284,9 @@ async function buildProcessReport({
   const report_title =
     report_structured?.meta?.project && report_structured?.meta?.package
       ? `${report_structured.meta.project} — ${report_structured.meta.package}`
-      : `${reportCategory} ${reportTitleSuffix}`;
+      : workflow === 'tbe_tq' || workflow === 'tbe' || workflow === 'tq'
+        ? reportTitleSuffix
+        : `${reportCategory} ${reportTitleSuffix}`;
   const record = {
     id,
     document_type: documentType,
@@ -648,18 +656,20 @@ exports.downloadProcessReport = async (req, res) => {
   const tbeOnlyHeader = markdown.match(/^#\s*(.+?)\s+TBE\s+Report\s*$/im);
   const tqOnlyHeader = markdown.match(/^#\s*(.+?)\s+TQ\s+Report\s*$/im);
   const legacyTgiHeader = markdown.match(/^#\s*(.+?)\s+TGI\/TBR\s+Report\s*$/im);
-  const reportCategory =
-    tbeTqHeader?.[1]?.trim() ||
-    legacyTgiHeader?.[1]?.trim() ||
-    tbeOnlyHeader?.[1]?.trim() ||
-    tqOnlyHeader?.[1]?.trim() ||
-    qaqcHeader?.[1]?.trim() ||
-    inferReportCategory(record.document_type);
   let reportKind = 'qaqc';
   if (tbeTqHeader || legacyTgiHeader) reportKind = 'tbe_tq';
   else if (tqOnlyHeader) reportKind = 'tq';
   else if (tbeOnlyHeader) reportKind = 'tbe';
 
+  const reportCategory =
+    reportKind === 'tbe_tq' || reportKind === 'tbe' || reportKind === 'tq'
+      ? ''
+      : tbeTqHeader?.[1]?.trim() ||
+        legacyTgiHeader?.[1]?.trim() ||
+        tbeOnlyHeader?.[1]?.trim() ||
+        tqOnlyHeader?.[1]?.trim() ||
+        qaqcHeader?.[1]?.trim() ||
+        inferReportCategory(record.document_type);
   let userDisplayName = 'Authorized User';
   try {
     if (req.user?.user_id) {

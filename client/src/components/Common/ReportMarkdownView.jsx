@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { stripStructuredDataFromMarkdown } from '@/utils/tbeReportStructured';
 
 const MARKDOWN_TABLE_LINE = /^\s*\|.*\|\s*$/;
 const MARKDOWN_TABLE_DIVIDER = /^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*$/;
@@ -40,7 +41,11 @@ const splitTableCells = (line) =>
     .map((cell) => cell.trim());
 
 export default function ReportMarkdownView({ markdown }) {
-  const lines = String(markdown || '').split('\n');
+  const displayMarkdown = useMemo(
+    () => stripStructuredDataFromMarkdown(markdown),
+    [markdown],
+  );
+  const lines = String(displayMarkdown || '').split('\n');
   const blocks = [];
 
   for (let i = 0; i < lines.length; i += 1) {

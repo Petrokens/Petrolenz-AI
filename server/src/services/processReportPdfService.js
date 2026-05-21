@@ -1,4 +1,5 @@
 const PDFDocument = require('pdfkit');
+const { stripStructuredDataFromMarkdown } = require('../utils/tbeReportStructured');
 
 function safeFilenamePart(value) {
   return String(value || 'report').replace(/[^a-zA-Z0-9-_]+/g, '-').replace(/^-|-$/g, '') || 'report';
@@ -33,6 +34,105 @@ function splitTableCells(line) {
     .replace(/\|$/, '')
     .split('|')
     .map((cell) => plainLine(cell.trim()));
+}
+
+const TABLE_CELL_PAD_X = 5;
+const TABLE_CELL_PAD_Y = 5;
+const TABLE_MIN_ROW_HEIGHT = 16;
+const FOOTER_RESERVE = 88;
+const CONTENT_START_Y = 56;
+const HEADER_Y = 14;
+
+function getPageLayout(doc, margin) {
+  const pageWidth = doc.page.width;
+  const pageHeight = doc.page.height;
+  return {
+    pageWidth,
+    pageHeight,
+    textWidth: pageWidth - margin * 2,
+    bottomLimit: pageHeight - margin - FOOTER_RESERVE,
+    footerY: pageHeight - margin - 36,
+  };
+}
+
+function tableFontSize(colCount) {
+  if (colCount >= 8) return 6.5;
+  if (colCount >= 6) return 7;
+  if (colCount >= 5) return 8;
+  return 9;
+}
+
+function computeColumnWeights(headers, rows) {
+  const colCount = Math.max(1, headers.length);
+  const weights = new Array(colCount).fill(10);
+  const bump = (cells) => {
+    cells.forEach((cell, i) => {
+      if (i >= colCount) return;
+      const text = plainLine(cell || '');
+      const wordCount = text.split(/\s+/).filter(Boolean).length;
+      const chars = Math.min(text.length, 140);
+      weights[i] = Math.max(weights[i], Math.sqrt(chars) * 2.8 + Math.min(wordCount, 8) * 3);
+    });
+  };
+  bump(headers);
+  rows.forEach(bump);
+  if (colCount > 2) weights[0] *= 1.4;
+  return weights;
+}
+
+function computeColumnWidths(weights, textWidth) {
+  const total = weights.reduce((sum, w) => sum + w, 0) || 1;
+  const minCol = Math.min(36, textWidth / weights.length);
+  let widths = weights.map((w) => Math.max(minCol, (w / total) * textWidth));
+  const sum = widths.reduce((s, w) => s + w, 0);
+  if (sum > textWidth) {
+    const scale = textWidth / sum;
+    widths = widths.map((w) => w * scale);
+  } else if (sum < textWidth) {
+    widths[widths.length - 1] += textWidth - sum;
+  }
+  return widths;
+}
+
+function columnOffsets(colWidths, margin) {
+  const offsets = [];
+  let x = margin;
+  colWidths.forEach((w) => {
+    offsets.push(x);
+    x += w;
+  });
+  return offsets;
+}
+
+function measureRowHeight(doc, cells, colWidths, font, fontSize, colCount) {
+  doc.font(font).fontSize(fontSize);
+  let maxH = TABLE_MIN_ROW_HEIGHT;
+  for (let c = 0; c < colCount; c += 1) {
+    const innerW = Math.max(8, colWidths[c] - TABLE_CELL_PAD_X * 2);
+    const h = doc.heightOfString(plainLine(cells[c] || '-'), {
+      width: innerW,
+      lineGap: 1,
+    });
+    maxH = Math.max(maxH, h + TABLE_CELL_PAD_Y * 2);
+  }
+  return maxH;
+}
+
+function drawTableRow(doc, y, cells, colWidths, colOffsets, rowHeight, font, fontSize, colCount, margin) {
+  doc.fillColor('#000000');
+  for (let c = 0; c < colCount; c += 1) {
+    const x = colOffsets[c];
+    const w = colWidths[c];
+    doc.rect(x, y, w, rowHeight).stroke('#000000');
+    doc.font(font).fontSize(fontSize);
+    doc.text(plainLine(cells[c] || '-'), x + TABLE_CELL_PAD_X, y + TABLE_CELL_PAD_Y, {
+      width: Math.max(8, w - TABLE_CELL_PAD_X * 2),
+      lineGap: 1,
+      align: 'left',
+    });
+  }
+  doc.x = margin;
+  doc.y = y + rowHeight;
 }
 
 function parseMarkdownBlocks(markdown) {
@@ -120,14 +220,130 @@ function parseMarkdownBlocks(markdown) {
   return blocks;
 }
 
+function isEngineBannerHeading(text) {
+  const t = String(text || '').trim();
+  return (
+    /^PETROLENS\b/i.test(t) ||
+    /^WITH INTEGRATED/i.test(t) ||
+    /^TECHNICAL BID/i.test(t) ||
+    /^BID\s*\//i.test(t) ||
+    /^PHASE\s+\d/i.test(t) ||
+    (/REPORT ENGINE/i.test(t) && !/^section\s/i.test(t))
+  );
+}
+
+function isReportMainTitle(text, reportKind) {
+  const t = String(text || '').trim();
+  if (reportKind === 'tbe_tq') return /^(?:\S+\s+)*TBE\s*(?:&|and)\s*TQ\s+Report$/i.test(t);
+  if (reportKind === 'tbe') return /^(?:\S+\s+)*TBE\s+Report$/i.test(t);
+  if (reportKind === 'tq') return /^(?:\S+\s+)*TQ\s+Report$/i.test(t);
+  return /QA\/QC\s+Report$/i.test(t);
+}
+
+/** Pull leading engine banner + report title headings for centered PDF layout. */
+function peelReportBannerBlocks(blocks, reportKind) {
+  const rest = [...blocks];
+  const banner = [];
+
+  while (rest.length && rest[0].type === 'blank') {
+    rest.shift();
+  }
+
+  while (rest[0]?.type === 'heading' && rest[0].level === 1) {
+    const text = rest[0].text;
+    if (/^section\s+\d+/i.test(text)) break;
+
+    if (isReportMainTitle(text, reportKind)) {
+      banner.push({ ...rest.shift(), bannerRole: 'title' });
+      break;
+    }
+    if (isEngineBannerHeading(text)) {
+      banner.push({ ...rest.shift(), bannerRole: 'engine' });
+      continue;
+    }
+    break;
+  }
+
+  while (rest.length && rest[0].type === 'blank') {
+    rest.shift();
+  }
+
+  return { banner, rest };
+}
+
+function fitSingleLineFontSize(doc, text, maxWidth, startSize, minSize, fontName) {
+  let size = startSize;
+  while (size >= minSize) {
+    doc.font(fontName).fontSize(size);
+    if (doc.widthOfString(text) <= maxWidth) return size;
+    size -= 0.5;
+  }
+  return minSize;
+}
+
+function renderCenteredBanner(doc, bannerBlocks, margin, ensureHeight) {
+  if (!bannerBlocks.length) return;
+
+  const { textWidth, pageWidth } = getPageLayout(doc, margin);
+  const engineLines = bannerBlocks.filter((b) => b.bannerRole === 'engine');
+  const titleBlock = bannerBlocks.find((b) => b.bannerRole === 'title');
+
+  doc.moveDown(0.25);
+
+  engineLines.forEach((line, index) => {
+    const text = line.text;
+    const maxSize = index === 0 ? 13 : 10.5;
+    const minSize = index === 0 ? 11 : 8.5;
+    const size = fitSingleLineFontSize(doc, text, textWidth, maxSize, minSize, 'Helvetica-Bold');
+    doc.font('Helvetica-Bold').fontSize(size);
+    const blockHeight = doc.heightOfString(text, { width: textWidth, align: 'center', lineGap: 2 });
+    ensureHeight(blockHeight + 10);
+    doc.text(text, margin, doc.y, { width: textWidth, align: 'center', lineGap: 2 });
+    doc.moveDown(index === 0 ? 0.45 : 0.35);
+  });
+
+  if (titleBlock) {
+    doc.moveDown(0.35);
+    const titleText = titleBlock.text;
+    const titleSize = fitSingleLineFontSize(doc, titleText, textWidth, 15, 12, 'Helvetica-Bold');
+    doc.font('Helvetica-Bold').fontSize(titleSize);
+    const titleHeight = doc.heightOfString(titleText, { width: textWidth, align: 'center' });
+    ensureHeight(titleHeight + 12);
+    doc.text(titleText, margin, doc.y, { width: textWidth, align: 'center' });
+    doc.moveDown(0.55);
+  }
+
+  const ruleY = doc.y + 2;
+  doc
+    .moveTo(margin, ruleY)
+    .lineTo(pageWidth - margin, ruleY)
+    .strokeColor('#999999')
+    .lineWidth(0.5)
+    .stroke();
+  doc.strokeColor('#000000').lineWidth(1);
+  doc.moveDown(0.65);
+  doc.font('Helvetica').fontSize(11).fillColor('#000000');
+  doc.x = margin;
+}
+
 /**
  * Streams a PDF of the QC report markdown to an Express response.
  * @param {import('express').Response} res
  * @param {{ markdown: string; reportCategory: string; reportKind?: 'qaqc'|'tbe_tq'|'tbe'|'tq'; id: string; userDisplayName: string; generatedAt: Date|string }} opts
  */
+function normalizePdfTitleCategory(reportCategory, reportKind) {
+  const cat = String(reportCategory || '').trim();
+  if (reportKind === 'tbe_tq' || reportKind === 'tbe' || reportKind === 'tq') return '';
+  if (!cat || /^process$/i.test(cat)) return '';
+  return cat;
+}
+
 function streamProcessReportPdf(res, opts) {
-  const markdown = String(opts?.markdown || '');
-  const reportCategory = String(opts?.reportCategory || 'Process').trim() || 'Process';
+  let markdown = stripStructuredDataFromMarkdown(String(opts?.markdown || ''));
+  markdown = markdown.replace(/^#\s*Process\s+(TBE\s*(?:&|and)\s*TQ\s+Report)\s*$/gim, '# $1');
+  markdown = markdown.replace(/^#\s*Process\s+(TBE\s+Report)\s*$/gim, '# $1');
+  markdown = markdown.replace(/^#\s*Process\s+(TQ\s+Report)\s*$/gim, '# $1');
+  const reportCategory = normalizePdfTitleCategory(opts?.reportCategory, opts?.reportKind);
   const id = String(opts?.id || '');
   const userDisplayName = String(opts?.userDisplayName || 'Authorized User').trim() || 'Authorized User';
   const generatedAt = opts?.generatedAt;
@@ -159,12 +375,14 @@ function streamProcessReportPdf(res, opts) {
 
   const pdfTitle =
     reportKind === 'tbe_tq'
-      ? `${reportCategory} TBE & TQ Report`
+      ? 'TBE & TQ Report'
       : reportKind === 'tbe'
-        ? `${reportCategory} TBE Report`
+        ? 'TBE Report'
         : reportKind === 'tq'
-          ? `${reportCategory} TQ Report`
-          : `${reportCategory} QA/QC Report`;
+          ? 'TQ Report'
+          : reportCategory
+            ? `${reportCategory} QA/QC Report`
+            : 'QA/QC Report';
   const filename =
     reportKind === 'tbe_tq'
       ? `${safeFilenamePart(id)}-tbe-tq-report.pdf`
@@ -177,14 +395,6 @@ function streamProcessReportPdf(res, opts) {
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
 
   const margin = 28;
-  const pageWidth = 612;
-  const textWidth = pageWidth - margin * 2;
-  const headerY = 14;
-  // Keep footer safely above the bottom margin to avoid accidental page overflow.
-  const footerY = 754;
-  const footerSubLineY = 765;
-  const contentStartY = 56;
-  const footerSafeGap = 8;
 
   const doc = new PDFDocument({
     margin,
@@ -203,15 +413,16 @@ function streamProcessReportPdf(res, opts) {
   const drawPageChrome = (currentPage) => {
     if (isDrawingPageChrome) return;
     isDrawingPageChrome = true;
+    const { textWidth, footerY } = getPageLayout(doc, margin);
     const generatedLabel = formatGeneratedAt(generatedAt).replace('T', ', ').replace('Z', '');
     const pageLabel = `Page ${currentPage}`;
     doc.save();
     doc.font('Helvetica').fontSize(6).fillColor('#333333');
-    doc.text(generatedLabel, margin, headerY, { lineBreak: false });
+    doc.text(generatedLabel, margin, HEADER_Y, { lineBreak: false });
 
     doc.font('Helvetica-Bold').fontSize(6).fillColor('#333333');
     const brandX = margin + textWidth - doc.widthOfString(headerBrand);
-    doc.text(headerBrand, brandX, headerY, { lineBreak: false });
+    doc.text(headerBrand, brandX, HEADER_Y, { lineBreak: false });
 
     doc.font('Helvetica').fontSize(7).fillColor('#333333');
     doc.text(pageLabel, margin, footerY, { lineBreak: false });
@@ -220,7 +431,6 @@ function streamProcessReportPdf(res, opts) {
     const copyrightX = margin + textWidth - doc.widthOfString(copyrightText);
     doc.text(copyrightText, copyrightX, footerY, { lineBreak: false });
 
-    // Bottom center line intentionally removed per requirement.
     doc.restore();
     isDrawingPageChrome = false;
   };
@@ -230,27 +440,35 @@ function streamProcessReportPdf(res, opts) {
     pageNumber += 1;
     drawPageChrome(pageNumber);
     doc.x = margin;
-    doc.y = contentStartY;
+    doc.y = CONTENT_START_Y;
   });
   drawPageChrome(pageNumber);
   doc.x = margin;
-  doc.y = contentStartY;
+  doc.y = CONTENT_START_Y;
 
   doc.fillColor('#000000').fontSize(11);
 
-  const blocks = parseMarkdownBlocks(markdown);
+  let blocks = parseMarkdownBlocks(markdown);
+  const { banner, rest } = peelReportBannerBlocks(blocks, reportKind);
+  blocks = rest;
   const BASE_FONT_SIZE = 11;
   const resetCursorToLeft = () => {
     doc.x = margin;
   };
-  // Reserve space for footer so body/table rows never overlap footer lines.
-  const bottomLimit = footerY - footerSafeGap;
 
-  const ensureHeight = (requiredHeight = 0) => {
-    if (doc.y + requiredHeight <= bottomLimit) return;
-    doc.addPage();
-    resetCursorToLeft();
+  const addContentPage = (pageLayout = 'portrait') => {
+    doc.addPage({ size: 'LETTER', layout: pageLayout, margin });
   };
+
+  const ensureHeight = (requiredHeight = 0, pageLayout = 'portrait') => {
+    const { bottomLimit } = getPageLayout(doc, margin);
+    if (doc.y + requiredHeight <= bottomLimit) return;
+    addContentPage(pageLayout);
+  };
+
+  if (banner.length) {
+    renderCenteredBanner(doc, banner, margin, ensureHeight);
+  }
 
   for (const block of blocks) {
     resetCursorToLeft();
@@ -262,6 +480,7 @@ function streamProcessReportPdf(res, opts) {
     }
 
     if (block.type === 'divider') {
+      const { pageWidth } = getPageLayout(doc, margin);
       const y = doc.y + 4;
       doc.moveTo(margin, y).lineTo(pageWidth - margin, y).strokeColor('#cccccc').lineWidth(0.5).stroke();
       doc.strokeColor('#000000').lineWidth(1);
@@ -270,14 +489,18 @@ function streamProcessReportPdf(res, opts) {
     }
 
     if (block.type === 'heading') {
+      const { textWidth } = getPageLayout(doc, margin);
+      const isSectionHeading = /^section\s+\d+/i.test(block.text);
+      if (isEngineBannerHeading(block.text) || isReportMainTitle(block.text, reportKind)) {
+        continue;
+      }
       const size = Math.max(12, 20 - block.level * 2);
       ensureHeight(size * 1.6);
-      const isSectionHeading = /^section\s+\d+/i.test(block.text);
       if (isSectionHeading) {
         doc.moveDown(1.0);
       }
       doc.moveDown(0.2);
-      doc.font('Helvetica-Bold').fontSize(size).text(block.text, { width: textWidth });
+      doc.font('Helvetica-Bold').fontSize(size).text(block.text, { width: textWidth, align: 'left' });
       if (isSectionHeading) {
         doc.moveDown(0.8);
       }
@@ -298,48 +521,67 @@ function streamProcessReportPdf(res, opts) {
         cursor += 1;
       }
 
+      const { textWidth, bottomLimit } = getPageLayout(doc, margin);
       const col1Width = Math.max(140, Math.round(textWidth * 0.34));
       const col2Width = textWidth - col1Width;
-      const rowPaddingY = 6;
-      const minRowHeight = 20;
+      const kvOffsets = [margin, margin + col1Width];
+      const kvWidths = [col1Width, col2Width];
+      const kvFontSize = 9;
 
-      // Header row
       let y = doc.y;
-      const headerHeight = 22;
-      ensureHeight(headerHeight + minRowHeight);
+      const headerCells = ['Field', 'Value'];
+      const headerHeight = measureRowHeight(doc, headerCells, kvWidths, 'Helvetica-Bold', kvFontSize, 2);
+      ensureHeight(headerHeight + TABLE_MIN_ROW_HEIGHT);
       y = doc.y;
-      doc.rect(margin, y, col1Width, headerHeight).stroke('#000000');
-      doc.rect(margin + col1Width, y, col2Width, headerHeight).stroke('#000000');
-      doc.font('Helvetica-Bold').fontSize(9).text('Field', margin + 4, y + 6, { width: col1Width - 8, lineBreak: false });
-      doc.font('Helvetica-Bold').fontSize(9).text('Value', margin + col1Width + 4, y + 6, {
-        width: col2Width - 8,
-        lineBreak: false,
-      });
-      y += headerHeight;
+      drawTableRow(
+        doc,
+        y,
+        headerCells,
+        kvWidths,
+        kvOffsets,
+        headerHeight,
+        'Helvetica-Bold',
+        kvFontSize,
+        2,
+        margin,
+      );
+      y = doc.y;
 
       for (const row of keyValueGroup) {
-        const labelText = row.label || '-';
-        const valueText = row.value || '-';
-        const labelHeight = doc.font('Helvetica-Bold').fontSize(9).heightOfString(labelText, { width: col1Width - 8 });
-        const valueHeight = doc.font('Helvetica').fontSize(9).heightOfString(valueText, { width: col2Width - 8 });
-        const rowHeight = Math.max(minRowHeight, labelHeight + rowPaddingY * 2, valueHeight + rowPaddingY * 2);
+        const labelText = plainLine(row.label || '-');
+        const valueText = plainLine(row.value || '-');
+        doc.font('Helvetica-Bold').fontSize(kvFontSize);
+        const labelH = doc.heightOfString(labelText, {
+          width: kvWidths[0] - TABLE_CELL_PAD_X * 2,
+          lineGap: 1,
+        });
+        doc.font('Helvetica').fontSize(kvFontSize);
+        const valueH = doc.heightOfString(valueText, {
+          width: kvWidths[1] - TABLE_CELL_PAD_X * 2,
+          lineGap: 1,
+        });
+        const rowHeight = Math.max(TABLE_MIN_ROW_HEIGHT, labelH + TABLE_CELL_PAD_Y * 2, valueH + TABLE_CELL_PAD_Y * 2);
 
         if (y + rowHeight > bottomLimit) {
-          doc.addPage();
+          addContentPage('portrait');
           y = doc.y;
         }
 
-        doc.rect(margin, y, col1Width, rowHeight).stroke('#000000');
-        doc.rect(margin + col1Width, y, col2Width, rowHeight).stroke('#000000');
-        doc.font('Helvetica-Bold').fontSize(9).text(labelText, margin + 4, y + rowPaddingY, {
-          width: col1Width - 8,
-          height: rowHeight - rowPaddingY * 2,
+        doc.rect(kvOffsets[0], y, kvWidths[0], rowHeight).stroke('#000000');
+        doc.rect(kvOffsets[1], y, kvWidths[1], rowHeight).stroke('#000000');
+        doc.font('Helvetica-Bold').fontSize(kvFontSize).fillColor('#000000');
+        doc.text(labelText, kvOffsets[0] + TABLE_CELL_PAD_X, y + TABLE_CELL_PAD_Y, {
+          width: kvWidths[0] - TABLE_CELL_PAD_X * 2,
+          lineGap: 1,
         });
-        doc.font('Helvetica').fontSize(9).text(valueText, margin + col1Width + 4, y + rowPaddingY, {
-          width: col2Width - 8,
-          height: rowHeight - rowPaddingY * 2,
+        doc.font('Helvetica').fontSize(kvFontSize);
+        doc.text(valueText, kvOffsets[1] + TABLE_CELL_PAD_X, y + TABLE_CELL_PAD_Y, {
+          width: kvWidths[1] - TABLE_CELL_PAD_X * 2,
+          lineGap: 1,
         });
         y += rowHeight;
+        doc.x = margin;
+        doc.y = y;
       }
 
       doc.y = y + 8;
@@ -348,6 +590,7 @@ function streamProcessReportPdf(res, opts) {
     }
 
     if (block.type === 'ordered') {
+      const { textWidth } = getPageLayout(doc, margin);
       ensureHeight(18);
       doc.font('Helvetica').fontSize(BASE_FONT_SIZE).fillColor('#000000');
       doc.text(`${block.index}. ${block.text}`, { width: textWidth, indent: 8 });
@@ -355,6 +598,7 @@ function streamProcessReportPdf(res, opts) {
     }
 
     if (block.type === 'bullet') {
+      const { textWidth } = getPageLayout(doc, margin);
       ensureHeight(18);
       doc.font('Helvetica').fontSize(BASE_FONT_SIZE).fillColor('#000000');
       doc.text(`• ${block.text}`, { width: textWidth, indent: 12 });
@@ -362,6 +606,7 @@ function streamProcessReportPdf(res, opts) {
     }
 
     if (block.type === 'code') {
+      const { textWidth } = getPageLayout(doc, margin);
       doc.moveDown(0.2);
       for (const line of block.lines.length ? block.lines : ['']) {
         doc.font('Courier').fontSize(9).fillColor('#111111').text(plainLine(line) || ' ', { width: textWidth });
@@ -377,49 +622,97 @@ function streamProcessReportPdf(res, opts) {
       const hasDivider = MARKDOWN_TABLE_DIVIDER.test(tableLines[1] || '');
       const rowLines = hasDivider ? tableLines.slice(2) : tableLines.slice(1);
       const rows = rowLines.map(splitTableCells);
-      const colCount = Math.max(1, headers.length);
-      const colWidth = textWidth / colCount;
-      const rowHeight = 20;
+      const colCount = Math.max(headers.length, ...rows.map((r) => r.length), 1);
+      const normalizedHeaders = Array.from({ length: colCount }, (_, i) => headers[i] || '-');
+      const normalizedRows = rows.map((row) =>
+        Array.from({ length: colCount }, (_, i) => row[i] || '-'),
+      );
+
+      const tableLayout = colCount >= 6 ? 'landscape' : 'portrait';
+      if (tableLayout === 'landscape' && doc.page.width < doc.page.height) {
+        addContentPage('landscape');
+      }
+
+      let { textWidth, bottomLimit } = getPageLayout(doc, margin);
+      const fontSize = tableFontSize(colCount);
+      const colWidths = computeColumnWidths(
+        computeColumnWeights(normalizedHeaders, normalizedRows),
+        textWidth,
+      );
+      const colOff = columnOffsets(colWidths, margin);
+
+      const drawHeaderRow = (startY) => {
+        const headerHeight = measureRowHeight(
+          doc,
+          normalizedHeaders,
+          colWidths,
+          'Helvetica-Bold',
+          fontSize,
+          colCount,
+        );
+        drawTableRow(
+          doc,
+          startY,
+          normalizedHeaders,
+          colWidths,
+          colOff,
+          headerHeight,
+          'Helvetica-Bold',
+          fontSize,
+          colCount,
+          margin,
+        );
+        return doc.y;
+      };
 
       let y = doc.y;
-      if (y + rowHeight > bottomLimit) {
-        doc.addPage();
+      const firstHeaderHeight = measureRowHeight(
+        doc,
+        normalizedHeaders,
+        colWidths,
+        'Helvetica-Bold',
+        fontSize,
+        colCount,
+      );
+      if (y + firstHeaderHeight > bottomLimit) {
+        addContentPage(tableLayout);
+        y = doc.y;
+        ({ textWidth, bottomLimit } = getPageLayout(doc, margin));
+      }
+
+      y = drawHeaderRow(y);
+
+      for (const row of normalizedRows) {
+        const rowHeight = measureRowHeight(doc, row, colWidths, 'Helvetica', fontSize, colCount);
+        if (y + rowHeight > bottomLimit) {
+          addContentPage(tableLayout);
+          y = doc.y;
+          y = drawHeaderRow(y);
+        }
+        drawTableRow(
+          doc,
+          y,
+          row,
+          colWidths,
+          colOff,
+          rowHeight,
+          'Helvetica',
+          fontSize,
+          colCount,
+          margin,
+        );
         y = doc.y;
       }
 
-      for (let c = 0; c < headers.length; c += 1) {
-        const x = margin + c * colWidth;
-        doc.rect(x, y, colWidth, rowHeight).stroke('#000000');
-        doc.font('Helvetica-Bold').fontSize(9).text(headers[c] || '-', x + 4, y + 6, {
-          width: colWidth - 8,
-          height: rowHeight - 8,
-        });
-      }
-      y += rowHeight;
-
-      for (const row of rows) {
-        if (y + rowHeight > bottomLimit) {
-          doc.addPage();
-          y = doc.y;
-        }
-        for (let c = 0; c < colCount; c += 1) {
-          const x = margin + c * colWidth;
-          doc.rect(x, y, colWidth, rowHeight).stroke('#000000');
-          doc.font('Helvetica').fontSize(9).text(row[c] || '-', x + 4, y + 6, {
-            width: colWidth - 8,
-            height: rowHeight - 8,
-          });
-        }
-        y += rowHeight;
-      }
-      doc.y = y + 4;
+      doc.y = y + 6;
       resetCursorToLeft();
-      doc.font('Helvetica').fontSize(BASE_FONT_SIZE);
+      doc.font('Helvetica').fontSize(BASE_FONT_SIZE).fillColor('#000000');
       continue;
     }
 
     ensureHeight(18);
     resetCursorToLeft();
+    const { textWidth } = getPageLayout(doc, margin);
     doc.font('Helvetica').fontSize(BASE_FONT_SIZE).fillColor('#000000').text(block.text, {
       width: textWidth,
       lineGap: 1.5,

@@ -142,7 +142,32 @@ function extractStructuredFromMarkdown(markdown) {
   return normalizeStructured(parsed);
 }
 
+/** Remove machine-readable TBE JSON from markdown shown in PDF/UI (data lives in report_structured). */
+function stripStructuredDataFromMarkdown(markdown) {
+  let text = String(markdown || '');
+  text = text.replace(new RegExp(JSON_FENCE_RE.source, 'gi'), '');
+  text = text.replace(/```json\s*[\s\S]*?```/gi, (block) => {
+    const inner = block.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+    const parsed = tryParseJson(inner);
+    if (parsed && typeof parsed === 'object' && (parsed.meta || parsed.coverSheet || parsed.tbeComparison)) {
+      return '';
+    }
+    return block;
+  });
+  text = text.replace(/\n#+\s*STRUCTURED DATA BLOCK[^\n]*\n[\s\S]*?(?=\n#+\s|\n---\s*\n|$)/gi, '');
+  const metaIdx = text.search(/\n\s*\{\s*"meta"\s*:/i);
+  if (metaIdx !== -1) {
+    const tail = text.slice(metaIdx).trim();
+    const parsed = tryParseJson(tail);
+    if (parsed?.meta || parsed?.coverSheet) {
+      text = text.slice(0, metaIdx).trimEnd();
+    }
+  }
+  return text.replace(/\n{3,}/g, '\n\n').trim();
+}
+
 module.exports = {
   extractStructuredFromMarkdown,
   normalizeStructured,
+  stripStructuredDataFromMarkdown,
 };
