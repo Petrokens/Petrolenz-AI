@@ -1,4 +1,5 @@
 import api, { setAccessToken } from '../lib/axios';
+import { filterQaQcHistory } from '../utils/reportWorkspace';
 import { bearerAuthHeaders, getValidAccessToken } from '../lib/authToken';
 import { refreshAccessToken } from './authService';
 import { API_BASE_URL } from '../config';
@@ -235,9 +236,36 @@ export async function fetchTbeReportHistory() {
   return response.data?.history || [];
 }
 
-export async function fetchProcessHistory() {
-  const response = await api.get('/qc/history');
-  return response.data?.history || [];
+/**
+ * @param {{ page?: number, limit?: number, department?: string }} [options]
+ * @returns {Promise<{ history: object[], pagination: object, stats: object, departments: string[] }>}
+ */
+export async function fetchProcessHistory(options = {}) {
+  const params = { scope: 'qaqc' };
+  if (options.page != null) params.page = options.page;
+  if (options.limit != null) params.limit = options.limit;
+  if (options.department && options.department !== 'all') {
+    params.department = options.department;
+  }
+
+  const response = await api.get('/qc/history', { params });
+  const history = filterQaQcHistory(response.data?.history || []);
+
+  if (options.page != null || options.limit != null) {
+    return {
+      history,
+      pagination: response.data?.pagination || {
+        page: 1,
+        limit: history.length,
+        total: history.length,
+        totalPages: 1,
+      },
+      stats: response.data?.stats || { total: 0, departmentsCovered: 0, reviewedToday: 0 },
+      departments: response.data?.departments || [],
+    };
+  }
+
+  return history;
 }
 
 export async function deleteProcessReport(id) {

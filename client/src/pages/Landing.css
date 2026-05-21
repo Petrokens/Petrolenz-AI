@@ -185,18 +185,27 @@
 
 @media (min-width: 1024px) {
   .landing-showcase-grid {
-    grid-template-columns: minmax(0, 1.06fr) minmax(260px, 0.92fr) minmax(280px, 1fr);
+    grid-template-columns: minmax(0, 1.12fr) minmax(240px, 0.88fr) minmax(280px, 1fr);
   }
+}
+
+.landing-showcase-copy {
+  min-width: 0;
+}
+
+.landing-showcase-grid > * {
+  min-width: 0;
 }
 
 .landing-showcase-mini-cards {
   display: grid;
   gap: 0.65rem;
+  grid-template-columns: 1fr;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 520px) {
   .landing-showcase-mini-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.75rem), 1fr));
   }
 }
 
@@ -204,6 +213,7 @@
   display: flex;
   gap: 0.65rem;
   align-items: flex-start;
+  min-width: 0;
   padding: 0.85rem 0.95rem;
   border-radius: 14px;
   border: 1px solid rgba(15, 23, 42, 0.08);
@@ -211,6 +221,10 @@
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.9) inset,
     0 4px 16px -8px rgba(15, 23, 42, 0.1);
+}
+
+.landing-showcase-mini-card > div {
+  min-width: 0;
 }
 
 .landing-showcase-mini-icon {

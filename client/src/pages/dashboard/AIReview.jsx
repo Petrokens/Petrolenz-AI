@@ -90,10 +90,38 @@ function getPreviewTitle(report, markdown) {
   return 'QA/QC Report Preview';
 }
 
+function truncateText(text, maxLen) {
+  const value = String(text || '').trim();
+  if (!value || value.length <= maxLen) return value;
+  return `${value.slice(0, Math.max(1, maxLen - 1))}…`;
+}
+
+/** Short label for table cells; full list in tooltip when truncated or multi-file. */
+const PAGE_SIZE_OPTIONS = [10, 25, 50];
+
+function formatCheckedFileLabel(fileName) {
+  const raw = String(fileName || '').trim();
+  if (!raw || raw === '-') return { display: '-', title: '' };
+
+  const parts = raw.split(/\s*;\s*/).map((part) => part.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    const display = `${truncateText(parts[0], 36)} (+${parts.length - 1} more)`;
+    return { display, title: parts.join('\n') };
+  }
+
+  const display = truncateText(raw, 52);
+  return { display, title: raw.length > display.length ? raw : '' };
+}
+
 export default function AIReview() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [history, setHistory] = useState([]);
+  const [departments, setDepartments] = useState([]);
+  const [stats, setStats] = useState({ total: 0, departmentsCovered: 0, reviewedToday: 0 });
+  const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewReport, setPreviewReport] = useState(null);
@@ -101,9 +129,18 @@ export default function AIReview() {
 
   useEffect(() => {
     const load = async () => {
+      setLoading(true);
+      setError('');
       try {
-        const data = await fetchProcessHistory();
-        setHistory(data);
+        const data = await fetchProcessHistory({
+          page,
+          limit: pageSize,
+          department: departmentFilter,
+        });
+        setHistory(data.history);
+        setPagination(data.pagination);
+        setStats(data.stats);
+        setDepartments(data.departments);
       } catch (err) {
         setError(err?.response?.data?.error || err?.message || 'Failed to load AI QC inbox.');
       } finally {
@@ -112,33 +149,16 @@ export default function AIReview() {
     };
 
     load();
-  }, []);
+  }, [page, pageSize, departmentFilter]);
 
-  const departments = useMemo(() => {
-    const unique = [...new Set(history.map((item) => item.document_type).filter(Boolean))];
-    return unique.sort((a, b) => a.localeCompare(b));
-  }, [history]);
+  const rowOffset = (page - 1) * pageSize;
 
-  const filteredRows = useMemo(() => {
-    if (departmentFilter === 'all') return history;
-    return history.filter((item) => item.document_type === departmentFilter);
-  }, [history, departmentFilter]);
-
-  const stats = useMemo(() => {
-    const total = history.length;
-    const departmentsCovered = new Set(history.map((item) => item.document_type).filter(Boolean)).size;
-    const reviewedToday = history.filter((item) => {
-      if (!item.created_at) return false;
-      const created = new Date(item.created_at);
-      const now = new Date();
-      return (
-        created.getDate() === now.getDate() &&
-        created.getMonth() === now.getMonth() &&
-        created.getFullYear() === now.getFullYear()
-      );
-    }).length;
-    return { total, departmentsCovered, reviewedToday };
-  }, [history]);
+  const pageRangeLabel = useMemo(() => {
+    if (!pagination.total) return '0 of 0';
+    const start = rowOffset + 1;
+    const end = Math.min(rowOffset + history.length, pagination.total);
+    return `${start}–${end} of ${pagination.total}`;
+  }, [history.length, pagination.total, rowOffset]);
 
   const previewMarkdown = useMemo(
     () => (previewReport ? normalizePreviewMarkdown(previewReport) : ''),
@@ -178,7 +198,7 @@ export default function AIReview() {
   };
 
   return (
-    <div className="space-y-5 p-4 text-gray-800 dark:text-gray-100 md:p-6">
+    <div className="min-w-0 space-y-5 p-4 text-gray-800 dark:text-gray-100 md:p-6">
       <div className="rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 px-5 py-5 shadow-sm dark:border-blue-900/40 dark:from-[#121d46] dark:to-[#1d2155]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -214,14 +234,17 @@ export default function AIReview() {
         </div>
       ) : null}
 
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
+      <div className="min-w-0 rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
           <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Checked Files</h2>
           <div className="flex items-center gap-2">
             <label className="text-sm text-gray-600 dark:text-gray-300">Department</label>
             <select
               value={departmentFilter}
-              onChange={(e) => setDepartmentFilter(e.target.value)}
+              onChange={(e) => {
+                setDepartmentFilter(e.target.value);
+                setPage(1);
+              }}
               className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800"
             >
               <option value="all">All</option>
@@ -233,16 +256,24 @@ export default function AIReview() {
             </select>
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="min-w-0 overflow-x-auto">
+          <table className="w-full min-w-[640px] table-fixed text-sm">
+            <colgroup>
+              <col className="w-12" />
+              <col className="w-[11.5rem]" />
+              <col />
+              <col className="w-[6.5rem]" />
+              <col className="w-[8.75rem]" />
+              <col className="w-[9.25rem]" />
+            </colgroup>
             <thead className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
               <tr>
-                <th className="whitespace-nowrap text-left px-4 py-3 font-semibold">S.No</th>
-                <th className="whitespace-nowrap text-left px-4 py-3 font-semibold">Department</th>
-                <th className="whitespace-nowrap text-left px-4 py-3 font-semibold">Checked File</th>
-                <th className="whitespace-nowrap text-left px-4 py-3 font-semibold">Checked By</th>
-                <th className="whitespace-nowrap text-left px-4 py-3 font-semibold">Checked At</th>
-                <th className="whitespace-nowrap text-left px-4 py-3 font-semibold">Actions</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left font-semibold">S.No</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left font-semibold">Department</th>
+                <th className="px-4 py-3 text-left font-semibold">Checked File</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left font-semibold">Checked By</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left font-semibold">Checked At</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -256,18 +287,32 @@ export default function AIReview() {
                     ))}
                   </tr>
                 ))
-              ) : filteredRows.length ? (
-                filteredRows.map((row, index) => (
+              ) : history.length ? (
+                history.map((row, index) => {
+                  const checkedFile = formatCheckedFileLabel(row.file_name);
+                  return (
                   <tr key={row.id} className="border-t dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-gray-700 dark:text-gray-300">{index + 1}</td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+                    <td className="whitespace-nowrap px-4 py-3 font-medium text-gray-700 dark:text-gray-300">{rowOffset + index + 1}</td>
+                    <td className="max-w-0 px-4 py-3">
+                      <span
+                        className="inline-block max-w-full truncate rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+                        title={row.document_type || undefined}
+                      >
                         {row.document_type || '-'}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-gray-900 dark:text-gray-100">{row.file_name || '-'}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{row.checked_by || '-'}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{formatDateTime(row.created_at)}</td>
+                    <td className="max-w-0 px-4 py-3">
+                      <span
+                        className="block truncate font-medium text-gray-900 dark:text-gray-100"
+                        title={checkedFile.title || row.file_name || undefined}
+                      >
+                        {checkedFile.display}
+                      </span>
+                    </td>
+                    <td className="max-w-0 truncate whitespace-nowrap px-4 py-3" title={row.checked_by || undefined}>
+                      {row.checked_by || '-'}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs sm:text-sm">{formatDateTime(row.created_at)}</td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <div className="flex gap-2">
                         <button
@@ -287,7 +332,8 @@ export default function AIReview() {
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
@@ -297,6 +343,50 @@ export default function AIReview() {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-4 py-3 dark:border-gray-700">
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Showing <span className="font-medium text-gray-800 dark:text-gray-200">{pageRangeLabel}</span> reports
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+              Rows
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                disabled={loading}
+                className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-800"
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={loading || page <= 1}
+              className="rounded-md border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:hover:bg-gray-800"
+            >
+              Previous
+            </button>
+            <span className="min-w-[5.5rem] text-center text-sm text-gray-700 dark:text-gray-300">
+              Page {page} of {pagination.totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+              disabled={loading || page >= pagination.totalPages}
+              className="rounded-md border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:hover:bg-gray-800"
+            >
+              Next
+            </button>
+          </div>
         </div>
       </div>
 

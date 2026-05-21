@@ -7,6 +7,11 @@ const User = require('../models/User');
 const { extractStructuredFromMarkdown } = require('../utils/tbeReportStructured');
 const { mapWithConcurrency } = require('../utils/asyncPool');
 const { applyDocumentTextBudget, extractionModeForWorkflow } = require('../utils/textBudget');
+const {
+  isTbeTqReport,
+  TBE_TQ_REPORT_FILTER,
+  QA_QC_REPORT_FILTER,
+} = require('../utils/reportWorkspace');
 
 const EXTRACTION_CONCURRENCY = Number(process.env.EXTRACTION_CONCURRENCY || 4);
 
@@ -481,26 +486,12 @@ function ownerFilterForRequest(req) {
   return {};
 }
 
-const TBE_TQ_REPORT_FILTER = {
-  $or: [
-    { workflow: { $in: ['tbe_tq', 'tbe', 'tq'] } },
-    { report_markdown: /TBE\s*(?:&|and)\s*TQ\s+Report/i },
-    { report_markdown: /TGI\/TBR\s+Report/i },
-  ],
-};
-
 exports.getReportDashboardStats = async (req, res) => {
   try {
     const owner = ownerFilterForRequest(req);
     const [tbeTqTotal, qaqcTotal] = await Promise.all([
       ProcessReport.countDocuments({ ...owner, ...TBE_TQ_REPORT_FILTER }),
-      ProcessReport.countDocuments({
-        ...owner,
-        workflow: { $nin: ['tbe_tq', 'tbe', 'tq'] },
-        report_markdown: {
-          $not: /TBE\s*(?:&|and)\s*TQ\s+Report/i,
-        },
-      }),
+      ProcessReport.countDocuments({ ...owner, ...QA_QC_REPORT_FILTER }),
     ]);
     return res.status(200).json({ qaqcTotal, tbeTqTotal });
   } catch (error) {
@@ -513,12 +504,11 @@ exports.getReportDashboardStats = async (req, res) => {
 
 exports.getTbeReportHistory = async (req, res) => {
   try {
-    const reports = await ProcessReport.find({
-      $or: [{ workflow: 'tbe_tq' }, { report_markdown: /TBE\s*(?:&|and)\s*TQ\s+Report/i }],
-    })
-      .sort({ created_at: -1 })
-      .limit(100)
-      .lean();
+    const reports = (
+      await ProcessReport.find(TBE_TQ_REPORT_FILTER).sort({ created_at: -1 }).limit(150).lean()
+    )
+      .filter(isTbeTqReport)
+      .slice(0, 100);
 
     const userIds = [...new Set(reports.map((item) => item.checked_by_user_id).filter(Boolean))];
     const users = userIds.length ? await User.find({ user_id: { $in: userIds } }).select('user_id username').lean() : [];
@@ -585,30 +575,85 @@ exports.updateProcessReport = async (req, res) => {
   }
 };
 
+const HISTORY_SCAN_LIMIT = 500;
+
+async function loadQaQcReportRows() {
+  const batch = await ProcessReport.find({}).sort({ created_at: -1 }).limit(HISTORY_SCAN_LIMIT).lean();
+  return batch.filter((item) => !isTbeTqReport(item));
+}
+
+function buildQaQcHistoryStats(rows) {
+  const now = new Date();
+  return {
+    total: rows.length,
+    departmentsCovered: new Set(rows.map((item) => item.document_type).filter(Boolean)).size,
+    reviewedToday: rows.filter((item) => {
+      if (!item.created_at) return false;
+      const created = new Date(item.created_at);
+      return (
+        created.getDate() === now.getDate() &&
+        created.getMonth() === now.getMonth() &&
+        created.getFullYear() === now.getFullYear()
+      );
+    }).length,
+  };
+}
+
+function mapHistoryRows(rows, userMap) {
+  return rows.map((item) => ({
+    id: item.id,
+    document_type: item.document_type || 'Process Document',
+    file_name: item.main_document_name || 'Unknown',
+    support_document_name: item.support_document_name || '',
+    checked_by_user_id: item.checked_by_user_id || '',
+    checked_by: userMap.get(item.checked_by_user_id) || item.checked_by_user_id || 'Unknown',
+    workflow: item.workflow || 'qaqc',
+    score: extractScoreFromMarkdown(item.report_markdown),
+    created_at: item.created_at,
+    status: 'Completed',
+  }));
+}
+
 exports.getProcessReportHistory = async (req, res) => {
   try {
-    const reports = await ProcessReport.find({})
-      .sort({ created_at: -1 })
-      .limit(50)
-      .lean();
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(5, parseInt(req.query.limit, 10) || 10));
+    const department = String(req.query.department || '').trim();
 
-    const userIds = [...new Set(reports.map((item) => item.checked_by_user_id).filter(Boolean))];
+    const allRows = await loadQaQcReportRows();
+    const departments = [...new Set(allRows.map((item) => item.document_type).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b),
+    );
+    const stats = buildQaQcHistoryStats(allRows);
+
+    const filtered =
+      department && department !== 'all'
+        ? allRows.filter((item) => item.document_type === department)
+        : allRows;
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit) || 1);
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * limit;
+    const pageRows = filtered.slice(start, start + limit);
+
+    const userIds = [...new Set(pageRows.map((item) => item.checked_by_user_id).filter(Boolean))];
     const users = userIds.length ? await User.find({ user_id: { $in: userIds } }).select('user_id username').lean() : [];
     const userMap = new Map(users.map((user) => [user.user_id, user.username]));
 
-    const history = reports.map((item) => ({
-      id: item.id,
-      document_type: item.document_type || 'Process Document',
-      file_name: item.main_document_name || 'Unknown',
-      support_document_name: item.support_document_name || '',
-      checked_by_user_id: item.checked_by_user_id || '',
-      checked_by: userMap.get(item.checked_by_user_id) || item.checked_by_user_id || 'Unknown',
-      score: extractScoreFromMarkdown(item.report_markdown),
-      created_at: item.created_at,
-      status: 'Completed',
-    }));
+    const history = mapHistoryRows(pageRows, userMap);
 
-    return res.status(200).json({ history });
+    return res.status(200).json({
+      history,
+      pagination: {
+        page: safePage,
+        limit,
+        total,
+        totalPages,
+      },
+      stats,
+      departments,
+    });
   } catch (error) {
     return res.status(500).json({ error: 'Failed to fetch report history.', details: error.message });
   }

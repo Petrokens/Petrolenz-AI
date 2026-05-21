@@ -66,10 +66,20 @@ const HUB_ONLY_PATHS = new Set([
   `${QA_QC_BASE}/settings`,
 ]);
 
+function isTbeTqSidebarItem(item) {
+  const path = String(item.path || '').toLowerCase();
+  const label = String(item.label || '').toLowerCase();
+  if (path.includes('/tbe-tq') || path.includes('/tgi-tbr') || path.includes('/product-tgi-tbr')) {
+    return true;
+  }
+  return /\btbe\b/.test(label) || /\btq\b/.test(label) || /tgi\s*\/\s*tbr/.test(label);
+}
+
 function stripHubNavFromWorkspaceItems(items) {
   return (items ?? []).filter((item) => {
     const path = (item.path || '').replace(/\/$/, '');
     if (HUB_ONLY_PATHS.has(path)) return false;
+    if (isTbeTqSidebarItem(item)) return false;
     const L = (item.label || '').toLowerCase();
     if (['products', 'profile', 'settings'].includes(L)) return false;
     return true;
@@ -103,6 +113,10 @@ export default function Sidebar() {
     });
 
     return stripped
+      .map((section) => ({
+        ...section,
+        items: (section.items ?? []).filter((item) => !isTbeTqSidebarItem(item)),
+      }))
       .filter((section) => {
         if (section.title === 'Administration') return false;
         if (section.title !== 'System') return true;

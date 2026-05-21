@@ -11,8 +11,8 @@ export default function History() {
   useEffect(() => {
     const loadHistory = async () => {
       try {
-        const data = await fetchProcessHistory();
-        setHistory(data);
+        const data = await fetchProcessHistory({ page: 1, limit: 500 });
+        setHistory(data.history || []);
         setSelectedIds([]);
       } catch (err) {
         const message = err?.response?.data?.error || err?.message || 'Failed to load history';
