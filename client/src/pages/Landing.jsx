@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   BarChart3,
@@ -26,6 +26,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import logo from '@/assets/logo.png';
+import qaAcPreview from '@/assets/qa-ac.png';
+import tbeTqPreview from '@/assets/tb-tq.png';
 import heroBgVideo from '@/assets/bg.mkv?url';
 import './Landing.css';
 
@@ -36,6 +38,14 @@ const fadeUp = {
   transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
 };
 
+const MODULE_ACCENTS = {
+  blue: { bar: '#2563eb', soft: 'rgba(37, 99, 235, 0.12)', icon: 'from-blue-500 to-blue-700' },
+  violet: { bar: '#7c3aed', soft: 'rgba(124, 58, 237, 0.12)', icon: 'from-violet-500 to-violet-700' },
+  amber: { bar: '#d97706', soft: 'rgba(217, 119, 6, 0.12)', icon: 'from-amber-500 to-amber-700' },
+  emerald: { bar: '#059669', soft: 'rgba(5, 150, 105, 0.12)', icon: 'from-emerald-500 to-emerald-700' },
+  slate: { bar: '#475569', soft: 'rgba(71, 85, 105, 0.12)', icon: 'from-slate-500 to-slate-700' },
+};
+
 const intelligenceModules = [
   {
     icon: FileSearch,
@@ -44,69 +54,168 @@ const intelligenceModules = [
     description:
       'Intelligent validation of engineering calculations, reports, drawings, and technical deliverables.',
     featured: true,
-  },
-  {
-    icon: Layers,
-    num: '02',
-    title: 'Cross Document Intelligence',
-    description: 'Automated consistency verification across multidisciplinary documents.',
-  },
-  {
-    icon: GitBranch,
-    num: '03',
-    title: 'Revision Impact Intelligence',
-    description: 'Understand engineering changes and downstream effects instantly.',
+    moduleKind: 'QA / QC',
+    accent: 'blue',
+    tags: ['Calculations', 'Drawings', 'QA/QC'],
+    highlights: ['Structured QA/QC scoring', 'Discipline-aware checklists', 'Report-ready outputs'],
+    portfolioCoverage: 'Engineering · Procurement · Construction',
+    exploreTo: '/login',
+    previewImage: qaAcPreview,
+    previewAlt: 'Process Document QA/QC workspace — upload, processing console, and report flow',
   },
   {
     icon: BarChart3,
-    num: '04',
+    num: '02',
     title: 'Technical Evaluation Intelligence (TBE/TQ)',
-    description: 'Accelerate technical clarifications and bid evaluations.',
+    description:
+      'Accelerate technical bid evaluations, technical queries (TQ), and procurement decisions with AI-assisted review.',
+    featured: true,
+    moduleKind: 'TBE / TQ',
+    accent: 'emerald',
+    tags: ['TBE', 'Technical queries', 'Bid evaluation'],
+    highlights: [
+      'Automated technical bid evaluation (TBE)',
+      'TQ tracking, routing, and response support',
+      'Vendor comparison and decision-ready summaries',
+    ],
+    portfolioCoverage: 'Procurement · Bid packages · Vendor intelligence',
+    exploreTo: '/login',
+    previewImage: tbeTqPreview,
+    previewAlt: 'TBE / TQ workspace — bid package upload, workflow steps, and evaluation log',
+    previewFirst: true,
+  },
+  {
+    icon: Layers,
+    num: '03',
+    title: 'Cross Document Intelligence',
+    description: 'Automated consistency verification across multidisciplinary documents.',
+    accent: 'violet',
+    tags: ['Consistency', 'Multidisciplinary'],
+  },
+  {
+    icon: GitBranch,
+    num: '04',
+    title: 'Revision Impact Intelligence',
+    description: 'Understand engineering changes and downstream effects instantly.',
+    accent: 'amber',
+    tags: ['Change control', 'Impact analysis'],
   },
   {
     icon: HardHat,
     num: '05',
     title: 'Construction Review Intelligence',
     description: 'Improve constructability and execution readiness.',
+    accent: 'slate',
+    tags: ['Constructability', 'Site readiness'],
   },
+];
+
+const MODULE_CAPABILITY_PILLS = [
+  { icon: FileSearch, label: 'Validation' },
+  { icon: Layers, label: 'Consistency' },
+  { icon: GitBranch, label: 'Impact' },
+  { icon: BarChart3, label: 'Evaluation' },
 ];
 
 const ecosystemDomains = [
   {
     title: 'Engineering',
+    icon: Settings2,
+    accent: '#2563eb',
+    accentSoft: 'rgba(37, 99, 235, 0.12)',
+    blurb: 'Validate designs, optimize workflows, and automate engineering knowledge.',
     items: ['Design validation', 'Optimization', 'Compliance', 'Knowledge automation'],
   },
   {
     title: 'Project Delivery',
+    icon: Workflow,
+    accent: '#7c3aed',
+    accentSoft: 'rgba(124, 58, 237, 0.12)',
+    blurb: 'Keep programs on track with progress intelligence and automated collaboration.',
     items: ['Progress intelligence', 'Collaboration', 'Workflow automation'],
   },
   {
     title: 'Procurement',
+    icon: Briefcase,
+    accent: '#d97706',
+    accentSoft: 'rgba(217, 119, 6, 0.12)',
+    blurb: 'Accelerate technical evaluation and vendor decisions with structured AI support.',
     items: ['Technical evaluation', 'Vendor intelligence', 'Decision support'],
   },
   {
     title: 'Construction',
+    icon: HardHat,
+    accent: '#ea580c',
+    accentSoft: 'rgba(234, 88, 12, 0.12)',
+    blurb: 'Improve constructability and execution readiness before work hits the site.',
     items: ['Constructability', 'Execution readiness', 'Site intelligence'],
   },
   {
     title: 'Operations',
+    icon: Network,
+    accent: '#0891b2',
+    accentSoft: 'rgba(8, 145, 178, 0.12)',
+    blurb: 'Connect digital twins, assets, and live performance into one intelligence layer.',
     items: ['Digital twin', 'Asset intelligence', 'Performance monitoring'],
   },
   {
     title: 'Data & AI',
+    icon: Brain,
+    accent: '#4f46e5',
+    accentSoft: 'rgba(79, 70, 229, 0.12)',
+    blurb: 'Predict outcomes, deploy copilots, and surface recommendations across the lifecycle.',
     items: ['Predictive analytics', 'Engineering copilots', 'Intelligent recommendations'],
   },
 ];
 
+const CAPABILITY_BADGES = [
+  { icon: Shield, label: 'Secure', description: 'Role-based access & audit trails' },
+  { icon: Cloud, label: 'Cloud-ready', description: 'Deploy on your infrastructure' },
+  { icon: Sparkles, label: 'AI-assisted', description: 'Copilots across workflows' },
+];
+
+const WORKSPACE_HIGHLIGHTS = [
+  {
+    kind: 'QA / QC',
+    title: 'Deliverable quality workspace',
+    image: qaAcPreview,
+    exploreTo: '/login',
+  },
+  {
+    kind: 'TBE / TQ',
+    title: 'Technical bid evaluation desk',
+    image: tbeTqPreview,
+    exploreTo: '/login',
+  },
+];
+
+const WHY_PILLARS = [
+  {
+    icon: FileSearch,
+    title: 'Less time checking',
+    description: 'Automate QA/QC and technical review so teams stay focused on engineering.',
+  },
+  {
+    icon: Shield,
+    title: 'Enterprise-grade trust',
+    description: 'Secure, configurable environments built for regulated engineering programs.',
+  },
+  {
+    icon: BarChart3,
+    title: 'Smarter decisions',
+    description: 'Traceable intelligence from procurement through delivery and operations.',
+  },
+];
+
 const platformCapabilities = [
-  'Multi-disciplinary engineering intelligence',
-  'Cross-document understanding',
-  'AI-assisted technical review',
-  'Traceability and knowledge retention',
-  'Workflow integration',
-  'Scalable modular architecture',
-  'Cloud-ready deployment',
-  'Secure and configurable environment',
+  { label: 'Multi-disciplinary engineering intelligence', icon: Network },
+  { label: 'Cross-document understanding', icon: Layers },
+  { label: 'AI-assisted technical review', icon: Sparkles },
+  { label: 'Traceability and knowledge retention', icon: Link2 },
+  { label: 'Workflow integration', icon: Workflow },
+  { label: 'Scalable modular architecture', icon: Settings2 },
+  { label: 'Cloud-ready deployment', icon: Cloud },
+  { label: 'Secure and configurable environment', icon: Shield },
 ];
 
 const stats = [
@@ -204,6 +313,11 @@ const navLinks = [
   { href: '#why', label: 'Why us', accent: '#7c3aed' },
 ];
 
+const FOOTER_WORKSPACES = [
+  { label: 'QA / QC', description: 'Deliverable quality', to: '/login' },
+  { label: 'TBE / TQ', description: 'Bid evaluation desk', to: '/login' },
+];
+
 function scrollToSection(sectionId) {
   const el = document.getElementById(sectionId);
   if (!el) return;
@@ -280,6 +394,320 @@ function use3DTilt(intensity = 10) {
   }, []);
 
   return { ref, onMove, onLeave };
+}
+
+function FeaturedModuleCard({ mod, delay = 0.06 }) {
+  const accent = MODULE_ACCENTS[mod.accent] ?? MODULE_ACCENTS.blue;
+  const previewFirst = Boolean(mod.previewFirst && mod.previewImage);
+  const ctaClass =
+    mod.accent === 'emerald'
+      ? 'landing-module-cta-primary landing-module-cta-primary--emerald'
+      : 'landing-module-cta-primary';
+
+  const contentPanel = (
+    <div
+      className={`relative border-b border-slate-100 p-8 sm:p-10 lg:border-b-0 lg:p-11 ${
+        previewFirst ? 'lg:border-l' : 'lg:border-r'
+      }`}
+    >
+      <div
+        className={`pointer-events-none absolute top-8 h-56 w-56 rounded-full opacity-80 blur-3xl ${
+          previewFirst ? '-left-12' : '-right-12'
+        }`}
+        style={{ background: accent.soft }}
+        aria-hidden
+      />
+      <div className="relative flex flex-wrap items-center gap-3">
+        <span className="landing-module-index landing-module-index--featured">{mod.num}</span>
+        <span
+          className="landing-module-badge-core"
+          style={
+            mod.accent === 'emerald'
+              ? {
+                  borderColor: 'rgba(16, 185, 129, 0.35)',
+                  background: 'rgba(16, 185, 129, 0.08)',
+                  color: '#047857',
+                }
+              : undefined
+          }
+        >
+          {mod.moduleKind ?? 'Core module'}
+        </span>
+        <span className="rounded-full border border-emerald-200/90 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+          Production ready
+        </span>
+      </div>
+      <h3 className="relative mt-6 text-2xl font-bold tracking-tight text-slate-900 sm:text-[1.75rem] lg:text-3xl">
+        {mod.title}
+      </h3>
+      <p className="relative mt-4 max-w-xl text-base leading-relaxed text-slate-600">{mod.description}</p>
+      {mod.highlights?.length ? (
+        <ul className="relative mt-6 space-y-2.5">
+          {mod.highlights.map((line) => (
+            <li key={line} className="flex items-start gap-2.5 text-sm text-slate-700">
+              <CheckCircle2
+                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+                strokeWidth={2.25}
+                aria-hidden
+              />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {mod.tags?.length ? (
+        <ul className="relative mt-6 flex flex-wrap gap-2">
+          {mod.tags.map((tag) => (
+            <li key={tag} className="landing-module-tag landing-module-tag--featured">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="relative mt-8 flex flex-wrap items-center gap-3">
+        <Link
+          to={mod.exploreTo ?? '/login'}
+          className={`${ctaClass} inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:gap-2.5`}
+        >
+          Explore workspace
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
+        <a
+          href="#platform"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
+        >
+          See platform
+          <ChevronRight className="h-4 w-4 opacity-60" aria-hidden />
+        </a>
+      </div>
+    </div>
+  );
+
+  const previewPanel = mod.previewImage ? (
+    <div
+      className={`landing-module-featured__preview relative flex min-h-[14rem] flex-col justify-center border-slate-100 bg-[#f1f5f9] p-4 sm:p-5 lg:min-h-[20rem] lg:p-6 ${
+        previewFirst
+          ? 'border-b lg:border-b-0 lg:border-r lg:border-t-0'
+          : 'border-t lg:border-l lg:border-t-0'
+      }`}
+    >
+      <div className="landing-module-featured__preview-chrome" aria-hidden>
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="landing-module-featured__preview-frame overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_16px_40px_-20px_rgba(15,23,42,0.18)]">
+        <img
+          src={mod.previewImage}
+          alt={mod.previewAlt ?? mod.title}
+          className="block h-auto w-full object-cover object-left-top"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div className="mt-3 rounded-lg border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-sm">
+        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Workspace preview</p>
+        <p className="mt-0.5 text-xs font-medium leading-snug text-slate-700 sm:text-sm">
+          {mod.portfolioCoverage}
+        </p>
+      </div>
+    </div>
+  ) : (
+    <div
+      className={`landing-module-featured__visual landing-module-featured__visual--${mod.accent} relative flex min-h-[14rem] items-center justify-center overflow-hidden p-8 sm:p-10 lg:min-h-[18rem]`}
+    >
+      <div className="landing-module-featured__mesh" aria-hidden />
+      <div className="landing-module-featured__ring landing-module-featured__ring--outer" aria-hidden />
+      <div className="landing-module-featured__ring landing-module-featured__ring--inner" aria-hidden />
+    </div>
+  );
+
+  return (
+    <motion.article
+      {...fadeUp}
+      transition={{ ...fadeUp.transition, delay }}
+      className={`landing-module-featured landing-module-featured--${mod.accent} group overflow-hidden rounded-[1.35rem] border border-slate-200/90 bg-white shadow-[0_24px_60px_-28px_rgba(15,23,42,0.22)]`}
+      style={{ '--mod-accent-bar': accent.bar }}
+    >
+      <div
+        className={`grid ${
+          mod.previewImage
+            ? previewFirst
+              ? 'lg:grid-cols-[minmax(18rem,1.15fr)_minmax(0,1fr)]'
+              : 'lg:grid-cols-[minmax(0,1fr)_minmax(18rem,1.15fr)]'
+            : 'lg:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)]'
+        }`}
+      >
+        {previewFirst ? (
+          <>
+            {previewPanel}
+            {contentPanel}
+          </>
+        ) : (
+          <>
+            {contentPanel}
+            {previewPanel}
+          </>
+        )}
+      </div>
+    </motion.article>
+  );
+}
+
+function EcosystemExplorer() {
+  const [active, setActive] = useState(0);
+  const current = ecosystemDomains[active];
+  const CurrentIcon = current.icon;
+
+  return (
+    <motion.div
+      {...fadeUp}
+      transition={{ ...fadeUp.transition, delay: 0.08 }}
+      className="landing-ecosystem-shell mt-14 overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-28px_rgba(11,77,153,0.22)]"
+    >
+      <div className="grid lg:grid-cols-[minmax(0,17.5rem)_1fr]">
+        <div
+          className="landing-ecosystem-rail flex gap-2 overflow-x-auto border-b border-slate-100 p-3 lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r lg:p-4"
+          role="tablist"
+          aria-label="Lifecycle domains"
+        >
+          {ecosystemDomains.map((domain, i) => {
+            const DomainIcon = domain.icon;
+            const isActive = i === active;
+            return (
+              <button
+                key={domain.title}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActive(i)}
+                className={`landing-ecosystem-tab group flex min-w-[11.5rem] shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition lg:min-w-0 lg:w-full ${
+                  isActive ? 'landing-ecosystem-tab--active' : 'hover:bg-slate-50'
+                }`}
+                style={
+                  isActive
+                    ? {
+                        '--eco-accent': domain.accent,
+                        '--eco-accent-soft': domain.accentSoft,
+                      }
+                    : undefined
+                }
+              >
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition"
+                  style={{
+                    backgroundColor: isActive ? domain.accentSoft : 'rgba(148, 163, 184, 0.12)',
+                    color: isActive ? domain.accent : '#64748b',
+                  }}
+                >
+                  <DomainIcon className="h-[1.125rem] w-[1.125rem]" strokeWidth={1.75} aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={`block text-sm font-semibold leading-tight ${
+                      isActive ? 'text-slate-900' : 'text-slate-700'
+                    }`}
+                  >
+                    {domain.title}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-slate-500">
+                    {domain.items.length} capabilities
+                  </span>
+                </span>
+                <span
+                  className={`hidden text-[10px] font-bold tabular-nums tracking-wider lg:block ${
+                    isActive ? 'text-slate-400' : 'text-slate-300'
+                  }`}
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative min-h-[18rem] p-6 sm:p-8 lg:min-h-[20rem] lg:p-10">
+          <div
+            className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full opacity-60 blur-3xl"
+            style={{ backgroundColor: current.accentSoft }}
+            aria-hidden
+          />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={current.title}
+              initial={{ opacity: 0, x: 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="relative"
+            >
+              <div className="flex flex-wrap items-start gap-4">
+                <span
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl shadow-sm"
+                  style={{ backgroundColor: current.accentSoft, color: current.accent }}
+                >
+                  <CurrentIcon className="h-7 w-7" strokeWidth={1.6} aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className="text-[11px] font-bold uppercase tracking-[0.2em]"
+                    style={{ color: current.accent }}
+                  >
+                    Domain {String(active + 1).padStart(2, '0')} · {ecosystemDomains.length}
+                  </p>
+                  <h3 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-[1.65rem]">
+                    {current.title}
+                  </h3>
+                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                    {current.blurb}
+                  </p>
+                </div>
+              </div>
+
+              <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+                {current.items.map((item) => (
+                  <li
+                    key={item}
+                    className="landing-ecosystem-capability flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-3.5 text-sm font-medium text-slate-800"
+                  >
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                      style={{ backgroundColor: current.accentSoft, color: current.accent }}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-5 py-4 sm:px-6">
+        <p className="text-xs text-slate-500 sm:text-sm">
+          <span className="font-semibold text-slate-700">{ecosystemDomains.length} domains</span>
+          {' · '}
+          One intelligence layer across the full project lifecycle
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {ecosystemDomains.map((domain, i) => (
+            <button
+              key={domain.title}
+              type="button"
+              aria-label={`Show ${domain.title}`}
+              onClick={() => setActive(i)}
+              className={`h-2 rounded-full transition-all ${
+                i === active ? 'w-6' : 'w-2 bg-slate-300 hover:bg-slate-400'
+              }`}
+              style={i === active ? { backgroundColor: domain.accent } : undefined}
+            />
+          ))}
+        </div>
+      </div>
+    </motion.div>
+  );
 }
 
 function NavLink({ href, label, onClick, dark, accent }) {
@@ -362,7 +790,7 @@ export default function Landing() {
               <img
                 src={logo}
                 alt="Petrokens"
-                className={`h-9 w-auto shrink-0 transition-all sm:h-10 ${scrolled ? '' : 'brightness-0 invert'}`}
+                className={`h-11 w-auto shrink-0 transition-all sm:h-12 lg:h-14 ${scrolled ? '' : 'brightness-0 invert'}`}
               />
             </Link>
 
@@ -389,7 +817,7 @@ export default function Landing() {
                   to="/login"
                   className={`landing-header-cta landing-glow-cta inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold transition ${
                     scrolled
-                      ? 'landing-header-cta--scrolled'
+                      ? 'landing-header-cta--scrolled text-white'
                       : 'bg-white text-slate-900 shadow-lg shadow-black/20 hover:bg-white/95'
                   }`}
                 >
@@ -505,7 +933,7 @@ export default function Landing() {
               ref={heroHubTilt.ref}
               onMouseMove={heroHubTilt.onMove}
               onMouseLeave={heroHubTilt.onLeave}
-              className="landing-3d-card landing-hero-hub landing-hero-hub-glow rounded-3xl border border-[rgba(59,130,246,0.28)] bg-gradient-to-br from-[#0c2347]/92 to-[#040d1c]/95 p-6 shadow-2xl backdrop-blur-md sm:p-7"
+              className="landing-3d-card landing-hero-hub landing-hero-hub-glow rounded-3xl border border-[rgba(59,130,246,0.28)] bg-gradient-to-br from-[#1a2233]/92 to-[#151d2e]/95 p-6 shadow-2xl backdrop-blur-md sm:p-7"
             >
               <div className="flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-start sm:justify-between">
                 <div>
@@ -821,206 +1249,474 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Modules — bento */}
-      <section
-        id="modules"
-        className="scroll-mt-28 bg-[color:color-mix(in_srgb,var(--lp-platform-bg)_58%,var(--lp-surface))] py-20 sm:py-28"
-      >
-        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
-          <motion.div {...fadeUp} className="max-w-2xl">
-            <SectionLabel>Intelligence modules</SectionLabel>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-              Current intelligence modules
-            </h2>
-            <p className="mt-4 text-slate-600">
-              Purpose-built applications for validation, consistency, impact analysis, and
-              technical evaluation across your engineering portfolio.
-            </p>
+      {/* Intelligence modules — enhanced catalog */}
+      <section id="modules" className="landing-modules-section scroll-mt-28 py-20 sm:py-28">
+        <div className="landing-modules-section__bg" aria-hidden />
+        <div className="landing-modules-section__orb landing-modules-section__orb--a" aria-hidden />
+        <div className="landing-modules-section__orb landing-modules-section__orb--b" aria-hidden />
+        <div className="relative mx-auto max-w-[1280px] px-5 lg:px-10">
+          <motion.div
+            {...fadeUp}
+            className="flex flex-col gap-8 border-b border-slate-200/90 pb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12"
+          >
+            <div className="max-w-2xl">
+              <SectionLabel>Intelligence modules</SectionLabel>
+              <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.35rem] lg:leading-tight">
+                Current intelligence modules
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
+                Purpose-built applications for validation, consistency, impact analysis, and technical
+                evaluation across your engineering portfolio.
+              </p>
+              <ul className="landing-modules-capability-row mt-6 flex flex-wrap gap-2">
+                {MODULE_CAPABILITY_PILLS.map(({ icon: PillIcon, label }) => (
+                  <li
+                    key={label}
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-sm"
+                  >
+                    <PillIcon className="h-3.5 w-3.5 text-[#2563eb]" strokeWidth={2.25} aria-hidden />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex shrink-0 flex-col items-start gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end">
+              <span className="landing-modules-stat-pill landing-modules-stat-pill--glow">
+                <span className="landing-modules-stat-pill__value">5</span>
+                <span className="landing-modules-stat-pill__label">Active modules</span>
+              </span>
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
+                <span className="landing-modules-live-dot" aria-hidden />
+                Modular · expandable architecture
+              </div>
+            </div>
           </motion.div>
 
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {intelligenceModules.map((mod, i) => (
-              <motion.article
-                key={mod.title}
-                {...fadeUp}
-                transition={{ ...fadeUp.transition, delay: i * 0.05 }}
-                className={`landing-module-card landing-3d-card landing-surface-card landing-card-shine group rounded-2xl p-7 ${
-                  mod.featured ? 'sm:col-span-2 lg:col-span-2 lg:row-span-1' : ''
-                }`}
-              >
-                <motion.div className="flex items-start justify-between gap-4">
-                  <span className="font-mono text-xs font-bold text-[color:var(--lp-hero-accent)]">
-                    {mod.num}
-                  </span>
-                  <span className="landing-icon-glow flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[color:var(--lp-hero-accent-mid)] to-[color:var(--lp-hero-accent)] text-white shadow-md shadow-[rgba(37,99,235,0.22)] transition group-hover:scale-105">
-                    <mod.icon className="h-6 w-6" />
-                  </span>
-                </motion.div>
-                <h3
-                  className={`mt-5 font-semibold text-slate-900 ${mod.featured ? 'text-xl sm:text-2xl' : 'text-lg'}`}
+          {(() => {
+            const featured = intelligenceModules.filter((m) => m.featured);
+            const catalog = intelligenceModules.filter((m) => !m.featured);
+            if (!featured.length) return null;
+            return (
+              <>
+                <div className="mt-12 space-y-8">
+                  {featured.map((mod, i) => (
+                    <FeaturedModuleCard key={mod.title} mod={mod} delay={0.06 + i * 0.08} />
+                  ))}
+                </div>
+
+                <p className="landing-modules-catalog-label mt-10 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
+                  <span className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-300 to-transparent" />
+                  Additional modules
+                  <span className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-300 to-transparent" />
+                </p>
+
+                <div className="landing-modules-catalog-grid mt-6 grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:gap-6">
+                  {catalog.map((mod, i) => {
+                    const ModIcon = mod.icon;
+                    const accent = MODULE_ACCENTS[mod.accent] ?? MODULE_ACCENTS.blue;
+                    return (
+                      <motion.article
+                        key={mod.title}
+                        {...fadeUp}
+                        transition={{ ...fadeUp.transition, delay: 0.12 + i * 0.06 }}
+                        className="landing-module-catalog group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.12)]"
+                        style={{
+                          '--mod-accent': accent.bar,
+                          '--mod-accent-soft': accent.soft,
+                        }}
+                      >
+                        <span className="landing-module-catalog__watermark" aria-hidden>
+                          {mod.num}
+                        </span>
+                        <span
+                          className="landing-module-catalog__accent-bar"
+                          style={{ background: accent.bar }}
+                          aria-hidden
+                        />
+                        <div className="relative flex items-start justify-between gap-3">
+                          <span className="landing-module-index">{mod.num}</span>
+                          <span
+                            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${accent.icon} text-white shadow-md transition duration-300 group-hover:scale-105 group-hover:shadow-lg`}
+                          >
+                            <ModIcon className="h-5 w-5" strokeWidth={2} />
+                          </span>
+                        </div>
+                        <h3 className="relative mt-5 text-[1.05rem] font-bold leading-snug text-slate-900 transition group-hover:text-[#0b4d99]">
+                          {mod.title}
+                        </h3>
+                        <p className="relative mt-2.5 flex-1 text-sm leading-relaxed text-slate-500">
+                          {mod.description}
+                        </p>
+                        {mod.tags?.length ? (
+                          <ul className="relative mt-5 flex flex-wrap gap-1.5 border-t border-slate-100 pt-4">
+                            {mod.tags.map((tag) => (
+                              <li key={tag} className="landing-module-tag">
+                                {tag}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        <span className="relative mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#0b4d99] opacity-0 transition duration-300 group-hover:opacity-100">
+                          Module details
+                          <ChevronRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden />
+                        </span>
+                      </motion.article>
+                    );
+                  })}
+                </div>
+
+                <motion.div
+                  {...fadeUp}
+                  transition={{ ...fadeUp.transition, delay: 0.35 }}
+                  className="landing-modules-footer-cta mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl border border-slate-200/90 bg-gradient-to-r from-white via-slate-50/90 to-blue-50/40 px-6 py-5 sm:flex-row sm:px-8"
                 >
-                  {mod.title}
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-slate-500">{mod.description}</p>
-                {mod.featured && (
-                  <p className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-[#0b4d99]">
-                    Core module
-                    <ChevronRight className="h-4 w-4" />
-                  </p>
-                )}
-              </motion.article>
-            ))}
-          </div>
+                  <div className="flex items-center gap-4 text-center sm:text-left">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0b4d99] to-[#2563eb] text-white shadow-md">
+                      <Brain className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+                    </span>
+                    <div>
+                      <p className="font-bold text-slate-900">One platform, every module</p>
+                      <p className="mt-0.5 text-sm text-slate-600">
+                        Deploy the modules you need today — add more as your program matures.
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    to="/login"
+                    className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#0b4d99] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/20 transition hover:bg-[#093d7a] hover:shadow-xl"
+                  >
+                    Get started
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                </motion.div>
+              </>
+            );
+          })()}
         </div>
       </section>
 
       {/* Ecosystem */}
-      <section
-        id="ecosystem"
-        className="landing-grid-bg scroll-mt-28 bg-[#061428] py-20 text-white sm:py-28"
-      >
+      <section id="ecosystem" className="landing-ecosystem-section scroll-mt-28 py-20 sm:py-28">
         <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
           <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
-            <SectionLabel dark>Expanding ecosystem</SectionLabel>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+            <SectionLabel>Expanding ecosystem</SectionLabel>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
               Engineering intelligence across every domain
             </h2>
-            <p className="mt-5 text-base text-white/60 sm:text-lg">
+            <p className="mt-5 text-base text-slate-600 sm:text-lg">
               Continuous development of new intelligent applications—from engineering and delivery to
               procurement, construction, operations, and data &amp; AI.
             </p>
           </motion.div>
 
-          <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {ecosystemDomains.map((domain, i) => (
-              <motion.div
-                key={domain.title}
-                {...fadeUp}
-                transition={{ delay: i * 0.04 }}
-                className="landing-eco-card landing-3d-card landing-glow-eco rounded-2xl p-6"
-              >
-                <h3 className="text-lg font-semibold text-[#7eb8ff]">{domain.title}</h3>
-                <ul className="mt-4 space-y-2.5">
-                  {domain.items.map((item) => (
-                    <li key={item} className="flex items-center gap-2.5 text-sm text-white/70">
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#2d7dd2]" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-            ))}
-          </div>
+          <EcosystemExplorer />
         </div>
       </section>
 
       {/* Capabilities */}
-      <section id="capabilities" className="scroll-mt-28 py-20 sm:py-28">
-        <motion.div className="mx-auto max-w-[1280px] px-5 lg:px-10">
-          <div className="landing-3d-panel overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl shadow-slate-200/40">
-            <motion.div className="grid lg:grid-cols-[0.9fr_1.1fr]">
-              <div className="bg-gradient-to-br from-[#0b4d99] to-[#061428] p-10 text-white lg:p-14">
-                <SectionLabel dark>Capabilities</SectionLabel>
-                <h2 className="mt-4 text-3xl font-bold tracking-tight">Platform capabilities</h2>
-                <p className="mt-4 text-white/70">
-                  Enterprise-grade infrastructure for multidisciplinary teams—secure, scalable, and
-                  ready for cloud deployment.
-                </p>
-                <div className="mt-10 flex flex-wrap gap-3">
-                  <span className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm">
-                    <Shield className="h-4 w-4 text-[#7eb8ff]" />
-                    Secure
-                  </span>
-                  <span className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm">
-                    <Cloud className="h-4 w-4 text-[#7eb8ff]" />
-                    Cloud-ready
-                  </span>
-                  <span className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm">
-                    <Sparkles className="h-4 w-4 text-[#7eb8ff]" />
-                    AI-assisted
+      <section id="capabilities" className="landing-capabilities-section scroll-mt-28 py-20 sm:py-28">
+        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+          <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
+            <SectionLabel>Capabilities</SectionLabel>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+              Platform capabilities
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
+              Enterprise-grade infrastructure for multidisciplinary teams—secure, scalable, and ready
+              for cloud deployment.
+            </p>
+          </motion.div>
+
+          <motion.div
+            {...fadeUp}
+            transition={{ ...fadeUp.transition, delay: 0.06 }}
+            className="landing-capabilities-panel mt-12 overflow-hidden rounded-[1.35rem] border border-slate-200/90 bg-white shadow-[0_28px_64px_-32px_rgba(15,23,42,0.14)]"
+          >
+            <div className="landing-capabilities-panel__accent" aria-hidden />
+            <div className="grid lg:grid-cols-[minmax(0,20rem)_1fr] xl:grid-cols-[minmax(0,22.5rem)_1fr]">
+              <aside className="landing-capabilities-aside relative flex flex-col gap-8 p-8 sm:p-9 lg:p-10">
+                <div className="relative">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="landing-capabilities-stat-pill">
+                      <span className="landing-capabilities-stat-dot" aria-hidden />
+                      {platformCapabilities.length} capabilities
+                    </span>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Production ready
+                    </span>
+                  </div>
+                  <p className="mt-5 text-sm leading-relaxed text-slate-600">
+                    Built for engineering, procurement, and delivery teams who need one trusted
+                    intelligence layer.
+                  </p>
+                </div>
+
+                <ul className="landing-capabilities-badges grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+                  {CAPABILITY_BADGES.map(({ icon: BadgeIcon, label, description }) => (
+                    <li key={label} className="landing-capabilities-badge flex gap-3 rounded-xl p-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-[#2563eb] shadow-sm ring-1 ring-slate-200/80">
+                        <BadgeIcon className="h-4 w-4" strokeWidth={2} aria-hidden />
+                      </span>
+                      <span className="min-w-0 text-left">
+                        <span className="block text-sm font-semibold text-slate-900">{label}</span>
+                        <span className="mt-0.5 block text-xs leading-snug text-slate-500">
+                          {description}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                    Live workspaces
+                  </p>
+                  <ul className="mt-3 space-y-2.5">
+                    {WORKSPACE_HIGHLIGHTS.map((ws) => (
+                      <li key={ws.kind}>
+                        <Link
+                          to={ws.exploreTo}
+                          className="landing-capabilities-workspace group flex overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md"
+                        >
+                          <div className="relative h-[4.5rem] w-[5.5rem] shrink-0 overflow-hidden border-r border-slate-100 bg-slate-50">
+                            <img
+                              src={ws.image}
+                              alt=""
+                              className="h-full w-full object-cover object-left-top"
+                              loading="lazy"
+                            />
+                          </div>
+                          <span className="flex min-w-0 flex-1 flex-col justify-center px-3 py-2.5">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#2563eb]">
+                              {ws.kind}
+                            </span>
+                            <span className="text-xs font-semibold leading-snug text-slate-800">
+                              {ws.title}
+                            </span>
+                          </span>
+                          <ChevronRight
+                            className="mr-2.5 h-4 w-4 shrink-0 self-center text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500"
+                            aria-hidden
+                          />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </aside>
+
+              <div className="landing-capabilities-main border-t border-slate-100 p-8 sm:p-9 lg:border-l lg:border-t-0 lg:p-10">
+                <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 pb-5">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">
+                      What&apos;s included
+                    </p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Everything you need to run QA/QC and TBE/TQ on one platform.
+                    </p>
+                  </div>
+                  <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-500">
+                    01 — {String(platformCapabilities.length).padStart(2, '0')}
                   </span>
                 </div>
+                <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
+                  {platformCapabilities.map((cap, i) => {
+                    const CapIcon = cap.icon;
+                    return (
+                      <motion.li
+                        key={cap.label}
+                        {...fadeUp}
+                        transition={{ ...fadeUp.transition, delay: 0.05 + i * 0.025 }}
+                        className="landing-capability-tile group"
+                      >
+                        <span className="landing-capability-tile__num" aria-hidden>
+                          {String(i + 1).padStart(2, '0')}
+                        </span>
+                        <span className="landing-capability-tile__icon">
+                          <CapIcon className="h-4 w-4" strokeWidth={2} aria-hidden />
+                        </span>
+                        <span className="landing-capability-tile__label">{cap.label}</span>
+                      </motion.li>
+                    );
+                  })}
+                </ul>
               </div>
-              <ul className="grid gap-3 p-8 sm:grid-cols-2 sm:p-10 lg:p-12">
-                {platformCapabilities.map((cap, i) => (
-                  <motion.li
-                    key={cap}
-                    {...fadeUp}
-                    transition={{ delay: i * 0.03 }}
-                    className="landing-cap-item flex items-start gap-3 rounded-xl px-4 py-3.5 text-sm text-slate-700"
-                  >
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0b4d99]" />
-                    {cap}
-                  </motion.li>
-                ))}
-              </ul>
-            </motion.div>
-          </div>
-        </motion.div>
+            </div>
+          </motion.div>
+        </div>
       </section>
 
       {/* Why */}
-      <section id="why" className="scroll-mt-28 bg-white pb-8 pt-4 sm:pb-12">
+      <section id="why" className="landing-why-section scroll-mt-28 py-16 sm:py-24">
         <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
           <motion.div
             {...fadeUp}
-            className="landing-glow-banner relative overflow-hidden rounded-3xl px-8 py-14 text-center sm:px-16 sm:py-20"
+            className="landing-why-panel relative overflow-hidden rounded-[1.35rem] border border-[#222a3b]/60"
           >
-            <motion.div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_#0b4d99_0%,_#061428_70%)]" />
-            <div className="landing-grid-bg absolute inset-0 opacity-30" />
-            <Brain className="landing-icon-glow relative mx-auto h-12 w-12 rounded-2xl p-2 text-[#7eb8ff]" />
-            <h2 className="relative mt-6 text-3xl font-bold text-white sm:text-4xl">
-              Why PETROLENZ?
-            </h2>
-            <p className="relative mx-auto mt-5 max-w-2xl text-xl font-medium text-white/95">
-              Engineering teams should spend less time checking—and more time engineering.
-            </p>
-            <p className="relative mx-auto mt-4 max-w-3xl text-base leading-relaxed text-white/65">
-              PETROLENZ converts engineering data into actionable intelligence—helping organizations
-              deliver faster, improve quality, reduce rework, and make better technical decisions.
-            </p>
+            <div className="landing-why-panel__bg" aria-hidden />
+            <div className="landing-why-panel__grid" aria-hidden />
+
+            <div className="relative grid gap-10 p-8 sm:p-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-12 lg:p-12 xl:p-14">
+              <div className="text-center lg:text-left">
+                <SectionLabel dark>Why Petrolenz</SectionLabel>
+                <h2 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.35rem] lg:leading-tight">
+                  Engineering teams should spend less time checking—and more time engineering.
+                </h2>
+                <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-300 lg:mx-0 lg:text-lg">
+                  PETROLENZ converts engineering data into actionable intelligence—helping
+                  organizations deliver faster, improve quality, reduce rework, and make better
+                  technical decisions.
+                </p>
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-slate-900 shadow-lg shadow-black/20 transition hover:bg-slate-100"
+                  >
+                    Get started
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                  <a
+                    href="#modules"
+                    onClick={(e) => handleAnchorClick(e, '#modules')}
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/10"
+                  >
+                    View modules
+                    <ChevronRight className="h-4 w-4 opacity-70" aria-hidden />
+                  </a>
+                </div>
+              </div>
+
+              <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+                {WHY_PILLARS.map((pillar, i) => {
+                  const PillarIcon = pillar.icon;
+                  return (
+                    <motion.li
+                      key={pillar.title}
+                      {...fadeUp}
+                      transition={{ ...fadeUp.transition, delay: 0.08 + i * 0.06 }}
+                      className="landing-why-pillar rounded-xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-sm sm:p-5"
+                    >
+                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-[#93c5fd] ring-1 ring-white/10">
+                        <PillarIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+                      </span>
+                      <h3 className="mt-3 text-sm font-bold text-white sm:text-base">{pillar.title}</h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-400 sm:text-sm">
+                        {pillar.description}
+                      </p>
+                    </motion.li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="relative border-t border-white/10 px-8 py-4 sm:px-10 lg:px-12">
+              <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-center text-xs font-medium text-slate-400 sm:justify-between sm:text-left">
+                <span className="inline-flex items-center gap-2">
+                  <Brain className="h-4 w-4 text-[#7eb8ff]" aria-hidden />
+                  AI-powered engineering intelligence
+                </span>
+                <span>Trusted by multidisciplinary teams worldwide</span>
+              </div>
+            </div>
           </motion.div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-[#f4f7fc]">
-        <div className="mx-auto max-w-[1280px] px-5 py-16 lg:px-10">
-          <div className="flex flex-col items-center gap-8 text-center">
-            <img src={logo} alt="Petrokens" className="h-11 w-auto opacity-90" />
-            <div>
-              <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#668fbf]">
-                PETROLENZ™
-              </p>
-              <p className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
-                One platform. Unlimited engineering intelligence.
-              </p>
+      <footer className="landing-footer scroll-mt-28">
+        <div className="mx-auto max-w-[1280px] px-5 pb-10 pt-12 sm:pb-14 sm:pt-16 lg:px-10">
+          <motion.div
+            {...fadeUp}
+            className="landing-footer-panel relative overflow-hidden rounded-[1.35rem] border border-slate-200/90 bg-white shadow-[0_28px_64px_-32px_rgba(15,23,42,0.12)]"
+          >
+            <div className="landing-footer-panel__accent" aria-hidden />
+            <div className="landing-footer-panel__mesh" aria-hidden />
+
+            <div className="landing-footer-ink relative grid gap-10 p-8 sm:p-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-12 lg:p-12">
+              <div className="text-center lg:text-left">
+                <img src={logo} alt="Petrokens" className="mx-auto h-12 w-auto sm:h-[3.25rem] lg:mx-0" />
+                <h2 className="mt-6 text-2xl font-bold tracking-tight sm:text-3xl lg:text-[2rem] lg:leading-tight">
+                  One platform.
+                  <span className="block sm:inline sm:ml-1">Unlimited engineering intelligence.</span>
+                </h2>
+                <p className="landing-footer-muted mx-auto mt-4 max-w-lg text-sm leading-relaxed sm:text-base lg:mx-0">
+                  Sign in to run QA/QC validation, TBE/TQ evaluation, and cross-discipline intelligence
+                  on a single enterprise workspace.
+                </p>
+                <ul className="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
+                  {FOOTER_WORKSPACES.map((ws) => (
+                    <li key={ws.label}>
+                      <Link
+                        to={ws.to}
+                        className="landing-footer-workspace inline-flex flex-col rounded-xl border border-slate-200/90 bg-slate-50/80 px-3.5 py-2.5 text-left transition hover:border-slate-300 hover:bg-white hover:shadow-sm"
+                      >
+                        <span className="text-[10px] font-bold uppercase tracking-wider">
+                          {ws.label}
+                        </span>
+                        <span className="landing-footer-muted text-xs font-medium">{ws.description}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex flex-col items-center gap-4 lg:items-stretch">
+                <div className="landing-footer-cta-card w-full max-w-md rounded-2xl border border-slate-200/90 bg-gradient-to-br from-slate-50 to-blue-50/50 p-6 text-center lg:max-w-none lg:text-left">
+                  <p className="text-sm font-semibold">Ready to get started?</p>
+                  <p className="landing-footer-muted mt-1 text-xs">
+                    Access your engineering intelligence workspace in seconds.
+                  </p>
+                  <Link
+                    to="/login"
+                    className="landing-footer-cta-btn mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:gap-2.5 sm:w-auto lg:w-full"
+                  >
+                    Sign in to the platform
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                  <a
+                    href="#top"
+                    onClick={(e) => handleAnchorClick(e, '#top')}
+                    className="landing-footer-cta-secondary mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border bg-white px-5 py-2.5 text-sm font-medium transition lg:w-full"
+                  >
+                    Back to top
+                    <ChevronRight className="h-4 w-4 rotate-[-90deg] opacity-60" aria-hidden />
+                  </a>
+                </div>
+              </div>
             </div>
-            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-              <Link
-                to="/login"
-                className="landing-header-cta landing-glow-cta landing-header-cta--scrolled inline-flex items-center gap-2 rounded-full px-8 py-4 text-base font-bold text-white"
-              >
-                Sign in to the platform
-                <ArrowRight className="h-5 w-5" />
-              </Link>
-            </motion.div>
-            <nav className="flex flex-wrap justify-center gap-6 pt-4">
-              {navLinks.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={(e) => handleAnchorClick(e, link.href)}
-                  className="text-sm text-slate-500 transition hover:text-[color:var(--lp-hero-accent)]"
-                >
-                  {link.label}
-                </a>
-              ))}
-            </nav>
-            <p className="text-xs text-slate-400">
-              © {new Date().getFullYear()} Petrokens. PETROLENZ™ Engineering Intelligence Platform.
-            </p>
-          </div>
+
+            <div className="landing-footer-ink relative border-t border-slate-100 px-8 py-8 sm:px-10 lg:px-12">
+              <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1fr_auto] lg:items-start lg:gap-12">
+                <nav aria-label="Landing page sections">
+                  <p className="landing-footer-label text-[10px] font-bold uppercase tracking-[0.18em]">
+                    Explore
+                  </p>
+                  <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+                    {navLinks.map((link) => (
+                      <li key={link.href}>
+                        <a
+                          href={link.href}
+                          onClick={(e) => handleAnchorClick(e, link.href)}
+                          className="landing-footer-nav-link text-sm font-medium transition"
+                        >
+                          {link.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+                <div className="flex flex-col gap-2 text-center sm:items-end sm:text-right lg:text-right">
+                  <p className="landing-footer-muted text-xs leading-relaxed">
+                    AI-powered QA/QC · TBE/TQ · Engineering intelligence
+                  </p>
+                  <p className="landing-footer-muted text-xs">
+                    © {new Date().getFullYear()} Petrokens. PETROLENZ™ Engineering Intelligence
+                    Platform.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </motion.div>
         </div>
       </footer>
     </motion.div>

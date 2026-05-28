@@ -64,6 +64,8 @@ export default function Topbar() {
     };
   }, [syncDarkLabel]);
 
+
+
   useEffect(() => {
     const fetchUser = async () => {
       try {
