@@ -19,6 +19,10 @@ import Process from '@/pages/dashboard/Process';
 import MasterDashboard from '@/pages/dashboard/MasterDashboard';
 import ProductTgiTbr from '@/pages/dashboard/ProductTgiTbr';
 import TbeTqReports from '@/pages/dashboard/TbeTqReports';
+import CrossDocDashboard from '@/pages/dashboard/CrossDocDashboard';
+import CrossDocUpload from '@/pages/dashboard/CrossDocUpload';
+import CrossDocReports from '@/pages/dashboard/CrossDocReports';
+import CrossDocWorkflow from '@/pages/dashboard/CrossDocWorkflow';
 import ChecklistDetail from '@/pages/dashboard/progress/ChecklistDetail';
 import Piping from '@/pages/dashboard/Piping';
 import Pipeline from '@/pages/dashboard/Pipeline';
@@ -216,6 +220,15 @@ function AppRoutesInner() {
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<ProductTgiTbr />} />
           <Route path="reports" element={<TbeTqReports />} />
+          <Route path="profile" element={<Profile />} />
+        </Route>
+
+        <Route path="cross-doc" element={<Outlet />}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<CrossDocDashboard />} />
+          <Route path="upload" element={<CrossDocUpload />} />
+          <Route path="workflow" element={<CrossDocWorkflow />} />
+          <Route path="reports" element={<CrossDocReports />} />
           <Route path="profile" element={<Profile />} />
         </Route>
 

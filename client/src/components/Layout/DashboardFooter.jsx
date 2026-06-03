@@ -1,13 +1,13 @@
 import { useLocation } from 'react-router-dom';
-import { isMainDashboardShell, isTbeTqWorkspace } from '@/lib/dashboardPaths';
+import { isCrossDocWorkspace, isMainDashboardShell, isTbeTqWorkspace } from '@/lib/dashboardPaths';
 
 export default function DashboardFooter() {
   const year = new Date().getFullYear();
   const { pathname } = useLocation();
   const lightHub = isMainDashboardShell(pathname);
-  const tbeTq = isTbeTqWorkspace(pathname);
+  const productShell = isTbeTqWorkspace(pathname) || isCrossDocWorkspace(pathname);
 
-  if (tbeTq) {
+  if (productShell) {
     return (
       <footer className="shrink-0 border-t border-neutral-200/90 bg-white px-4 py-2.5 text-center text-[11px] text-neutral-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-500">
         <span className="font-medium text-neutral-700 dark:text-zinc-400">Petrolenz</span>

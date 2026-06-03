@@ -43,6 +43,7 @@ function inferPackageFileTypesLabel(files) {
 }
 
 const TBE_WORKFLOWS = new Set(['tbe_tq', 'tbe', 'tq', 'tgi_tbr']);
+const CROSS_DOC_WORKFLOWS = new Set(['cross_doc', 'crossdoc', 'cross_document']);
 
 /**
  * Stored document_type: file formats (PDF, Excel, …), not a generic "Document Upload".
@@ -62,6 +63,12 @@ function resolveProcessDocumentType(bodyDocumentType, mainFiles, supportFiles, w
   ]);
   const raw = String(bodyDocumentType || '').trim();
   const isLegacyUpload = /^document upload$/i.test(raw);
+
+  if (CROSS_DOC_WORKFLOWS.has(wf)) {
+    if (fromFiles) return fromFiles;
+    if (raw && !isLegacyUpload) return raw;
+    return 'Cross-Document Intelligence';
+  }
 
   if (TBE_WORKFLOWS.has(wf)) {
     if (fromFiles) return fromFiles;

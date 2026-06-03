@@ -47,6 +47,8 @@ router.post(
 router.get('/history', verifyToken, qcController.getProcessReportHistory);
 router.get('/dashboard-stats', verifyToken, qcController.getReportDashboardStats);
 router.get('/tbe-reports', verifyToken, qcController.getTbeReportHistory);
+router.get('/cross-doc-reports', verifyToken, qcController.getCrossDocReportHistory);
+router.get('/cross-doc-dashboard', verifyToken, qcController.getCrossDocDashboard);
 router.patch('/process-report/:id', verifyToken, qcController.updateProcessReport);
 router.delete('/process-report/:id', verifyToken, qcController.deleteProcessReport);
 router.get('/process-report/:id', verifyToken, qcController.getProcessReportById);

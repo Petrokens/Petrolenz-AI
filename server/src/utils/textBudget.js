@@ -87,7 +87,9 @@ function applyDocumentTextBudget(parts, opts = {}) {
 
 function extractionModeForWorkflow(workflow) {
   const w = String(workflow || '').toLowerCase().replace(/-/g, '_');
-  if (w === 'tbe_tq' || w === 'tbe' || w === 'tq' || w === 'tgi_tbr') return 'tbe_fast';
+  if (w === 'tbe_tq' || w === 'tbe' || w === 'tq' || w === 'tgi_tbr' || w === 'cross_doc' || w === 'crossdoc') {
+    return 'tbe_fast';
+  }
   return 'full';
 }
 

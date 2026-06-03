@@ -228,12 +228,25 @@ export async function fetchReportDashboardStats() {
   return {
     qaqcTotal: Number(response.data?.qaqcTotal) || 0,
     tbeTqTotal: Number(response.data?.tbeTqTotal) || 0,
+    crossDocTotal: Number(response.data?.crossDocTotal) || 0,
   };
 }
 
 export async function fetchTbeReportHistory() {
   const response = await api.get('/qc/tbe-reports');
   return response.data?.history || [];
+}
+
+export async function fetchCrossDocReportHistory() {
+  const response = await api.get('/qc/cross-doc-reports');
+  return response.data?.history || [];
+}
+
+/** Aggregated Cross-Document Intelligence dashboard from latest (or selected) stored report. */
+export async function fetchCrossDocDashboard(reportId) {
+  const params = reportId ? { reportId } : undefined;
+  const response = await api.get('/qc/cross-doc-dashboard', { params });
+  return response.data;
 }
 
 /**

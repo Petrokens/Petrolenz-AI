@@ -7,14 +7,29 @@ export const QA_QC_BASE = `${DASHBOARD_HUB}/qa-qc`;
 /** TBE & TQ product workspace (Technical Bid Evaluation & Technical Query). */
 export const TBE_TQ_BASE = `${DASHBOARD_HUB}/tbe-tq`;
 
+/** Cross-Document Intelligence workspace. */
+export const CROSS_DOC_BASE = `${DASHBOARD_HUB}/cross-doc`;
+
 /** Primary QA/QC entry: process document checker. */
 export const QA_QC_PROCESS = `${QA_QC_BASE}/process`;
 
 /** Primary TBE & TQ entry: …/tbe-tq/dashboard. */
 export const TBE_TQ_DASHBOARD = `${TBE_TQ_BASE}/dashboard`;
 
+/** Primary Cross-Document Intelligence analytics dashboard. */
+export const CROSS_DOC_DASHBOARD = `${CROSS_DOC_BASE}/dashboard`;
+
+/** Cross-Document Intelligence upload workspace. */
+export const CROSS_DOC_UPLOAD = `${CROSS_DOC_BASE}/upload`;
+
 /** Saved TBE / TQ reports list. */
 export const TBE_TQ_REPORTS = `${TBE_TQ_BASE}/reports`;
+
+/** Saved Cross-Document Intelligence reports. */
+export const CROSS_DOC_REPORTS = `${CROSS_DOC_BASE}/reports`;
+
+/** Cross-Document Intelligence workflow workspace. */
+export const CROSS_DOC_WORKFLOW = `${CROSS_DOC_BASE}/workflow`;
 
 export function isDashboardHub(pathname) {
   return pathname === DASHBOARD_HUB || pathname === `${DASHBOARD_HUB}/`;
@@ -50,12 +65,17 @@ export function isTbeTqWorkspace(pathname) {
   );
 }
 
+export function isCrossDocWorkspace(pathname) {
+  return pathname.startsWith(`${CROSS_DOC_BASE}/`) || pathname === CROSS_DOC_BASE;
+}
+
 export function isQaQcWorkspace(pathname) {
   return pathname.startsWith(`${QA_QC_BASE}/`) || pathname === QA_QC_BASE;
 }
 
-/** Account menu: TBE & TQ workspace uses its prefix; main shell uses flat /dashboard/…; QA/QC uses qa-qc prefix. */
+/** Account menu: product workspaces use their prefix; main shell uses flat /dashboard/…; QA/QC uses qa-qc prefix. */
 export function accountBasePath(pathname) {
+  if (isCrossDocWorkspace(pathname)) return CROSS_DOC_BASE;
   if (isTbeTqWorkspace(pathname)) return TBE_TQ_BASE;
   if (isMainDashboardShell(pathname)) return DASHBOARD_HUB;
   return QA_QC_BASE;

@@ -1,14 +1,23 @@
 import { useLocation } from 'react-router-dom';
 import Sidebar from '@/components/Dashboard/Sidebar';
 import TgiTbrSidebar from '@/components/Dashboard/TgiTbrSidebar';
+import CrossDocSidebar from '@/components/Dashboard/CrossDocSidebar';
 import TbeTqRightRail from '@/components/Dashboard/TbeTqRightRail';
+import CrossDocRightRail from '@/components/Dashboard/CrossDocRightRail';
 import MasterHubSidebar from '@/components/Dashboard/MasterHubSidebar';
 import Topbar from '@/components/Layout/Topbar';
 import SidebarDrawer from '@/components/Layout/SidebarDrawer';
 import DashboardFooter from '@/components/Layout/DashboardFooter';
 import { Outlet } from 'react-router-dom';
 import { useDashboardTheme } from '@/lib/useDashboardTheme';
-import { isMainDashboardShell, isTbeTqWorkspace, TBE_TQ_REPORTS } from '@/lib/dashboardPaths';
+import {
+  isCrossDocWorkspace,
+  isMainDashboardShell,
+  isTbeTqWorkspace,
+  CROSS_DOC_REPORTS,
+  CROSS_DOC_UPLOAD,
+  TBE_TQ_REPORTS,
+} from '@/lib/dashboardPaths';
 import { SidebarDrawerProvider } from '@/context/SidebarDrawerContext';
 import { TbeTqShellProvider } from '@/context/TbeTqShellContext';
 
@@ -16,9 +25,12 @@ export default function DashboardLayout() {
   useDashboardTheme();
   const { pathname } = useLocation();
   const tbeTqShell = isTbeTqWorkspace(pathname);
+  const crossDocShell = isCrossDocWorkspace(pathname);
   let sidebar;
   if (isMainDashboardShell(pathname)) {
     sidebar = <MasterHubSidebar />;
+  } else if (crossDocShell) {
+    sidebar = <CrossDocSidebar />;
   } else if (tbeTqShell) {
     sidebar = <TgiTbrSidebar />;
   } else {
@@ -26,21 +38,24 @@ export default function DashboardLayout() {
   }
 
   const lightHubShell = isMainDashboardShell(pathname);
-  const showTbeTqRightRail = pathname !== TBE_TQ_REPORTS;
+  const showTbeTqRightRail = tbeTqShell && pathname !== TBE_TQ_REPORTS;
+  const showCrossDocRightRail = crossDocShell && pathname === CROSS_DOC_UPLOAD;
+  const showTbeTqLogRail = showTbeTqRightRail;
 
-  if (tbeTqShell) {
+  if (tbeTqShell || crossDocShell) {
     return (
       <TbeTqShellProvider>
         <SidebarDrawerProvider>
-        <div className="flex h-screen overflow-hidden bg-[#f4f4f5] text-neutral-900 dark:bg-zinc-950 dark:text-zinc-100">
+        <div className="flex h-screen overflow-hidden bg-[#f8f9fa] text-[#0c2340] dark:bg-zinc-950 dark:text-zinc-100">
           <SidebarDrawer widthClass="w-[15.5rem]">{sidebar}</SidebarDrawer>
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <Topbar />
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-              <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#f4f4f5] px-4 py-5 sm:px-6 sm:py-6 dark:bg-zinc-950">
+              <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#f8f9fa] px-4 py-5 sm:px-6 sm:py-6 dark:bg-zinc-950">
                 <Outlet />
               </main>
-              {showTbeTqRightRail ? <TbeTqRightRail /> : null}
+              {showCrossDocRightRail ? <CrossDocRightRail /> : null}
+              {showTbeTqLogRail ? <TbeTqRightRail /> : null}
             </div>
             <DashboardFooter />
           </div>

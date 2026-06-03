@@ -1,15 +1,18 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
-import { Bell, Moon, Search, Sun, UserCircle2 } from 'lucide-react';
+import { Bell, CheckCircle2, HelpCircle, Moon, Search, Sun, UserCircle2 } from 'lucide-react';
 import SidebarMenuButton from '@/components/Layout/SidebarMenuButton';
 import { getUserProfile } from '@/services/authService';
+import { fetchCrossDocDashboard } from '@/services/processReportService';
 import { useSessionAuth } from '@/context/SessionAuthContext';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
 import {
   accountBasePath,
+  isCrossDocWorkspace,
   isMainDashboardShell,
   isTbeTqWorkspace,
+  CROSS_DOC_DASHBOARD,
   TBE_TQ_DASHBOARD,
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW, BRAND_TAGLINE } from '@/lib/brandCopy';
@@ -34,11 +37,17 @@ export default function Topbar() {
   const { pathname } = useLocation();
   const base = accountBasePath(pathname);
   const tbeTq = isTbeTqWorkspace(pathname);
+  const crossDoc = isCrossDocWorkspace(pathname);
+  const crossDocDashboard = crossDoc && (pathname === CROSS_DOC_DASHBOARD || pathname === `${CROSS_DOC_DASHBOARD}/`);
+  const productWorkspace = tbeTq || crossDoc;
   const hubLightChrome = isMainDashboardShell(pathname);
   const { logout } = useSessionAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(() => resolveIsDark());
   const [user, setUser] = useState(null);
+  const [crossDocHasScan, setCrossDocHasScan] = useState(false);
+  const [crossDocSubtitle, setCrossDocSubtitle] = useState('');
+  const [crossDocIssuesCount, setCrossDocIssuesCount] = useState(0);
   const [timeDisplay, setTimeDisplay] = useState(() => formatTimezoneDisplay());
   const menuRef = useRef(null);
   const workspaceSearchRef = useRef(null);
@@ -64,7 +73,33 @@ export default function Topbar() {
     };
   }, [syncDarkLabel]);
 
-
+  useEffect(() => {
+    if (!crossDoc) {
+      setCrossDocHasScan(false);
+      setCrossDocSubtitle('');
+      setCrossDocIssuesCount(0);
+      return undefined;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const dash = await fetchCrossDocDashboard();
+        if (!active) return;
+        setCrossDocHasScan(Boolean(dash?.hasData));
+        setCrossDocSubtitle(String(dash?.reportTitle || dash?.documentType || '').trim());
+        setCrossDocIssuesCount(Number(dash?.kpis?.issuesDetected) || 0);
+      } catch {
+        if (active) {
+          setCrossDocHasScan(false);
+          setCrossDocSubtitle('');
+          setCrossDocIssuesCount(0);
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [crossDoc, pathname]);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -115,7 +150,7 @@ export default function Topbar() {
   }, []);
 
   useEffect(() => {
-    if (!tbeTq) return undefined;
+    if (!productWorkspace) return undefined;
     const onKey = (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -124,7 +159,7 @@ export default function Topbar() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tbeTq]);
+  }, [productWorkspace]);
 
   const toggleTheme = () => {
     const next = darkMode ? 'light' : 'dark';
@@ -179,32 +214,64 @@ export default function Topbar() {
   const searchKbdHint =
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent) ? '⌘K' : 'Ctrl+K';
 
-  if (tbeTq) {
+  if (productWorkspace) {
     const profileCrumb = /\/profile(\/|$)/.test(pathname);
+    const workspaceHome = crossDoc ? CROSS_DOC_DASHBOARD : TBE_TQ_DASHBOARD;
+    const workspaceLabel = crossDoc ? 'Cross-Document Intelligence' : 'TBE & TQ';
+    const deskLabel = crossDoc ? 'Coordination desk' : 'TBE / TQ desk';
     return (
-      <header className="relative z-20 flex shrink-0 items-center gap-3 border-b border-neutral-200/90 bg-white/95 px-4 py-3 backdrop-blur-sm sm:gap-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-950/95">
+      <header className="relative z-20 flex shrink-0 items-center gap-3 border-b border-[#e5eaf2] bg-white/95 px-4 py-3 backdrop-blur-sm sm:gap-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-950/95">
         <SidebarMenuButton variant="tbeTq" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-          <nav className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-neutral-500 dark:text-zinc-500">
-            <Link
-              to={TBE_TQ_DASHBOARD}
-              className="font-medium text-neutral-800 transition hover:text-neutral-950 dark:text-zinc-200 dark:hover:text-white"
-            >
-              TBE &amp; TQ
-            </Link>
-            <span aria-hidden className="text-neutral-300 dark:text-zinc-600">
-              /
-            </span>
-            <span className="truncate font-medium text-neutral-600 dark:text-zinc-400">
-              {profileCrumb ? 'Account' : 'TBE / TQ desk'}
-            </span>
-          </nav>
-          <span className="hidden text-[11px] text-neutral-400 tabular-nums sm:inline dark:text-zinc-600">
-            {timeDisplay}
-          </span>
+          {crossDoc ? (
+            <>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-bold text-[#0c2340] dark:text-zinc-50 sm:text-sm">
+                  AI Engineering Cross-Document Intelligence
+                </p>
+                <p className="truncate text-[11px] text-[#5a6b7d] dark:text-zinc-400">
+                  {crossDocHasScan
+                    ? crossDocSubtitle || 'Latest scan loaded'
+                    : 'No scan data yet. Upload documents to begin'}
+                </p>
+              </div>
+              <span className="hidden text-[11px] text-neutral-400 tabular-nums sm:inline dark:text-zinc-600">
+                {timeDisplay}
+              </span>
+            </>
+          ) : (
+            <>
+              <nav className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-neutral-500 dark:text-zinc-500">
+                <Link
+                  to={workspaceHome}
+                  className="font-medium text-neutral-800 transition hover:text-neutral-950 dark:text-zinc-200 dark:hover:text-white"
+                >
+                  {workspaceLabel}
+                </Link>
+                <span aria-hidden className="text-neutral-300 dark:text-zinc-600">
+                  /
+                </span>
+                <span className="truncate font-medium text-neutral-600 dark:text-zinc-400">
+                  {profileCrumb ? 'Account' : deskLabel}
+                </span>
+              </nav>
+              <span className="hidden text-[11px] text-neutral-400 tabular-nums sm:inline dark:text-zinc-600">
+                {timeDisplay}
+              </span>
+            </>
+          )}
         </div>
 
-        <div className="mx-auto hidden min-w-0 max-w-md flex-1 md:block">
+        {crossDocDashboard && crossDocHasScan ? (
+          <div className="hidden flex-1 justify-center md:flex">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+              Documents Uploaded
+            </span>
+          </div>
+        ) : null}
+
+        <div className={`mx-auto hidden min-w-0 max-w-md flex-1 md:block ${crossDoc ? 'lg:hidden' : ''}`}>
           <label className="relative block">
             <span className="sr-only">Search workspace</span>
             <Search
@@ -224,14 +291,30 @@ export default function Topbar() {
         </div>
 
         <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none md:flex-1">
+          {crossDoc ? (
+            <button
+              type="button"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#dbe4f0] bg-white text-[#4a5563] transition hover:bg-[#f8fafc] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              aria-label="Help"
+              title="Help"
+            >
+              <HelpCircle className="h-[18px] w-[18px]" strokeWidth={1.75} />
+            </button>
+          ) : null}
           <button
             type="button"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#dbe4f0] bg-white text-[#4a5563] transition hover:bg-[#f8fafc] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             aria-label="Notifications"
             title="Notifications"
           >
             <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} />
+            {crossDoc && crossDocIssuesCount > 0 ? (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                {crossDocIssuesCount > 99 ? '99+' : crossDocIssuesCount}
+              </span>
+            ) : null}
           </button>
+          {!crossDoc ? (
           <div className="relative" ref={menuRef}>
             <button
               type="button"
@@ -275,6 +358,7 @@ export default function Topbar() {
               </div>
             )}
           </div>
+          ) : null}
         </div>
       </header>
     );

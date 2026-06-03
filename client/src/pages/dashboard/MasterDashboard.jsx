@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   FileStack,
   Gauge,
+  GitCompareArrows,
   Layers,
   Loader2,
   Route,
@@ -15,6 +16,7 @@ import { fetchReportDashboardStats } from '@/services/processReportService';
 import {
   QA_QC_PROCESS,
   TBE_TQ_DASHBOARD,
+  CROSS_DOC_DASHBOARD,
   MAIN_INFO,
   MAIN_SETTINGS,
   MAIN_SYSTEM_STATUS,
@@ -49,6 +51,19 @@ const PRODUCTS = [
     topStripeClass: 'bg-[#1e4d73]',
     iconWrapClass: 'bg-[#d9dde2]/90 text-[#0c2340] dark:bg-zinc-700/90 dark:text-zinc-100',
   },
+  {
+    id: 'cross-doc',
+    title: 'Cross-Document Intelligence',
+    subtitle: 'Engineering coordination across all documents',
+    description:
+      'Upload interconnected project documents and automatically detect mismatches, missing coordination, revision gaps, and hidden interdisciplinary issues — one engineering truth across P&ID, lists, isometrics, I&C, MTO, and vendor data.',
+    to: CROSS_DOC_DASHBOARD,
+    icon: GitCompareArrows,
+    badge: 'Workspace',
+    highlights: ['Tag & size consistency', 'Cross-discipline matrix', 'IDC-ready action tracker'],
+    topStripeClass: 'bg-[#4c1d95]',
+    iconWrapClass: 'bg-violet-50 text-violet-900 dark:bg-violet-950/50 dark:text-violet-200',
+  },
 ];
 
 const QUICK_LINKS = [
@@ -59,7 +74,7 @@ const QUICK_LINKS = [
 
 export default function MasterDashboard() {
   const navigate = useNavigate();
-  const [reportStats, setReportStats] = useState({ qaqcTotal: null, tbeTqTotal: null });
+  const [reportStats, setReportStats] = useState({ qaqcTotal: null, tbeTqTotal: null, crossDocTotal: null });
   const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => {
@@ -69,7 +84,7 @@ export default function MasterDashboard() {
         const stats = await fetchReportDashboardStats();
         if (active) setReportStats(stats);
       } catch {
-        if (active) setReportStats({ qaqcTotal: 0, tbeTqTotal: 0 });
+        if (active) setReportStats({ qaqcTotal: 0, tbeTqTotal: 0, crossDocTotal: 0 });
       } finally {
         if (active) setStatsLoading(false);
       }
@@ -136,7 +151,7 @@ export default function MasterDashboard() {
             <Layers className="h-5 w-5" aria-hidden />
           </div>
           <div>
-            <p className="text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">2</p>
+            <p className="text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">3</p>
             <p className="text-xs font-medium text-[#4a5563] dark:text-zinc-400">Active products</p>
           </div>
         </div>
@@ -176,7 +191,7 @@ export default function MasterDashboard() {
         <h2 id="products-heading" className="sr-only">
           Products
         </h2>
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           {PRODUCTS.map((product) => {
             const Icon = product.icon;
             return (

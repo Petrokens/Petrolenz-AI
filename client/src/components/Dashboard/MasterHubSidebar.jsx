@@ -48,7 +48,7 @@ function SectionTitle({ children }) {
 }
 
 /**
- * `/dashboard` only — product entry is the Product list; QA/QC and TBE & TQ are opened from that page.
+ * `/dashboard` only — product entry is the Product list; QA/QC, TBE & TQ, and Cross-Document Intelligence open from that page.
  * Full QA/QC sidebar (disciplines, workspace, etc.) shows under `/dashboard/qa-qc/*`.
  */
 export default function MasterHubSidebar() {

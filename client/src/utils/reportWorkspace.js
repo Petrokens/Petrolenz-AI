@@ -1,6 +1,7 @@
-/** Client-side mirror of server report workspace classification (QA/QC vs TBE/TQ). */
+/** Client-side mirror of server report workspace classification. */
 
 const TBE_WORKFLOWS = new Set(['tbe_tq', 'tbe', 'tq', 'tgi_tbr']);
+const CROSS_DOC_WORKFLOWS = new Set(['cross_doc', 'crossdoc', 'cross_document']);
 
 const TBE_DOCUMENT_TYPE_RE =
   /^(document upload|material requisition(\s*\(mr\))?|tbe\s*\/\s*tq|tbe|tq)$/i;
@@ -13,8 +14,25 @@ function normalizeWorkflow(value) {
     .replace(/-/g, '_');
 }
 
+export function isCrossDocReport(record) {
+  if (!record || typeof record !== 'object') return false;
+
+  const workflow = normalizeWorkflow(record.workflow);
+  if (CROSS_DOC_WORKFLOWS.has(workflow)) return true;
+
+  const markdown = String(record.report_markdown || '');
+  if (/PETROLENS CROSS[\s-]*DOCUMENT/i.test(markdown)) return true;
+  if (/Cross[\s-]*Document\s+Intelligence/i.test(markdown)) return true;
+
+  const reportTitle = String(record.report_title || '').trim();
+  if (/cross[\s-]*document/i.test(reportTitle)) return true;
+
+  return false;
+}
+
 export function isTbeTqReport(record) {
   if (!record || typeof record !== 'object') return false;
+  if (isCrossDocReport(record)) return false;
 
   const workflow = normalizeWorkflow(record.workflow);
   if (TBE_WORKFLOWS.has(workflow)) return true;
@@ -44,5 +62,5 @@ export function isTbeTqReport(record) {
 }
 
 export function filterQaQcHistory(rows) {
-  return (Array.isArray(rows) ? rows : []).filter((row) => !isTbeTqReport(row));
+  return (Array.isArray(rows) ? rows : []).filter((row) => !isTbeTqReport(row) && !isCrossDocReport(row));
 }

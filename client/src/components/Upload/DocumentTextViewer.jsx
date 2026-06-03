@@ -197,6 +197,7 @@ export function DocumentTextViewer({
               } else if (isHighlighted) {
                 lineClass += ' line-highlight';
               }
+
               
               return (
                 <Box

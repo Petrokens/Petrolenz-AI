@@ -17,9 +17,16 @@ const { mapWithConcurrency } = require('../utils/asyncPool');
 const { applyDocumentTextBudget, extractionModeForWorkflow } = require('../utils/textBudget');
 const {
   isTbeTqReport,
+  isCrossDocReport,
   TBE_TQ_REPORT_FILTER,
+  CROSS_DOC_REPORT_FILTER,
   QA_QC_REPORT_FILTER,
 } = require('../utils/reportWorkspace');
+const {
+  buildCrossDocDashboardFromReport,
+  buildRecentActivityFromHistory,
+  buildRecentProjectsFromHistory,
+} = require('../utils/crossDocReportParser');
 
 const EXTRACTION_CONCURRENCY = Number(process.env.EXTRACTION_CONCURRENCY || 4);
 
@@ -44,6 +51,11 @@ const REPORT_ENGINE_BANNER_TQ = [
   'PHASE 2 — TECHNICAL & COMMERCIAL QUERIES',
   'VENDOR TQ / CQ LISTS LINKED TO PRIOR TBE',
 ];
+const REPORT_ENGINE_BANNER_CROSS_DOC = [
+  'PETROLENS CROSS-DOCUMENT INTELLIGENCE ENGINE',
+  'ENGINEERING COORDINATION INTELLIGENCE',
+  'ONE ENGINEERING TRUTH ACROSS ALL PROJECT DOCUMENTS',
+];
 const REPORT_FOOTER_BLOCK = (generatedAtIso, workflow) => {
   const engineLine =
     workflow === 'tbe'
@@ -52,7 +64,9 @@ const REPORT_FOOTER_BLOCK = (generatedAtIso, workflow) => {
         ? '**Report Engine:** Petrolenz TQ Report Engine v1.0 | Workflow: Phase 2 — Technical & commercial queries'
         : workflow === 'tbe_tq'
           ? '**Report Engine:** Petrolenz TBE & TQ Report Engine v1.0 | Workflow: Technical bid evaluation & technical query resolution'
-          : '**Report Engine:** Petrolens QA/QC Report Engine v4.2 | Rule Library: 4,000 Rules | Batch Execution: 40/40';
+          : workflow === 'cross_doc'
+            ? '**Report Engine:** Petrolenz Cross-Document Intelligence Engine v1.0 | Workflow: Interdisciplinary coordination & consistency'
+            : '**Report Engine:** Petrolens QA/QC Report Engine v4.2 | Rule Library: 4,000 Rules | Batch Execution: 40/40';
   return [
     '---',
     '',
@@ -68,6 +82,7 @@ function normalizeWorkflow(value) {
   const v = String(value || '').trim().toLowerCase().replace(/-/g, '_');
   if (v === 'tbe_tq' || v === 'tbetq') return 'tbe_tq';
   if (v === 'tgi_tbr' || v === 'tgitbr') return 'tbe_tq';
+  if (v === 'cross_doc' || v === 'crossdoc' || v === 'cross_document') return 'cross_doc';
   if (v === 'tbe' || v === 'tbe_only') return 'tbe';
   if (v === 'tq' || v === 'tq_only') return 'tq';
   return 'qaqc';
@@ -254,24 +269,28 @@ async function buildProcessReport({
   }
 
   const bannerLines =
-    workflow === 'tbe_tq'
-      ? REPORT_ENGINE_BANNER_TBE_TQ
-      : workflow === 'tbe'
-        ? REPORT_ENGINE_BANNER_TBE
-        : workflow === 'tq'
-          ? REPORT_ENGINE_BANNER_TQ
-          : REPORT_ENGINE_BANNER;
+    workflow === 'cross_doc'
+      ? REPORT_ENGINE_BANNER_CROSS_DOC
+      : workflow === 'tbe_tq'
+        ? REPORT_ENGINE_BANNER_TBE_TQ
+        : workflow === 'tbe'
+          ? REPORT_ENGINE_BANNER_TBE
+          : workflow === 'tq'
+            ? REPORT_ENGINE_BANNER_TQ
+            : REPORT_ENGINE_BANNER;
   const reportTitleSuffix =
-    workflow === 'tq'
-      ? 'TQ Report'
-      : workflow === 'tbe'
-        ? 'TBE Report'
-        : workflow === 'tbe_tq'
-          ? 'TBE & TQ Report'
-          : 'QA/QC Report';
+    workflow === 'cross_doc'
+      ? 'Cross-Document Intelligence Report'
+      : workflow === 'tq'
+        ? 'TQ Report'
+        : workflow === 'tbe'
+          ? 'TBE Report'
+          : workflow === 'tbe_tq'
+            ? 'TBE & TQ Report'
+            : 'QA/QC Report';
 
   const reportHeading =
-    workflow === 'tbe_tq' || workflow === 'tbe' || workflow === 'tq'
+    workflow === 'tbe_tq' || workflow === 'tbe' || workflow === 'tq' || workflow === 'cross_doc'
       ? `# ${reportTitleSuffix}`
       : `# ${reportCategory} ${reportTitleSuffix}`;
 
@@ -514,14 +533,97 @@ function ownerFilterForRequest(req) {
 exports.getReportDashboardStats = async (req, res) => {
   try {
     const owner = ownerFilterForRequest(req);
-    const [tbeTqTotal, qaqcTotal] = await Promise.all([
+    const [tbeTqTotal, crossDocTotal, qaqcTotal] = await Promise.all([
       ProcessReport.countDocuments({ ...owner, ...TBE_TQ_REPORT_FILTER }),
+      ProcessReport.countDocuments({ ...owner, ...CROSS_DOC_REPORT_FILTER }),
       ProcessReport.countDocuments({ ...owner, ...QA_QC_REPORT_FILTER }),
     ]);
-    return res.status(200).json({ qaqcTotal, tbeTqTotal });
+    return res.status(200).json({ qaqcTotal, tbeTqTotal, crossDocTotal });
   } catch (error) {
     return res.status(500).json({
       error: 'Failed to fetch report counts.',
+      details: error.message,
+    });
+  }
+};
+
+exports.getCrossDocReportHistory = async (req, res) => {
+  try {
+    const reports = (
+      await ProcessReport.find(CROSS_DOC_REPORT_FILTER).sort({ created_at: -1 }).limit(150).lean()
+    )
+      .filter(isCrossDocReport)
+      .slice(0, 100);
+
+    const userIds = [...new Set(reports.map((item) => item.checked_by_user_id).filter(Boolean))];
+    const users = userIds.length ? await User.find({ user_id: { $in: userIds } }).select('user_id username').lean() : [];
+    const userMap = new Map(users.map((user) => [user.user_id, user.username]));
+
+    const history = reports.map((item) => ({
+      id: item.id,
+      document_type:
+        item.document_type && !/^document upload$/i.test(item.document_type)
+          ? item.document_type
+          : 'Cross-Document Intelligence',
+      file_name: item.main_document_name || 'Unknown',
+      report_title: item.report_title || item.main_document_name || 'Cross-Document Intelligence Report',
+      checked_by: userMap.get(item.checked_by_user_id) || item.checked_by_user_id || 'Unknown',
+      created_at: item.created_at,
+      updated_at: item.updated_at,
+    }));
+
+    return res.status(200).json({ history });
+  } catch (error) {
+    return res.status(500).json({
+      error: 'Failed to fetch Cross-Document Intelligence report history.',
+      details: error.message,
+    });
+  }
+};
+
+exports.getCrossDocDashboard = async (req, res) => {
+  try {
+    const owner = ownerFilterForRequest(req);
+    const reportId = String(req.query?.reportId || '').trim();
+
+    let latest = null;
+    if (reportId) {
+      latest = await ProcessReport.findOne({ id: reportId, ...owner }).lean();
+      if (latest && !isCrossDocReport(latest)) latest = null;
+    }
+    if (!latest) {
+      latest = await ProcessReport.findOne({ ...owner, ...CROSS_DOC_REPORT_FILTER })
+        .sort({ created_at: -1 })
+        .lean();
+      if (latest && !isCrossDocReport(latest)) latest = null;
+    }
+
+    const historyRows = (
+      await ProcessReport.find({ ...owner, ...CROSS_DOC_REPORT_FILTER })
+        .sort({ created_at: -1 })
+        .limit(100)
+        .lean()
+    ).filter(isCrossDocReport);
+
+    const history = historyRows.map((item) => ({
+      id: item.id,
+      document_type: item.document_type || 'Cross-Document Intelligence',
+      file_name: item.main_document_name || 'Unknown',
+      report_title: item.report_title || item.main_document_name || 'Cross-Document Intelligence Report',
+      created_at: item.created_at,
+      updated_at: item.updated_at,
+    }));
+
+    const dashboard = buildCrossDocDashboardFromReport(latest);
+    dashboard.recentActivity = buildRecentActivityFromHistory(history);
+    dashboard.recentProjects = buildRecentProjectsFromHistory(history);
+    dashboard.reports = history;
+    dashboard.totalReports = history.length;
+
+    return res.status(200).json(dashboard);
+  } catch (error) {
+    return res.status(500).json({
+      error: 'Failed to build Cross-Document Intelligence dashboard.',
       details: error.message,
     });
   }
@@ -607,7 +709,7 @@ const HISTORY_SCAN_LIMIT = 500;
 
 async function loadQaQcReportRows() {
   const batch = await ProcessReport.find({}).sort({ created_at: -1 }).limit(HISTORY_SCAN_LIMIT).lean();
-  return batch.filter((item) => !isTbeTqReport(item));
+  return batch.filter((item) => !isTbeTqReport(item) && !isCrossDocReport(item));
 }
 
 function buildQaQcHistoryStats(rows) {
