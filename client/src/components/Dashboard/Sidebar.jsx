@@ -54,8 +54,8 @@ const getIconComponent = (iconKey) =>
 const backNavClass = ({ isActive }) =>
   `flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors duration-150 ${
     isActive
-      ? 'bg-[#DCEBFF] text-[#0B4D99] dark:bg-[#4E8CFB] dark:text-white'
-      : 'hover:bg-[#F2F6FF] dark:hover:bg-[#2a2b4f]'
+      ? 'bg-[#DCEBFF] text-[#0B4D99] dark:bg-dash-accent dark:text-white'
+      : 'hover:bg-[#F2F6FF] dark:hover:bg-dash-surface-elevated'
   }`;
 
 const HUB_ONLY_PATHS = new Set([
@@ -168,10 +168,10 @@ export default function Sidebar() {
   }, []);
 
   return (
-    <aside id="app-sidebar" className="flex h-screen w-64 flex-col border-r border-[#c4d2f0] bg-gradient-to-b from-[#edf3ff] via-[#eaf0ff] to-[#e2ebff] text-gray-900 dark:border-gray-700 dark:from-[#23243a] dark:via-[#23243a] dark:to-[#1d1f32] dark:text-gray-200">
+    <aside id="app-sidebar" className="flex h-screen w-64 flex-col border-r border-[#c4d2f0] bg-gradient-to-b from-[#edf3ff] via-[#eaf0ff] to-[#e2ebff] text-gray-900 dark:border-dash-border dark:from-dash-surface dark:via-dash-surface dark:to-dash-bg dark:text-dash-text">
       {/* Logo */}
-      <div className="border-b border-[#c4d2f0] px-4 py-4 dark:border-gray-700">
-        <div className="relative overflow-hidden rounded-2xl border border-[#bfd4fb] bg-gradient-to-r from-[#f8fbff] via-[#edf4ff] to-[#e3efff] px-4 py-4 shadow-[0_6px_20px_rgba(11,77,153,0.14)] dark:border-[#3b4b76] dark:from-[#30395a] dark:via-[#2c3452] dark:to-[#28304b]">
+      <div className="border-b border-[#c4d2f0] px-4 py-4 dark:border-dash-border">
+        <div className="relative overflow-hidden rounded-2xl border border-[#bfd4fb] bg-gradient-to-r from-[#f8fbff] via-[#edf4ff] to-[#e3efff] px-4 py-4 shadow-[0_6px_20px_rgba(11,77,153,0.14)] dark:border-dash-border dark:from-dash-surface-elevated dark:via-dash-surface dark:to-dash-surface">
           <div className="pointer-events-none absolute -right-4 -top-5 h-16 w-16 rounded-full bg-blue-200/40 blur-2xl dark:bg-blue-500/20" />
           <div className="relative flex items-center gap-3">
             <div className="leading-tight">
@@ -191,7 +191,7 @@ export default function Sidebar() {
 
       {/* Sidebar Sections */}
       <div className="flex-1 overflow-y-auto">
-        <div className="border-b border-[#c4d2f0] bg-[#eef4ff]/90 px-4 py-3 dark:border-gray-700 dark:bg-[#1a1c2e]/90">
+        <div className="border-b border-[#c4d2f0] bg-[#eef4ff]/90 px-4 py-3 dark:border-dash-border dark:bg-dash-surface/90">
           <NavLink to={DASHBOARD_HUB} end className={backNavClass}>
             <Home className="mr-2 h-4 w-4 shrink-0" />
             Back to main page
@@ -212,7 +212,7 @@ export default function Sidebar() {
 function SidebarSection({ title, items }) {
   return (
     <div className="mt-6 px-4">
-      <h2 className="text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 mb-2">
+      <h2 className="mb-2 text-xs font-semibold uppercase text-gray-500 dark:text-dash-muted">
         {title}
       </h2>
       <nav className="space-y-1">

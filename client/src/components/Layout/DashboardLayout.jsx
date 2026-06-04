@@ -54,12 +54,12 @@ export default function DashboardLayout() {
     return (
       <TbeTqShellProvider>
         <SidebarDrawerProvider>
-        <div className="flex h-screen overflow-hidden bg-[#f8f9fa] text-[#0c2340] dark:bg-zinc-950 dark:text-zinc-100">
+        <div className="flex h-screen overflow-hidden bg-[#f8f9fa] text-[#0c2340] dark:bg-dash-bg dark:text-dash-text">
           <SidebarDrawer widthClass="w-[15.5rem]">{sidebar}</SidebarDrawer>
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <Topbar />
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-              <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#f8f9fa] px-4 py-5 sm:px-6 sm:py-6 dark:bg-zinc-950">
+              <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#f8f9fa] px-4 py-5 sm:px-6 sm:py-6 dark:bg-dash-bg">
                 <Outlet />
               </main>
               {showTbeTqLogRail ? <TbeTqRightRail /> : null}
@@ -77,11 +77,11 @@ export default function DashboardLayout() {
       <div
         className={
           lightHubShell
-            ? 'flex h-screen overflow-hidden bg-[#eef1f5] text-[#0c2340] dark:bg-[#0c0e14] dark:text-zinc-100'
-            : 'flex h-screen overflow-hidden bg-[#F2F6FF] dark:bg-[#0f0f1b] text-gray-900 dark:text-white'
+            ? 'flex h-screen overflow-hidden bg-[#eef1f5] text-[#0c2340] dark:bg-dash-bg dark:text-dash-text'
+            : 'flex h-screen overflow-hidden bg-[#F2F6FF] text-gray-900 dark:bg-dash-bg dark:text-dash-text'
         }
       >
-        <SidebarDrawer>{sidebar}</SidebarDrawer>
+        <SidebarDrawer widthClass={lightHubShell ? 'w-[15.5rem]' : 'w-64'}>{sidebar}</SidebarDrawer>
 
         <div className="flex flex-col flex-1 overflow-hidden">
           <Topbar />

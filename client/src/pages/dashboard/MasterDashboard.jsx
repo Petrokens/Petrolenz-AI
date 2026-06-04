@@ -3,16 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
   ClipboardCheck,
+  FileDiff,
   FileStack,
   Gauge,
-  FileDiff,
   GitCompareArrows,
   HardHat,
   Layers,
-  Loader2,
   Route,
   Settings,
   Shield,
+  Sparkles,
+  User,
 } from 'lucide-react';
 import { fetchReportDashboardStats } from '@/services/processReportService';
 import {
@@ -24,80 +25,118 @@ import {
   MAIN_INFO,
   MAIN_SETTINGS,
   MAIN_SYSTEM_STATUS,
+  MAIN_PROFILE,
 } from '@/lib/dashboardPaths';
 import { BRAND_TAGLINE } from '@/lib/brandCopy';
+import {
+  MetricCard,
+  PlatformArchitectureViz,
+  PlatformStatusBar,
+  ProductCard,
+  QuickLauncher,
+  SystemModulesTable,
+} from '@/components/Dashboard/MasterHubPanels';
 import logop from '@/assets/Petrokens-favicon.png';
 
 const PRODUCTS = [
   {
     id: 'qaqc',
+    shortTitle: 'QA / QC',
     title: 'QA / QC',
     subtitle: 'Multi-discipline engineering assurance',
     description:
-      'Upload project documents and generate structured QA/QC reports aligned to process, piping, mechanical, electrical, instrumentation, HVAC, telecom, HSE, civil & structural, and general deliverables.',
+      'Structured QA/QC across process, piping, mechanical, electrical, instrumentation, HVAC, telecom, HSE, civil, and general deliverables.',
     to: QA_QC_PROCESS,
     icon: ClipboardCheck,
-    badge: 'Workspace',
-    highlights: ['Department-aware checklists', 'Document-to-report pipeline', 'Score & trend views'],
+    badge: 'Module',
+    category: 'Assurance',
+    categoryClass: 'bg-[#eceef1] text-[#0c2340] dark:bg-zinc-800 dark:text-zinc-200',
+    highlights: ['Checklists', 'Reports', 'Trends'],
     topStripeClass: 'bg-[#0c2340]',
     iconWrapClass: 'bg-[#eceef1] text-[#0c2340] dark:bg-zinc-800 dark:text-zinc-200',
+    quickClass: 'border-[#d9dde2] bg-white hover:border-[#0c2340]/30 dark:border-zinc-700 dark:bg-zinc-900',
+    ctaClass: 'bg-[#0c2340] hover:bg-[#14324d] dark:bg-[#0c2340]',
+    reportKey: 'qaqcTotal',
   },
   {
     id: 'tbe-tq',
+    shortTitle: 'TBE & TQ',
     title: 'TBE & TQ',
     subtitle: 'Procurement & technical correspondence',
-    description:
-      'Evaluate bids and technical packages—upload enquiry documents, vendor proposals, tabulations, or correspondence and run the structured TBE & TQ engine.',
+    description: 'Bid evaluation, technical queries, vendor packages, and procurement-ready correspondence outputs.',
     to: TBE_TQ_DASHBOARD,
     icon: Route,
-    badge: 'Workspace',
-    highlights: ['Bid comparison workflows', 'TQ traceability', 'Package-ready outputs'],
+    badge: 'Module',
+    category: 'Procurement',
+    categoryClass: 'bg-sky-100 text-sky-900 dark:bg-sky-950/50 dark:text-sky-300',
+    highlights: ['Bid compare', 'TQ trace', 'Export'],
     topStripeClass: 'bg-[#1e4d73]',
-    iconWrapClass: 'bg-[#d9dde2]/90 text-[#0c2340] dark:bg-zinc-700/90 dark:text-zinc-100',
+    iconWrapClass: 'bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-300',
+    quickClass: 'border-sky-200 bg-sky-50/50 hover:border-sky-400 dark:border-sky-900 dark:bg-sky-950/30',
+    ctaClass: 'bg-[#1e4d73] dark:bg-sky-700',
+    reportKey: 'tbeTqTotal',
   },
   {
     id: 'cross-doc',
+    shortTitle: 'Cross-Doc',
     title: 'Cross-Document Intelligence',
-    subtitle: 'Engineering coordination across all documents',
-    description:
-      'Upload interconnected project documents and automatically detect mismatches, missing coordination, revision gaps, and hidden interdisciplinary issues — one engineering truth across P&ID, lists, isometrics, I&C, MTO, and vendor data.',
+    subtitle: 'Interdisciplinary document coordination',
+    description: 'Detect mismatches, revision gaps, and hidden coordination issues across P&ID, lists, isometrics, I&C, and vendor data.',
     to: CROSS_DOC_DASHBOARD,
     icon: GitCompareArrows,
-    badge: 'Workspace',
-    highlights: ['Tag & size consistency', 'Cross-discipline matrix', 'IDC-ready action tracker'],
+    badge: 'Module',
+    category: 'Coordination',
+    categoryClass: 'bg-violet-100 text-violet-900 dark:bg-violet-950/50 dark:text-violet-300',
+    highlights: ['Tag matrix', 'Graph', 'IDC actions'],
     topStripeClass: 'bg-[#4c1d95]',
     iconWrapClass: 'bg-violet-50 text-violet-900 dark:bg-violet-950/50 dark:text-violet-200',
+    quickClass: 'border-violet-200 bg-violet-50/50 hover:border-violet-400 dark:border-violet-900 dark:bg-violet-950/30',
+    ctaClass: 'bg-violet-700 dark:bg-violet-600',
+    reportKey: 'crossDocTotal',
   },
   {
     id: 'constructability',
+    shortTitle: 'Construct.',
     title: 'Constructability Review',
-    subtitle: 'Site buildability & maintenance intelligence',
-    description: 'Upload drawings and run constructability checks with findings output.',
+    subtitle: 'Site buildability & maintenance',
+    description: 'Review layouts and models for access, lifting, welding, maintenance paths, and brownfield constraints.',
     to: CONSTRUCTABILITY_DASHBOARD,
     icon: HardHat,
-    badge: 'Workspace',
-    highlights: ['Document upload', 'Check modules', 'Findings report'],
-    topStripeClass: 'bg-gradient-to-r from-teal-700 to-violet-700',
+    badge: 'Module',
+    category: 'Execution',
+    categoryClass: 'bg-teal-100 text-teal-900 dark:bg-teal-950/50 dark:text-teal-300',
+    highlights: ['Access', 'Welding', 'Findings'],
+    topStripeClass: 'bg-gradient-to-r from-teal-600 to-violet-600',
     iconWrapClass: 'bg-teal-50 text-teal-900 dark:bg-teal-950/50 dark:text-teal-200',
+    quickClass: 'border-teal-200 bg-teal-50/50 hover:border-teal-400 dark:border-teal-900 dark:bg-teal-950/30',
+    ctaClass: 'bg-gradient-to-r from-teal-600 to-violet-600',
+    reportKey: null,
   },
   {
     id: 'revision-impact',
+    shortTitle: 'Rev. Impact',
     title: 'Revision Impact Analyzer',
-    subtitle: 'Change detection & cross-discipline impact',
-    description: 'Compare revision packages and generate cross-discipline impact reports.',
+    subtitle: 'Change detection & discipline impact',
+    description: 'Compare revision packages and map cascading impact across drawings, MTO, procurement, and construction.',
     to: REVISION_IMPACT_DASHBOARD,
     icon: FileDiff,
-    badge: 'Workspace',
-    highlights: ['Revision compare', 'Discipline impact', 'Delta report'],
-    topStripeClass: 'bg-gradient-to-r from-amber-600 to-indigo-700',
+    badge: 'Module',
+    category: 'Change control',
+    categoryClass: 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300',
+    highlights: ['Delta', 'Impact', 'Actions'],
+    topStripeClass: 'bg-gradient-to-r from-amber-500 to-indigo-600',
     iconWrapClass: 'bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200',
+    quickClass: 'border-amber-200 bg-amber-50/50 hover:border-amber-400 dark:border-amber-900 dark:bg-amber-950/30',
+    ctaClass: 'bg-gradient-to-r from-amber-600 to-indigo-600',
+    reportKey: null,
   },
 ];
 
-const QUICK_LINKS = [
+const PLATFORM_LINKS = [
+  { label: 'Profile', to: MAIN_PROFILE, icon: User },
   { label: 'Settings', to: MAIN_SETTINGS, icon: Settings },
   { label: 'System status', to: MAIN_SYSTEM_STATUS, icon: Gauge },
-  { label: 'About & info', to: MAIN_INFO, icon: Shield },
+  { label: 'About', to: MAIN_INFO, icon: Shield },
 ];
 
 export default function MasterDashboard() {
@@ -133,164 +172,163 @@ export default function MasterDashboard() {
     []
   );
 
+  const totalStoredReports = useMemo(() => {
+    if (statsLoading) return null;
+    return (
+      (Number(reportStats.qaqcTotal) || 0) +
+      (Number(reportStats.tbeTqTotal) || 0) +
+      (Number(reportStats.crossDocTotal) || 0)
+    );
+  }, [reportStats, statsLoading]);
+
+  const open = (to) => navigate(to);
+
   return (
-    <div className="relative mx-auto max-w-6xl pb-10">
+    <div className="relative mx-auto max-w-[min(100%,80rem)] space-y-8 pb-12">
       <div
-        className="pointer-events-none absolute -inset-x-4 -top-4 h-64 rounded-3xl bg-gradient-to-b from-[#dce4ee]/60 to-transparent dark:from-zinc-700/25 dark:to-transparent"
+        className="pointer-events-none absolute -inset-x-6 -top-6 h-72 rounded-[2rem] bg-gradient-to-b from-[#dce4ee]/70 via-[#eef2f7]/30 to-transparent dark:from-indigo-950/20 dark:to-transparent"
         aria-hidden
       />
 
-      {/* Light header — logo navy typography on soft neutral (not dark fill) */}
-      <div className="relative mb-8 overflow-hidden rounded-2xl border border-[#d9dde2] bg-gradient-to-br from-white via-[#f8fafc] to-[#eef2f7] shadow-[0_8px_30px_rgba(12,35,64,0.08)] ring-1 ring-white/80 dark:border-zinc-800 dark:from-zinc-900 dark:via-zinc-950 dark:to-[#0c0e14] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] dark:ring-zinc-800/80">
-        <div
-          className="pointer-events-none absolute -right-12 top-0 h-48 w-48 rounded-full bg-[#0c2340]/[0.06] blur-2xl dark:bg-sky-500/10"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute -bottom-16 left-0 h-40 w-40 rounded-full bg-[#1e4d73]/[0.07] blur-2xl dark:bg-cyan-500/10"
-          aria-hidden
-        />
-        <div className="relative flex flex-col gap-8 px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-10 sm:py-9">
-          <div className="flex min-w-0 flex-col gap-6 sm:flex-row sm:items-center">
-            <div className="flex shrink-0 items-center justify-center rounded-2xl border border-[#d9dde2] bg-white p-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-              <img src={logop} alt="PetroLenz" className="h-14 w-14 object-contain sm:h-16 sm:w-16" width={64} height={64} />
+      <header className="relative overflow-hidden rounded-2xl border border-[#d9dde2] bg-gradient-to-br from-white via-[#f8fafc] to-[#eef2f7] shadow-[0_12px_40px_rgba(12,35,64,0.08)] dark:border-dash-border dark:from-dash-surface dark:via-dash-surface dark:to-dash-bg">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#1a47b8]/10 blur-3xl dark:bg-sky-500/10" aria-hidden />
+        <div className="relative grid gap-6 p-6 sm:grid-cols-12 sm:p-8">
+          <div className="flex gap-4 sm:col-span-8">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#d9dde2] bg-white shadow-md dark:border-dash-border dark:bg-dash-surface-elevated">
+              <img src={logop} alt="PetroLenz" className="h-12 w-12 object-contain" width={48} height={48} />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#5a6b7d] dark:text-zinc-400">Product hub</p>
-              <h1 className="mt-1 font-serif text-3xl font-normal tracking-tight text-[#0c2340] sm:text-[2.125rem] sm:leading-tight dark:text-zinc-50">
-                Choose your workspace
-              </h1>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#4a5563] dark:text-zinc-400">
-                {BRAND_TAGLINE}. Each workspace opens its own navigation and tools—stay inside one product at a
-                time for a focused workflow.
+              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#5a6b7d] dark:text-dash-muted">
+                Engineering intelligence platform
               </p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0c2340] sm:text-3xl dark:text-dash-text">
+                Product hub
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#4a5563] dark:text-dash-muted">{BRAND_TAGLINE}</p>
+              <div className="mt-4">
+                <PlatformStatusBar />
+              </div>
             </div>
           </div>
-          <div className="shrink-0 rounded-xl border border-[#d9dde2] bg-white px-5 py-4 text-left shadow-sm sm:text-right dark:border-zinc-700 dark:bg-zinc-900">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7a8794] dark:text-zinc-500">Today</p>
-            <p className="mt-1 text-sm font-semibold text-[#0c2340] dark:text-zinc-200">{formattedDate}</p>
+          <div className="flex flex-col justify-between gap-4 sm:col-span-4">
+            <div className="rounded-xl border border-[#d9dde2] bg-white/90 p-4 shadow-sm backdrop-blur dark:border-dash-border dark:bg-dash-surface-elevated/90">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7a8794]">Session</p>
+              <p className="mt-1 text-sm font-semibold text-[#0c2340] dark:text-dash-text">{formattedDate}</p>
+              <p className="mt-2 font-mono text-[10px] text-[#7a8794] dark:text-dash-muted">INSTANCE · PRODUCTION UI</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => open(QA_QC_PROCESS)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0c2340] to-[#1e4d73] px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden />
+              Start QA / QC
+              <ArrowUpRight className="h-4 w-4" aria-hidden />
+            </button>
           </div>
+        </div>
+      </header>
+
+      <section aria-label="Platform metrics" className="relative grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <MetricCard
+          label="Active modules"
+          value={PRODUCTS.length}
+          sub="Workspaces"
+          icon={Layers}
+          tone="text-[#0c2340] bg-[#eceef1] dark:bg-zinc-800 dark:text-zinc-200"
+          loading={false}
+        />
+        <MetricCard
+          label="QA/QC reports"
+          value={reportStats.qaqcTotal}
+          sub="Stored"
+          icon={ClipboardCheck}
+          tone="text-[#0c2340] bg-[#eceef1] dark:bg-zinc-800 dark:text-zinc-200"
+          loading={statsLoading}
+        />
+        <MetricCard
+          label="TBE & TQ reports"
+          value={reportStats.tbeTqTotal}
+          sub="Stored"
+          icon={FileStack}
+          tone="text-sky-800 bg-sky-50 dark:bg-sky-950/40 dark:text-sky-300"
+          loading={statsLoading}
+        />
+        <MetricCard
+          label="Cross-doc reports"
+          value={reportStats.crossDocTotal}
+          sub="Stored"
+          icon={GitCompareArrows}
+          tone="text-violet-800 bg-violet-50 dark:bg-violet-950/40 dark:text-violet-300"
+          loading={statsLoading}
+        />
+        <MetricCard
+          label="Total reports"
+          value={totalStoredReports}
+          sub="All modules"
+          icon={FileStack}
+          tone="text-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 dark:text-indigo-300"
+          loading={statsLoading}
+        />
+        <MetricCard
+          label="Platform"
+          value="Online"
+          sub="All systems ready"
+          icon={Gauge}
+          tone="text-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300"
+          loading={false}
+        />
+      </section>
+
+      <QuickLauncher products={PRODUCTS} onOpen={open} />
+
+      <div className="relative grid gap-6 xl:grid-cols-12">
+        <div className="xl:col-span-5">
+          <PlatformArchitectureViz products={PRODUCTS} onOpen={open} />
+        </div>
+        <div className="xl:col-span-7">
+          <SystemModulesTable products={PRODUCTS} onOpen={open} />
         </div>
       </div>
 
-      <section className="relative mb-10 grid gap-4 sm:grid-cols-3" aria-label="At a glance">
-        <div className="flex items-center gap-4 rounded-xl border border-[#d9dde2] bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#eceef1] text-[#0c2340] dark:bg-zinc-800 dark:text-zinc-200">
-            <Layers className="h-5 w-5" aria-hidden />
-          </div>
+      <section aria-labelledby="workspaces-heading" className="relative space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">5</p>
-            <p className="text-xs font-medium text-[#4a5563] dark:text-zinc-400">Active products</p>
+            <h2 id="workspaces-heading" className="text-lg font-bold text-[#0c2340] dark:text-zinc-50">
+              Workspace modules
+            </h2>
+            <p className="text-sm text-[#5a6b7d] dark:text-zinc-500">Select a module to enter its dedicated system environment</p>
           </div>
         </div>
-        <div className="flex items-center gap-4 rounded-xl border border-[#d9dde2] bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#eceef1] text-[#0c2340] dark:bg-zinc-800 dark:text-zinc-200">
-            <ClipboardCheck className="h-5 w-5" aria-hidden />
-          </div>
-          <div>
-            <p className="flex min-h-[2rem] items-center text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">
-              {statsLoading ? (
-                <Loader2 className="h-6 w-6 animate-spin text-[#5a6b7d] dark:text-zinc-500" aria-label="Loading" />
-              ) : (
-                reportStats.qaqcTotal
-              )}
-            </p>
-            <p className="text-xs font-medium text-[#4a5563] dark:text-zinc-400">QA/QC stored reports</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-4 rounded-xl border border-[#d9dde2] bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#eceef1] text-[#1e4d73] dark:bg-zinc-800 dark:text-sky-300">
-            <FileStack className="h-5 w-5" aria-hidden />
-          </div>
-          <div>
-            <p className="flex min-h-[2rem] items-center text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">
-              {statsLoading ? (
-                <Loader2 className="h-6 w-6 animate-spin text-[#5a6b7d] dark:text-zinc-500" aria-label="Loading" />
-              ) : (
-                reportStats.tbeTqTotal
-              )}
-            </p>
-            <p className="text-xs font-medium text-[#4a5563] dark:text-zinc-400">TBE &amp; TQ stored reports</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="relative space-y-5" aria-labelledby="products-heading">
-        <h2 id="products-heading" className="sr-only">
-          Products
-        </h2>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {PRODUCTS.map((product) => {
-            const Icon = product.icon;
-            return (
-              <article
-                key={product.id}
-                className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#d9dde2] bg-white shadow-sm transition hover:shadow-md dark:border-zinc-800 dark:bg-zinc-950 dark:hover:shadow-lg dark:hover:shadow-black/30"
-              >
-                <div className={`h-1.5 w-full ${product.topStripeClass}`} aria-hidden />
-                <div className="flex flex-1 flex-col border-t border-[#eef1f4] p-6 sm:p-7 dark:border-zinc-800/80">
-                  <div className="flex gap-4 border-l-4 border-[#d9dde2] pl-4 dark:border-zinc-600">
-                    <span
-                      className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ring-1 ring-[#e2e8f0] dark:ring-zinc-700 ${product.iconWrapClass}`}
-                    >
-                      <Icon className="h-6 w-6" aria-hidden />
-                    </span>
-                    <div className="min-w-0">
-                      <span className="inline-block rounded border border-[#d9dde2] bg-[#f4f6f8] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#0c2340] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-                        {product.badge}
-                      </span>
-                      <h3 className="mt-2 font-serif text-xl font-normal tracking-tight text-[#0c2340] sm:text-2xl dark:text-zinc-50">
-                        {product.title}
-                      </h3>
-                      <p className="text-sm font-medium text-[#4a5563] dark:text-zinc-400">{product.subtitle}</p>
-                    </div>
-                  </div>
-
-                  <p className="mt-5 flex-1 text-sm leading-relaxed text-[#4a5563] dark:text-zinc-400">{product.description}</p>
-
-                  <ul className="mt-6 space-y-2 border-t border-[#eef1f4] pt-5 dark:border-zinc-800/80">
-                    {product.highlights.map((line) => (
-                      <li
-                        key={line}
-                        className="flex items-start gap-2 text-xs font-medium text-[#0c2340] sm:text-sm dark:text-zinc-200"
-                      >
-                        <span
-                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1e4d73] dark:bg-sky-500/80"
-                          aria-hidden
-                        />
-                        {line}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate(product.to)}
-                    className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0c2340] px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#14324d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e4d73] sm:w-auto dark:bg-sky-700 dark:hover:bg-sky-600 dark:focus-visible:outline-sky-500"
-                  >
-                    Open workspace
-                    <ArrowUpRight className="h-4 w-4 opacity-90" aria-hidden />
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+          {PRODUCTS.map((product, index) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              index={index}
+              reportCount={product.reportKey ? reportStats[product.reportKey] : null}
+              statsLoading={statsLoading}
+              onOpen={open}
+            />
+          ))}
         </div>
       </section>
 
-      <footer className="relative mt-12 rounded-2xl border border-[#d9dde2] bg-[#f8fafc] p-5 dark:border-zinc-800 dark:bg-zinc-950">
-        <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5a6b7d] dark:text-zinc-500">
-          Account &amp; platform
-        </p>
-        <nav className="flex flex-wrap gap-2" aria-label="Quick links">
-          {QUICK_LINKS.map(({ label, to, icon: LinkIcon }) => (
+      <footer className="relative overflow-hidden rounded-2xl border border-[#d9dde2] bg-[#f8fafc] dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="border-b border-[#eef1f4] px-6 py-4 dark:border-zinc-800">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7a8794]">Platform administration</p>
+        </div>
+        <nav className="grid gap-2 p-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Platform links">
+          {PLATFORM_LINKS.map(({ label, to, icon: LinkIcon }) => (
             <button
               key={to}
               type="button"
-              onClick={() => navigate(to)}
-              className="inline-flex items-center gap-2 rounded-lg border border-[#d9dde2] bg-white px-3 py-2 text-xs font-medium text-[#0c2340] transition hover:border-[#0c2340]/25 hover:bg-[#f1f4f8] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-500 dark:hover:bg-zinc-800"
+              onClick={() => open(to)}
+              className="flex items-center gap-3 rounded-xl border border-[#d9dde2] bg-white px-4 py-3 text-left text-sm font-semibold text-[#0c2340] transition hover:border-[#0c2340]/25 hover:shadow-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-500"
             >
-              <LinkIcon className="h-3.5 w-3.5 text-[#1e4d73] dark:text-sky-400" aria-hidden />
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eceef1] text-[#1e4d73] dark:bg-zinc-800 dark:text-sky-400">
+                <LinkIcon className="h-4 w-4" aria-hidden />
+              </span>
               {label}
             </button>
           ))}

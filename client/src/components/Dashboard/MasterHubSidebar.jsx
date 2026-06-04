@@ -1,58 +1,109 @@
+import { useCallback, useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { logoutUser } from '@/services/authService';
 import {
+  ClipboardCheck,
   FileCode,
+  FileDiff,
   FileSearch,
+  GitCompareArrows,
+  HardHat,
   History,
   KeyRound,
-  Layers,
+  LayoutDashboard,
   Lock,
   LogOut,
+  Moon,
+  Route,
   Server,
   Settings,
   Sliders,
+  Sun,
   User,
   UserPlus,
   Users,
 } from 'lucide-react';
+import { logoutUser } from '@/services/authService';
 import {
+  CONSTRUCTABILITY_DASHBOARD,
+  CROSS_DOC_DASHBOARD,
   DASHBOARD_HUB,
-  MAIN_PROFILE,
-  MAIN_SETTINGS,
-  MAIN_SYSTEM_STATUS,
-  MAIN_ENV_SETTINGS,
-  MAIN_USERS,
-  MAIN_ROLES,
-  MAIN_PERMISSIONS,
-  MAIN_AUDIT_REPORTS,
-  MAIN_SYSTEM_LOGS,
-  MAIN_CREATE_USER,
   MAIN_AUDIT_LOG,
+  MAIN_AUDIT_REPORTS,
+  MAIN_CREATE_USER,
+  MAIN_ENV_SETTINGS,
+  MAIN_PERMISSIONS,
+  MAIN_PROFILE,
+  MAIN_ROLES,
+  MAIN_SETTINGS,
+  MAIN_SYSTEM_LOGS,
+  MAIN_SYSTEM_STATUS,
+  MAIN_USERS,
+  QA_QC_PROCESS,
+  REVISION_IMPACT_DASHBOARD,
+  TBE_TQ_DASHBOARD,
 } from '@/lib/dashboardPaths';
-import { BRAND_EYEBROW, BRAND_TAGLINE } from '@/lib/brandCopy';
+import { BRAND_EYEBROW } from '@/lib/brandCopy';
+import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
 import logo from '@/assets/logo.png';
 
 const navClass = ({ isActive }) =>
-  `flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
+  `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${
     isActive
-      ? 'bg-[#e8edf5] text-[#0c2340] shadow-sm ring-1 ring-[#d9dde2] dark:bg-zinc-800 dark:text-zinc-50 dark:ring-zinc-600'
-      : 'text-[#4a5563] hover:bg-[#f0f3f7] hover:text-[#0c2340] dark:text-zinc-400 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100'
+      ? 'bg-[#0c2340] text-white shadow-sm dark:bg-dash-accent dark:text-white'
+      : 'text-[#4a5563] hover:bg-[#eef2f7] hover:text-[#0c2340] dark:text-dash-muted dark:hover:bg-dash-surface-elevated dark:hover:text-dash-text'
   }`;
 
-function SectionTitle({ children }) {
+const moduleNavClass = ({ isActive }) =>
+  `group flex items-center gap-3 rounded-xl px-3 py-2 text-[12px] font-medium transition-colors ${
+    isActive
+      ? 'bg-[#e8edf5] text-[#0c2340] ring-1 ring-[#d9dde2] dark:bg-dash-accent-muted dark:text-dash-text dark:ring-dash-accent/40'
+      : 'text-[#4a5563] hover:bg-[#f0f3f7] hover:text-[#0c2340] dark:text-dash-muted dark:hover:bg-dash-surface-elevated dark:hover:text-dash-text'
+  }`;
+
+const MODULE_LINKS = [
+  { to: QA_QC_PROCESS, label: 'QA / QC', icon: ClipboardCheck },
+  { to: TBE_TQ_DASHBOARD, label: 'TBE & TQ', icon: Route },
+  { to: CROSS_DOC_DASHBOARD, label: 'Cross-Document', icon: GitCompareArrows },
+  { to: CONSTRUCTABILITY_DASHBOARD, label: 'Constructability', icon: HardHat },
+  { to: REVISION_IMPACT_DASHBOARD, label: 'Revision impact', icon: FileDiff },
+];
+
+function SectionLabel({ children }) {
   return (
-    <h2 className="mt-5 px-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7a8794] dark:text-zinc-500">
+    <p className="mb-2 mt-4 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7a8794] first:mt-0 dark:text-dash-muted">
       {children}
-    </h2>
+    </p>
   );
 }
 
-/**
- * `/dashboard` only — product entry is the Product list; QA/QC, TBE & TQ, and Cross-Document Intelligence open from that page.
- * Full QA/QC sidebar (disciplines, workspace, etc.) shows under `/dashboard/qa-qc/*`.
- */
 export default function MasterHubSidebar() {
   const navigate = useNavigate();
+  const [darkMode, setDarkMode] = useState(() => resolveIsDark());
+
+  const syncDarkLabel = useCallback(() => {
+    setDarkMode(resolveIsDark());
+  }, []);
+
+  useEffect(() => {
+    syncDarkLabel();
+    const onTheme = () => syncDarkLabel();
+    window.addEventListener('petrolenz-theme-change', onTheme);
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSystem = () => {
+      if (getThemeMode() === 'system') syncDarkLabel();
+    };
+    mq.addEventListener('change', onSystem);
+    return () => {
+      window.removeEventListener('petrolenz-theme-change', onTheme);
+      mq.removeEventListener('change', onSystem);
+    };
+  }, [syncDarkLabel]);
+
+  const toggleTheme = () => {
+    const next = darkMode ? 'light' : 'dark';
+    setThemeMode(next);
+    setDarkMode(resolveIsDark(next));
+  };
 
   const handleLogout = async () => {
     await logoutUser();
@@ -60,105 +111,118 @@ export default function MasterHubSidebar() {
   };
 
   return (
-    <aside id="app-sidebar" className="flex h-screen w-64 shrink-0 flex-col border-r border-[#d9dde2] bg-white text-[#0c2340] shadow-[2px_0_24px_rgba(12,35,64,0.04)] dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:shadow-[2px_0_24px_rgba(0,0,0,0.35)]">
-      <div className="border-b border-[#d9dde2] px-3 py-4 dark:border-zinc-800">
-        <div className="flex items-center gap-3 rounded-xl border border-[#d9dde2] bg-[#f8fafc] px-3 py-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/90">
-          <img src={logo} alt="" className="h-11 w-11 shrink-0 object-contain" width={44} height={44} />
+    <aside
+      id="app-sidebar"
+      className="flex h-screen w-[15.5rem] shrink-0 flex-col border-r border-[#e5eaf2] bg-white dark:border-dash-border dark:bg-dash-surface dark:text-dash-text"
+    >
+      <div className="border-b border-[#e5eaf2] px-4 py-4 dark:border-dash-border">
+        <div className="flex items-center gap-3">
+          <img src={logo} alt="" className="h-9 w-9 shrink-0 object-contain" width={36} height={36} />
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-[0.62rem] font-bold uppercase tracking-[0.12em] text-[#5a6b7d] dark:text-zinc-400">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7a8794] dark:text-dash-muted">
               {BRAND_EYEBROW}
             </p>
-            <p className="truncate text-[0.95rem] font-semibold tracking-wide text-[#0c2340] dark:text-zinc-50">Dashboard</p>
-            <p className="mt-0.5 line-clamp-2 text-[0.65rem] font-medium leading-snug text-[#4a5563] dark:text-zinc-400">
-              {BRAND_TAGLINE}
-            </p>
+            <p className="truncate text-[13px] font-semibold text-[#0c2340] dark:text-dash-text">Platform hub</p>
           </div>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
-        <nav className="pb-2" aria-label="Products">
-          <p className="mt-4 px-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7a8794] dark:text-zinc-500">
-            Products
-          </p>
-          <div className="mt-1 space-y-1 px-3">
-            <NavLink to={DASHBOARD_HUB} end className={navClass}>
-              <Layers className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              Product list
-            </NavLink>
-          </div>
+      <div className="flex-1 overflow-y-auto px-3 py-4">
+        <nav aria-label="Platform">
+          <SectionLabel>Platform</SectionLabel>
+          <NavLink to={DASHBOARD_HUB} end className={navClass}>
+            <LayoutDashboard className="h-[18px] w-[18px] shrink-0 opacity-90" />
+            Product hub
+          </NavLink>
+        </nav>
 
-          <p className="mt-5 px-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7a8794] dark:text-zinc-500">Account</p>
-          <div className="mt-1 space-y-1 px-3">
-            <NavLink to={MAIN_PROFILE} className={navClass}>
-              <User className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              Profile
+        <nav aria-label="Engineering modules">
+          <SectionLabel>Modules</SectionLabel>
+          {MODULE_LINKS.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} className={moduleNavClass}>
+              <Icon className="h-[17px] w-[17px] shrink-0 opacity-90" />
+              <span className="truncate">{label}</span>
             </NavLink>
-            <NavLink to={MAIN_SETTINGS} className={navClass}>
-              <Settings className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              Settings
-            </NavLink>
-          </div>
+          ))}
+        </nav>
+
+        <nav aria-label="Account">
+          <SectionLabel>Account</SectionLabel>
+          <NavLink to={MAIN_PROFILE} className={moduleNavClass}>
+            <User className="h-[17px] w-[17px] shrink-0 opacity-90" />
+            Profile
+          </NavLink>
+          <NavLink to={MAIN_SETTINGS} className={moduleNavClass}>
+            <Settings className="h-[17px] w-[17px] shrink-0 opacity-90" />
+            Settings
+          </NavLink>
         </nav>
 
         <nav aria-label="System and administration">
-          <SectionTitle>System</SectionTitle>
-          <div className="mt-1 space-y-1 px-3">
-            <NavLink to={MAIN_SYSTEM_STATUS} className={navClass}>
-              <Server className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              System Status
-            </NavLink>
-            <NavLink to={MAIN_ENV_SETTINGS} className={navClass}>
-              <Sliders className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              Environment Config
-            </NavLink>
-          </div>
+          <SectionLabel>System</SectionLabel>
+          <NavLink to={MAIN_SYSTEM_STATUS} className={moduleNavClass}>
+            <Server className="h-[17px] w-[17px] shrink-0 opacity-90" />
+            System status
+          </NavLink>
+          <NavLink to={MAIN_ENV_SETTINGS} className={moduleNavClass}>
+            <Sliders className="h-[17px] w-[17px] shrink-0 opacity-90" />
+            Environment config
+          </NavLink>
 
-          <SectionTitle>Administration</SectionTitle>
-          <div className="mt-1 space-y-1 px-3">
-            <NavLink to={MAIN_USERS} className={navClass}>
-              <Users className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              User Management
-            </NavLink>
-            <NavLink to={MAIN_ROLES} className={navClass}>
-              <KeyRound className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              Role Management
-            </NavLink>
-            <NavLink to={MAIN_PERMISSIONS} className={navClass}>
-              <Lock className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              Access Control
-            </NavLink>
-            <NavLink to={MAIN_AUDIT_REPORTS} className={navClass}>
-              <FileSearch className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              Audit Reports
-            </NavLink>
-            <NavLink to={MAIN_SYSTEM_LOGS} className={navClass}>
-              <FileCode className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              System Logs
-            </NavLink>
-            <NavLink to={MAIN_CREATE_USER} className={navClass}>
-              <UserPlus className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              Create User
-            </NavLink>
-          </div>
-
-          <SectionTitle>System</SectionTitle>
-          <div className="mt-1 space-y-1 px-3">
-            <NavLink to={MAIN_AUDIT_LOG} className={navClass}>
-              <History className="mr-2 h-4 w-4 shrink-0 opacity-90" />
-              Audit Log
-            </NavLink>
-          </div>
+          <SectionLabel>Administration</SectionLabel>
+          <NavLink to={MAIN_USERS} className={moduleNavClass}>
+            <Users className="h-[17px] w-[17px] shrink-0 opacity-90" />
+            User management
+          </NavLink>
+          <NavLink to={MAIN_ROLES} className={moduleNavClass}>
+            <KeyRound className="h-[17px] w-[17px] shrink-0 opacity-90" />
+            Role management
+          </NavLink>
+          <NavLink to={MAIN_PERMISSIONS} className={moduleNavClass}>
+            <Lock className="h-[17px] w-[17px] shrink-0 opacity-90" />
+            Access control
+          </NavLink>
+          <NavLink to={MAIN_AUDIT_REPORTS} className={moduleNavClass}>
+            <FileSearch className="h-[17px] w-[17px] shrink-0 opacity-90" />
+            Audit reports
+          </NavLink>
+          <NavLink to={MAIN_SYSTEM_LOGS} className={moduleNavClass}>
+            <FileCode className="h-[17px] w-[17px] shrink-0 opacity-90" />
+            System logs
+          </NavLink>
+          <NavLink to={MAIN_CREATE_USER} className={moduleNavClass}>
+            <UserPlus className="h-[17px] w-[17px] shrink-0 opacity-90" />
+            Create user
+          </NavLink>
+          <NavLink to={MAIN_AUDIT_LOG} className={moduleNavClass}>
+            <History className="h-[17px] w-[17px] shrink-0 opacity-90" />
+            Audit log
+          </NavLink>
         </nav>
       </div>
 
-      <div className="border-t border-[#d9dde2] px-1 py-1 dark:border-zinc-800">
+      <div className="space-y-2 border-t border-[#e5eaf2] p-3 dark:border-dash-border">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e5eaf2] bg-[#f8fafc] px-2.5 py-2 dark:border-dash-border dark:bg-dash-surface-elevated">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-medium text-[#0c2340] dark:text-dash-text">Platform instance</p>
+            <p className="truncate text-[10px] text-[#7a8794] dark:text-dash-muted">5 active modules</p>
+          </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={darkMode ? 'Light mode' : 'Dark mode'}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#dbe4f0] bg-white text-[#4a5563] transition hover:bg-[#eef2f7] dark:border-dash-border dark:bg-dash-bg dark:text-dash-muted dark:hover:bg-dash-surface"
+          >
+            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 transition hover:bg-red-50 dark:hover:bg-red-950/40"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-red-600 transition hover:bg-red-50 dark:hover:bg-red-950/40"
         >
-          <LogOut className="mr-2 h-4 w-4" />
+          <LogOut className="h-[17px] w-[17px] shrink-0" />
           Logout
         </button>
       </div>

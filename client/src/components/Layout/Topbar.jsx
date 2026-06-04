@@ -9,7 +9,10 @@ import { useSessionAuth } from '@/context/SessionAuthContext';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
 import {
   accountBasePath,
+  DASHBOARD_HUB,
+  getMainShellPageTitle,
   isConstructabilityWorkspace,
+  isDashboardHub,
   isRevisionImpactWorkspace,
   isCrossDocWorkspace,
   isMainDashboardShell,
@@ -185,46 +188,186 @@ export default function Topbar() {
   };
 
   const headerChrome = hubLightChrome
-    ? 'border-b border-[#d9dde2] bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.04)]'
-    : 'border-b border-[#DCEBFF] bg-gradient-to-r from-[#f4f8ff] via-[#eef4ff] to-[#f7faff] shadow-sm dark:border-[#2a2b4f] dark:from-[#1c1e33] dark:via-[#1b1d31] dark:to-[#1a1a2e]';
+    ? 'border-b border-[#d9dde2] bg-white shadow-sm dark:border-dash-border dark:bg-dash-surface dark:shadow-[0_1px_0_0_rgba(255,255,255,0.04)]'
+    : 'border-b border-[#DCEBFF] bg-gradient-to-r from-[#f4f8ff] via-[#eef4ff] to-[#f7faff] shadow-sm dark:border-dash-border dark:from-dash-surface dark:via-dash-surface dark:to-dash-bg';
   const accentLine = hubLightChrome
-    ? 'from-transparent via-[#0c2340]/15 to-transparent dark:via-zinc-500/20'
-    : 'from-transparent via-[#72a6ff] to-transparent opacity-70 dark:via-blue-400/70';
+    ? 'from-transparent via-[#0c2340]/15 to-transparent dark:via-dash-accent/30'
+    : 'from-transparent via-[#72a6ff] to-transparent opacity-70 dark:via-dash-accent/50';
   const brandCard = hubLightChrome
-    ? 'border border-[#d9dde2] bg-[#f8fafc] px-3.5 py-2 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/90'
-    : 'border border-[#d4e4ff] bg-white/75 px-3.5 py-2 shadow-[0_4px_14px_rgba(78,140,251,0.14)] backdrop-blur dark:border-[#32406d] dark:bg-[#23243a]/85';
+    ? 'border border-[#d9dde2] bg-[#f8fafc] px-3.5 py-2 shadow-sm dark:border-dash-border dark:bg-dash-surface-elevated'
+    : 'border border-[#d4e4ff] bg-white/75 px-3.5 py-2 shadow-[0_4px_14px_rgba(78,140,251,0.14)] backdrop-blur dark:border-dash-border dark:bg-dash-surface/90';
   const brandEyebrow = hubLightChrome
-    ? 'text-[#5a6b7d] dark:text-zinc-400'
-    : 'text-[#4f6fa3] dark:text-blue-200/80';
+    ? 'text-[#5a6b7d] dark:text-dash-muted'
+    : 'text-[#4f6fa3] dark:text-dash-muted';
   const brandLine = hubLightChrome
-    ? 'text-[#0c2340] dark:text-zinc-100'
-    : 'text-[#163b73] dark:text-blue-100';
+    ? 'text-[#0c2340] dark:text-dash-text'
+    : 'text-[#163b73] dark:text-dash-text';
   const tzPill = hubLightChrome
-    ? 'hidden border border-[#d9dde2] bg-white px-3 py-1 text-xs font-medium text-[#4a5563] shadow-sm md:block md:text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
-    : 'hidden rounded-full border border-[#cfe2ff] bg-white/80 px-3 py-1 text-xs font-medium text-gray-700 shadow-sm dark:border-[#314071] dark:bg-[#23243a] dark:text-gray-200 md:block md:text-sm';
+    ? 'hidden border border-[#d9dde2] bg-white px-3 py-1 text-xs font-medium text-[#4a5563] shadow-sm md:block md:text-sm dark:border-dash-border dark:bg-dash-surface-elevated dark:text-dash-muted'
+    : 'hidden rounded-full border border-[#cfe2ff] bg-white/80 px-3 py-1 text-xs font-medium text-gray-700 shadow-sm dark:border-dash-border dark:bg-dash-surface-elevated dark:text-dash-muted md:block md:text-sm';
   const themeToggle = hubLightChrome
-    ? 'border border-[#d9dde2] bg-[#eef1f5] dark:border-zinc-700 dark:bg-zinc-800'
-    : 'border border-[#cfe2ff] bg-[#e8f0ff] transition dark:border-[#2a2b4f] dark:bg-gray-700';
+    ? 'border border-[#d9dde2] bg-[#eef1f5] dark:border-dash-border dark:bg-dash-surface-elevated'
+    : 'border border-[#cfe2ff] bg-[#e8f0ff] transition dark:border-dash-border dark:bg-dash-surface-elevated';
   const themeKnob = hubLightChrome
-    ? 'bg-white text-[#0c2340] shadow-md dark:bg-zinc-950 dark:text-amber-200'
-    : 'bg-white text-[#0B4D99] shadow-md transition-all duration-200 dark:bg-[#1a1a2e] dark:text-blue-300';
+    ? 'bg-white text-[#0c2340] shadow-md dark:bg-dash-bg dark:text-dash-accent'
+    : 'bg-white text-[#0B4D99] shadow-md transition-all duration-200 dark:bg-dash-bg dark:text-dash-accent';
   const avatarBtn = hubLightChrome
-    ? 'rounded-full bg-[#0c2340] text-white shadow-md ring-2 ring-[#d9dde2] transition hover:bg-[#14324d] dark:ring-zinc-700'
-    : 'rounded-full bg-gradient-to-br from-[#4E8CFB] to-[#306fe0] text-white shadow-md transition hover:opacity-95';
+    ? 'rounded-full bg-[#0c2340] text-white shadow-md ring-2 ring-[#d9dde2] transition hover:bg-[#14324d] dark:bg-dash-accent dark:ring-dash-border dark:hover:opacity-90'
+    : 'rounded-full bg-gradient-to-br from-[#4E8CFB] to-[#306fe0] text-white shadow-md transition hover:opacity-95 dark:from-dash-accent dark:to-[#3d5ce6]';
   const menuPanel = hubLightChrome
-    ? 'border border-[#d9dde2] bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-950'
-    : 'border border-[#DCEBFF] bg-[#F2F6FF] shadow-xl dark:border-[#2a2b4f] dark:bg-[#1e1f3b]';
+    ? 'border border-[#d9dde2] bg-white shadow-xl dark:border-dash-border dark:bg-dash-surface'
+    : 'border border-[#DCEBFF] bg-[#F2F6FF] shadow-xl dark:border-dash-border dark:bg-dash-surface';
   const menuItem = hubLightChrome
-    ? 'text-[#0c2340] hover:bg-[#f1f4f8] dark:text-zinc-100 dark:hover:bg-zinc-800'
-    : 'text-[#1a1a1a] transition hover:bg-[#E6EFFF] dark:text-gray-100 dark:hover:bg-[#2a2b4f]';
+    ? 'text-[#0c2340] hover:bg-[#f1f4f8] dark:text-dash-text dark:hover:bg-dash-surface-elevated'
+    : 'text-[#1a1a1a] transition hover:bg-[#E6EFFF] dark:text-dash-text dark:hover:bg-dash-surface-elevated';
 
   const tbeTqMenuPanel =
-    'border border-neutral-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900';
+    'border border-neutral-200 bg-white shadow-xl dark:border-dash-border dark:bg-dash-surface';
   const tbeTqMenuItem =
-    'text-neutral-800 transition hover:bg-neutral-100 dark:text-zinc-100 dark:hover:bg-zinc-800';
+    'text-neutral-800 transition hover:bg-neutral-100 dark:text-dash-text dark:hover:bg-dash-surface-elevated';
 
   const searchKbdHint =
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent) ? '⌘K' : 'Ctrl+K';
+
+  const hubMenuPanel =
+    'border border-[#d9dde2] bg-white shadow-xl dark:border-dash-border dark:bg-dash-surface';
+  const hubMenuItem =
+    'text-[#0c2340] transition hover:bg-[#f1f4f8] dark:text-dash-text dark:hover:bg-dash-surface-elevated';
+
+  if (hubLightChrome) {
+    const hubIndex = isDashboardHub(pathname);
+    const shellPage = getMainShellPageTitle(pathname);
+    const hubSubtitle = hubIndex
+      ? 'Platform control center · 5 modules'
+      : shellPage
+        ? `Administration · ${shellPage}`
+        : 'Platform administration';
+
+    return (
+      <header className="relative z-20 flex shrink-0 items-center gap-3 border-b border-[#e5eaf2] bg-white/95 px-4 py-3 backdrop-blur-sm sm:gap-4 sm:px-6 dark:border-dash-border dark:bg-dash-surface/95">
+        <SidebarMenuButton variant="hub" />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
+          {hubIndex ? (
+            <>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-bold text-[#0c2340] dark:text-dash-text sm:text-sm">
+                  Engineering intelligence platform
+                </p>
+                <p className="truncate text-[11px] text-[#5a6b7d] dark:text-dash-muted">{hubSubtitle}</p>
+              </div>
+              <span className="hidden text-[11px] text-[#7a8794] tabular-nums sm:inline dark:text-dash-muted">
+                {timeDisplay}
+              </span>
+            </>
+          ) : (
+            <>
+              <nav className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-[#7a8794] dark:text-dash-muted">
+                <Link
+                  to={DASHBOARD_HUB}
+                  className="font-medium text-[#0c2340] transition hover:text-[#14324d] dark:text-dash-text dark:hover:text-white"
+                >
+                  Product hub
+                </Link>
+                <span aria-hidden className="text-[#d9dde2] dark:text-dash-border">
+                  /
+                </span>
+                <span className="truncate font-medium text-[#5a6b7d] dark:text-dash-muted">{shellPage ?? 'Page'}</span>
+              </nav>
+              <span className="hidden text-[11px] text-[#7a8794] tabular-nums sm:inline dark:text-dash-muted">
+                {timeDisplay}
+              </span>
+            </>
+          )}
+        </div>
+
+        {hubIndex ? (
+          <div className="hidden flex-1 justify-center md:flex">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+              All systems operational
+            </span>
+          </div>
+        ) : null}
+
+        <div className="mx-auto hidden min-w-0 max-w-sm flex-1 lg:block">
+          <label className="relative block">
+            <span className="sr-only">Search platform</span>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7a8794] dark:text-dash-muted"
+              aria-hidden
+            />
+            <input
+              type="search"
+              placeholder="Search modules…"
+              className="w-full rounded-full border border-[#e5eaf2] bg-[#f8fafc] py-2 pl-9 pr-3 text-sm text-[#0c2340] outline-none transition placeholder:text-[#7a8794] focus:border-[#0c2340]/30 focus:bg-white focus:ring-2 focus:ring-[#0c2340]/10 dark:border-dash-border dark:bg-dash-bg dark:text-dash-text dark:placeholder:text-dash-muted dark:focus:border-dash-accent dark:focus:bg-dash-surface"
+            />
+          </label>
+        </div>
+
+        <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={darkMode ? 'Light mode' : 'Dark mode'}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#dbe4f0] bg-white text-[#4a5563] transition hover:bg-[#f8fafc] dark:border-dash-border dark:bg-dash-surface-elevated dark:text-dash-muted dark:hover:bg-dash-bg"
+          >
+            {darkMode ? <Moon className="h-[18px] w-[18px]" strokeWidth={1.75} /> : <Sun className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+          </button>
+          <button
+            type="button"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#dbe4f0] bg-white text-[#4a5563] transition hover:bg-[#f8fafc] dark:border-dash-border dark:bg-dash-surface-elevated dark:text-dash-muted dark:hover:bg-dash-bg"
+            aria-label="Notifications"
+            title="Notifications"
+          >
+            <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} />
+          </button>
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="Open user menu"
+              title={user ? user.username : 'User menu'}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0c2340] text-white shadow-sm ring-2 ring-white transition hover:bg-[#14324d] dark:bg-dash-accent dark:ring-dash-bg"
+            >
+              <UserCircle2 size={18} />
+            </button>
+            {menuOpen && (
+              <div className={`absolute right-0 z-50 mt-2 w-48 rounded-xl ${hubMenuPanel}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigate(`${base}/profile`);
+                    setMenuOpen(false);
+                  }}
+                  className={`w-full rounded-t-xl px-4 py-2 text-left text-sm ${hubMenuItem}`}
+                >
+                  Profile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigate(`${base}/settings`);
+                    setMenuOpen(false);
+                  }}
+                  className={`w-full px-4 py-2 text-left text-sm ${hubMenuItem}`}
+                >
+                  Settings
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full rounded-b-xl px-4 py-2 text-left text-sm text-red-600 transition hover:bg-red-50 dark:hover:bg-red-950/50"
+                >
+                  Logout
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   if (productWorkspace) {
     const profileCrumb = /\/profile(\/|$)/.test(pathname);
@@ -250,7 +393,7 @@ export default function Topbar() {
           ? 'Coordination desk'
           : 'TBE / TQ desk';
     return (
-      <header className="relative z-20 flex shrink-0 items-center gap-3 border-b border-[#e5eaf2] bg-white/95 px-4 py-3 backdrop-blur-sm sm:gap-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-950/95">
+      <header className="relative z-20 flex shrink-0 items-center gap-3 border-b border-[#e5eaf2] bg-white/95 px-4 py-3 backdrop-blur-sm sm:gap-4 sm:px-6 dark:border-dash-border dark:bg-dash-surface/95">
         <SidebarMenuButton variant="tbeTq" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
           {revisionImpact ? (

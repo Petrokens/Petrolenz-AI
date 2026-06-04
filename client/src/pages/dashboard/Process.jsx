@@ -260,7 +260,7 @@ export default function Process({
         className={
           procurement
             ? 'rounded-2xl border border-teal-200/80 bg-white shadow-lg shadow-teal-900/5 dark:border-teal-800/40 dark:bg-[#0b1211] dark:shadow-black/30'
-            : 'rounded-2xl border border-[#c4d2f0] bg-white shadow-lg shadow-blue-100/50 dark:border-[#202a57] dark:bg-[#0d1431] dark:shadow-[#040816]/40'
+            : 'rounded-2xl border border-[#c4d2f0] bg-white shadow-lg shadow-blue-100/50 dark:border-dash-border dark:bg-dash-surface dark:shadow-black/30'
         }
       >
         <div
@@ -369,7 +369,7 @@ export default function Process({
           className={
             procurement
               ? 'col-span-12 space-y-5 rounded-2xl border border-teal-200/80 bg-white p-5 dark:border-teal-800/45 dark:bg-[#0b1211] lg:col-span-7'
-              : 'col-span-12 space-y-5 rounded-2xl border border-[#c4d2f0] bg-white p-5 dark:border-[#202a57] dark:bg-[#0d1431] lg:col-span-7'
+              : 'col-span-12 space-y-5 rounded-2xl border border-[#c4d2f0] bg-white p-5 dark:border-dash-border dark:bg-dash-surface lg:col-span-7'
           }
         >
           {showDocumentTypeSelector ? (
@@ -532,7 +532,7 @@ export default function Process({
               className={
                 procurement
                   ? 'rounded-lg bg-teal-600 px-4 py-2 font-medium text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-500 dark:hover:bg-teal-400'
-                  : 'rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50'
+                  : 'rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-dash-accent dark:hover:bg-dash-accent/90'
               }
             >
               {isGenerating ? generatingButtonLabel : generateButtonLabel}
@@ -544,13 +544,13 @@ export default function Process({
           className={
             procurement
               ? 'col-span-12 rounded-2xl border border-sky-900/40 bg-[#050a0e] p-4 shadow-inner shadow-black/40 dark:border-sky-800/35 lg:col-span-5'
-              : 'col-span-12 rounded-2xl border border-[#c4d2f0] bg-[#0b1220] p-4 dark:border-[#202a57] dark:bg-black lg:col-span-5'
+              : 'col-span-12 rounded-2xl border border-[#c4d2f0] bg-[#0b1220] p-4 dark:border-dash-border dark:bg-dash-console lg:col-span-5'
           }
         >
           <div className="mb-2 flex items-center justify-between">
             <h2
               className={
-                procurement ? 'font-semibold text-sky-300' : 'font-semibold text-green-300'
+                procurement ? 'font-semibold text-sky-300' : 'font-semibold text-dash-console-text'
               }
             >
               {procurement ? 'Run telemetry' : 'Processing Console'}
@@ -568,7 +568,7 @@ export default function Process({
             className={
               procurement
                 ? 'h-[320px] overflow-auto rounded-lg border border-sky-900/45 bg-[#020608] p-3 font-mono text-xs leading-6 text-sky-100/95'
-                : 'h-[320px] overflow-auto rounded-lg border border-[#1e2c47] bg-black/60 p-3 font-mono text-xs leading-6 text-green-200'
+                : 'h-[320px] overflow-auto rounded-lg border border-dash-border bg-dash-console p-3 font-mono text-xs leading-6 text-dash-console-text'
             }
           >
             <pre className="whitespace-pre-wrap break-words">

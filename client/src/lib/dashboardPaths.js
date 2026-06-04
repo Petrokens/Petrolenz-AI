@@ -74,6 +74,29 @@ export const MAIN_SYSTEM_LOGS = `${DASHBOARD_HUB}/system-logs`;
 export const MAIN_CREATE_USER = `${DASHBOARD_HUB}/create-user`;
 export const MAIN_AUDIT_LOG = `${DASHBOARD_HUB}/audit-log`;
 
+/** Human-readable title for main-shell pages (profile, admin, etc.). */
+export function getMainShellPageTitle(pathname) {
+  const routes = [
+    [MAIN_PROFILE, 'Profile'],
+    [MAIN_SETTINGS, 'Settings'],
+    [MAIN_INFO, 'About'],
+    [MAIN_SYSTEM_STATUS, 'System status'],
+    [MAIN_ENV_SETTINGS, 'Environment config'],
+    [MAIN_USERS, 'User management'],
+    [MAIN_ROLES, 'Role management'],
+    [MAIN_PERMISSIONS, 'Access control'],
+    [MAIN_AUDIT_REPORTS, 'Audit reports'],
+    [MAIN_SYSTEM_LOGS, 'System logs'],
+    [MAIN_CREATE_USER, 'Create user'],
+    [MAIN_AUDIT_LOG, 'Audit log'],
+    [`${DASHBOARD_HUB}/forgot-password`, 'Forgot password'],
+  ];
+  for (const [path, title] of routes) {
+    if (pathname === path || pathname.startsWith(`${path}/`)) return title;
+  }
+  return null;
+}
+
 export function isTbeTqWorkspace(pathname) {
   return (
     pathname.startsWith(`${TBE_TQ_BASE}/`) ||
