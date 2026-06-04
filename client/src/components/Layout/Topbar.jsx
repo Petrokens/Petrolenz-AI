@@ -285,12 +285,16 @@ export default function Topbar() {
             <>
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-bold text-[#0c2340] dark:text-zinc-50 sm:text-sm">
-                  AI Engineering Cross-Document Intelligence
+                  Cross-Document Intelligence
                 </p>
                 <p className="truncate text-[11px] text-[#5a6b7d] dark:text-zinc-400">
-                  {crossDocHasScan
-                    ? crossDocSubtitle || 'Latest scan loaded'
-                    : 'No scan data yet. Upload documents to begin'}
+                  {crossDocDashboard
+                    ? crossDocHasScan
+                      ? crossDocSubtitle || 'Dashboard'
+                      : 'No scan — upload to begin'
+                    : crossDocHasScan
+                      ? crossDocSubtitle || 'Reports'
+                      : 'Reports'}
                 </p>
               </div>
               <span className="hidden text-[11px] text-neutral-400 tabular-nums sm:inline dark:text-zinc-600">

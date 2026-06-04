@@ -5,7 +5,6 @@ import CrossDocSidebar from '@/components/Dashboard/CrossDocSidebar';
 import ConstructabilitySidebar from '@/components/Dashboard/ConstructabilitySidebar';
 import RevisionImpactSidebar from '@/components/Dashboard/RevisionImpactSidebar';
 import TbeTqRightRail from '@/components/Dashboard/TbeTqRightRail';
-import CrossDocRightRail from '@/components/Dashboard/CrossDocRightRail';
 import MasterHubSidebar from '@/components/Dashboard/MasterHubSidebar';
 import Topbar from '@/components/Layout/Topbar';
 import SidebarDrawer from '@/components/Layout/SidebarDrawer';
@@ -49,7 +48,6 @@ export default function DashboardLayout() {
 
   const lightHubShell = isMainDashboardShell(pathname);
   const showTbeTqRightRail = tbeTqShell && pathname !== TBE_TQ_REPORTS;
-  const showCrossDocRightRail = crossDocShell && pathname === CROSS_DOC_UPLOAD;
   const showTbeTqLogRail = showTbeTqRightRail;
 
   if (tbeTqShell || crossDocShell || constructabilityShell || revisionImpactShell) {
@@ -64,7 +62,6 @@ export default function DashboardLayout() {
               <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#f8f9fa] px-4 py-5 sm:px-6 sm:py-6 dark:bg-zinc-950">
                 <Outlet />
               </main>
-              {showCrossDocRightRail ? <CrossDocRightRail /> : null}
               {showTbeTqLogRail ? <TbeTqRightRail /> : null}
             </div>
             <DashboardFooter />

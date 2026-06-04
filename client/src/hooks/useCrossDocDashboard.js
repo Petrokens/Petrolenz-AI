@@ -25,6 +25,10 @@ const EMPTY_DASHBOARD = {
   recentProjects: [],
   reports: [],
   totalReports: 0,
+  executiveDashboard: {},
+  actionItems: [],
+  reportTitle: '',
+  documentType: '',
 };
 
 export function useCrossDocDashboard(reportId) {

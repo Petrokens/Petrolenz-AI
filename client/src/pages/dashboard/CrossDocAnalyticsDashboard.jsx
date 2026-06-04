@@ -1,25 +1,24 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowUpRight,
-  BarChart3,
   Building2,
+  GitCompareArrows,
   CheckCircle2,
   CircleAlert,
   ClipboardList,
   Cog,
   FileText,
   FlaskConical,
-  FolderOpen,
   Gauge,
   GitBranch,
   HardHat,
   Layers,
   Link2,
-  Loader2,
   RefreshCw,
   ScanSearch,
+  Search,
   Upload,
   Wind,
   XCircle,
@@ -28,6 +27,19 @@ import {
 import { CROSS_DOC_REPORTS, CROSS_DOC_UPLOAD } from '@/lib/dashboardPaths';
 import { useCrossDocDashboard } from '@/hooks/useCrossDocDashboard';
 import { printProcessReportPdf } from '@/services/processReportService';
+import {
+  ActionItemsTable,
+  CrossDisciplineHeatmap,
+  DashboardSubNav,
+  DocumentPackageGrid,
+  EmptyStateRich,
+  ExecutiveHero,
+  LoadingDashboard,
+  QuickStatsRow,
+  ReportTimeline,
+  SeverityBars,
+  WorkflowPipeline,
+} from '@/components/Dashboard/CrossDocDashboardWidgets';
 
 const DISCIPLINE_META = {
   Process: { Icon: FlaskConical, tone: 'text-orange-600 bg-orange-50 dark:bg-orange-950/40 dark:text-orange-300' },
@@ -183,8 +195,16 @@ function RevisionStatusIcon({ status }) {
 
 /** Cross-Document Intelligence analytics dashboard — data from stored scan reports. */
 export default function CrossDocAnalyticsDashboard() {
-  const { data, loading, error, reload } = useCrossDocDashboard();
+  const [reportId, setReportId] = useState('');
+  const { data, loading, error, reload } = useCrossDocDashboard(reportId || undefined);
   const [issueTab, setIssueTab] = useState('All Issues');
+  const [issueSearch, setIssueSearch] = useState('');
+
+  useEffect(() => {
+    if (!reportId && data.latestReportId) {
+      setReportId(data.latestReportId);
+    }
+  }, [data.latestReportId, reportId]);
 
   const kpis = data.kpis || {};
   const kpiCards = useMemo(
@@ -244,44 +264,88 @@ export default function CrossDocAnalyticsDashboard() {
   );
 
   const filteredIssues = useMemo(() => {
-    const issues = data.topIssues || [];
-    if (issueTab === 'All Issues') return issues;
-    return issues.filter((i) => i.severity === issueTab);
-  }, [data.topIssues, issueTab]);
+    let issues = data.topIssues || [];
+    if (issueTab !== 'All Issues') issues = issues.filter((i) => i.severity === issueTab);
+    const q = issueSearch.trim().toLowerCase();
+    if (!q) return issues;
+    return issues.filter(
+      (i) =>
+        String(i.id || '').toLowerCase().includes(q) ||
+        String(i.type || '').toLowerCase().includes(q) ||
+        String(i.desc || '').toLowerCase().includes(q) ||
+        String(i.discipline || '').toLowerCase().includes(q) ||
+        String(i.docs || '').toLowerCase().includes(q)
+    );
+  }, [data.topIssues, issueTab, issueSearch]);
 
   const reportActions = [
-    { label: 'Coordination Report', desc: 'Full cross-document scan output', Icon: GitBranch },
-    { label: 'Issue Summary', desc: 'Open stored reports list', Icon: AlertTriangle, to: CROSS_DOC_REPORTS },
-    { label: 'Print Latest PDF', desc: 'Download/print latest report', Icon: FileText, onPrint: true },
+    { label: 'Coordination Report', desc: 'Open stored reports', Icon: GitBranch, to: CROSS_DOC_REPORTS },
+    { label: 'New scan', desc: 'Upload document package', Icon: Upload, to: CROSS_DOC_UPLOAD },
+    { label: 'Print PDF', desc: 'Print selected report', Icon: FileText, onPrint: true },
   ];
 
   if (loading) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-[#5a6b7d] dark:text-zinc-400">
-        <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-        Loading coordination dashboard…
-      </div>
-    );
+    return <LoadingDashboard />;
   }
+
+  const reportOptions = data.reports?.length ? data.reports : [];
 
   return (
     <div className="mx-auto w-full max-w-[min(100%,90rem)] space-y-5 pb-8">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {data.hasData ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300">
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-            Documents Uploaded
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1a47b8] text-white shadow-sm">
+            <GitCompareArrows className="h-5 w-5" aria-hidden />
           </span>
-        ) : null}
-        <button
-          type="button"
-          onClick={reload}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#dbe4f0] px-3 py-1.5 text-xs font-semibold text-[#1a47b8] hover:bg-[#f0f5ff] dark:border-zinc-700 dark:text-blue-300"
-        >
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-          Refresh
-        </button>
-      </div>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold tracking-tight text-[#0c2340] dark:text-zinc-50 sm:text-2xl">
+              Cross-Document Intelligence
+            </h1>
+            {data.hasData && data.reportTitle ? (
+              <p className="truncate text-sm text-[#5a6b7d] dark:text-zinc-400">{data.reportTitle}</p>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {reportOptions.length > 1 ? (
+            <label className="flex min-w-[12rem] flex-1 items-center gap-2 sm:flex-none">
+              <span className="sr-only">Select report</span>
+              <select
+                value={reportId || data.latestReportId || ''}
+                onChange={(e) => setReportId(e.target.value)}
+                className="w-full rounded-xl border border-[#dbe4f0] bg-white px-3 py-2 text-xs font-medium text-[#0c2340] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+              >
+                {reportOptions.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {(r.report_title || r.file_name || 'Report').slice(0, 48)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {data.hasData ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+              Scan loaded
+            </span>
+          ) : null}
+          <Link
+            to={CROSS_DOC_UPLOAD}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1a47b8] px-3 py-2 text-xs font-semibold text-white hover:bg-[#153a9e]"
+          >
+            <Upload className="h-3.5 w-3.5" aria-hidden />
+            Upload &amp; scan
+          </Link>
+          <button
+            type="button"
+            onClick={reload}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#dbe4f0] px-3 py-1.5 text-xs font-semibold text-[#1a47b8] hover:bg-[#f0f5ff] dark:border-zinc-700 dark:text-blue-300"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+            Refresh
+          </button>
+        </div>
+      </header>
 
       {error ? (
         <p className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
@@ -290,22 +354,8 @@ export default function CrossDocAnalyticsDashboard() {
       ) : null}
 
       {!data.hasData ? (
-        <Card className="text-center">
-          <FolderOpen className="mx-auto mb-3 h-10 w-10 text-[#c7d7f5] dark:text-zinc-600" aria-hidden />
-          <p className="text-sm font-medium text-[#0c2340] dark:text-zinc-100">No cross-document scans yet</p>
-          <p className="mt-1 text-sm text-[#5a6b7d] dark:text-zinc-400">
-            Upload at least two interconnected documents and run the coordination engine.
-          </p>
-          <Link
-            to={CROSS_DOC_UPLOAD}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#1a47b8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#153a9e]"
-          >
-            <Upload className="h-4 w-4" aria-hidden />
-            Go to Upload Center
-          </Link>
-        </Card>
-      ) : null}
-
+        <EmptyStateRich />
+      ) : (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7">
         {kpiCards.map(({ key, label, value, sub, Icon, tone, valueClass }) => (
           <Card key={key} className="!p-4">
@@ -331,9 +381,39 @@ export default function CrossDocAnalyticsDashboard() {
           </Link>
         </div>
       </div>
+      )}
 
       {data.hasData ? (
         <>
+          <DashboardSubNav hasData />
+          <ExecutiveHero executive={data.executiveDashboard} scanStatus={data.scanStatus} kpis={kpis} />
+          <QuickStatsRow
+            totalReports={data.totalReports}
+            disciplinesCount={kpis.disciplineCount}
+            issuesCount={kpis.issuesDetected}
+          />
+          <Card>
+            <CardTitle>Scan pipeline</CardTitle>
+            <WorkflowPipeline activeStep={5} />
+          </Card>
+
+          <div className="grid gap-4 xl:grid-cols-12">
+            {reportOptions.length > 0 ? (
+              <Card className="xl:col-span-3">
+                <CardTitle>Scan history</CardTitle>
+                <ReportTimeline
+                  reports={reportOptions}
+                  selectedId={reportId || data.latestReportId}
+                  onSelect={setReportId}
+                />
+              </Card>
+            ) : null}
+            <Card className={reportOptions.length > 0 ? 'xl:col-span-9' : 'xl:col-span-12'}>
+              <CardTitle>Document package coverage</CardTitle>
+              <DocumentPackageGrid disciplines={data.disciplines} />
+            </Card>
+          </div>
+
           <div className="grid gap-4 xl:grid-cols-12">
             <Card id="documents" className="xl:col-span-4">
               <CardTitle>Engineering Summary by Discipline</CardTitle>
@@ -386,12 +466,27 @@ export default function CrossDocAnalyticsDashboard() {
             <Card id="issues" className="xl:col-span-3">
               <CardTitle>Issues by Category</CardTitle>
               <DonutChart segments={data.issueCategories || []} total={kpis.issuesDetected || 0} />
+              <div className="mt-4 border-t border-[#eef2f7] pt-4 dark:border-zinc-800">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[#7a8794]">Severity split</p>
+                <SeverityBars kpis={kpis} />
+              </div>
             </Card>
 
             <Card className="xl:col-span-6">
               <CardTitle action={<Link to={CROSS_DOC_REPORTS} className="text-xs font-semibold text-[#1a47b8]">View All Reports</Link>}>
                 Top Issues
               </CardTitle>
+              <label className="relative mb-3 block">
+                <span className="sr-only">Search issues</span>
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7a8794]" aria-hidden />
+                <input
+                  type="search"
+                  value={issueSearch}
+                  onChange={(e) => setIssueSearch(e.target.value)}
+                  placeholder="Search issues, tags, documents…"
+                  className="w-full rounded-xl border border-[#e5eaf2] bg-[#f8fafc] py-2 pl-9 pr-3 text-xs dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                />
+              </label>
               <div className="mb-3 flex flex-wrap gap-1">
                 {SEVERITY_TABS.map((tab) => (
                   <button
@@ -466,23 +561,20 @@ export default function CrossDocAnalyticsDashboard() {
           </div>
 
           <div className="grid gap-4 xl:grid-cols-12">
-            <Card id="consistency" className="xl:col-span-5">
-              <CardTitle>Consistency Check Summary</CardTitle>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                {(data.consistencyChecks || []).length ? (
-                  data.consistencyChecks.map((check) => (
-                    <div key={check.label} className="rounded-xl border border-[#eef2f7] bg-[#f8fafc] px-2.5 py-2 dark:border-zinc-800 dark:bg-zinc-900/40">
-                      <p className="text-[10px] font-semibold text-[#7a8794] dark:text-zinc-500">{check.label}</p>
-                      <p className="mt-0.5 text-sm font-bold tabular-nums text-red-600">{check.issues}</p>
-                      <p className="text-[10px] text-[#5a6b7d] dark:text-zinc-400">Issues Found</p>
-                    </div>
-                  ))
-                ) : (
-                  <p className="col-span-full text-sm text-[#7a8794] dark:text-zinc-500">No consistency matrix categories parsed yet.</p>
-                )}
-              </div>
+            <Card id="consistency" className="xl:col-span-6">
+              <CardTitle>Cross-discipline consistency heatmap</CardTitle>
+              <CrossDisciplineHeatmap consistencyChecks={data.consistencyChecks} />
             </Card>
 
+            <Card id="actions" className="xl:col-span-6">
+              <CardTitle action={<Link to={CROSS_DOC_REPORTS} className="text-xs font-semibold text-[#1a47b8]">Full report</Link>}>
+                IDC action tracker
+              </CardTitle>
+              <ActionItemsTable items={data.actionItems} />
+            </Card>
+          </div>
+
+          <div className="grid gap-4 xl:grid-cols-12">
             <Card className="xl:col-span-4">
               <CardTitle>Recent Activity</CardTitle>
               <ul className="space-y-3">
@@ -504,7 +596,7 @@ export default function CrossDocAnalyticsDashboard() {
               </ul>
             </Card>
 
-            <Card className="xl:col-span-3">
+            <Card id="activity" className="xl:col-span-8">
               <CardTitle action={<Link to={CROSS_DOC_UPLOAD} className="text-xs font-semibold text-[#1a47b8]">Run Scan</Link>}>
                 Generate Reports
               </CardTitle>

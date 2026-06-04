@@ -29,7 +29,7 @@ const navClass = ({ isActive }) =>
 
 const navItems = [
   { to: CROSS_DOC_DASHBOARD, end: true, label: 'Dashboard', icon: LayoutDashboard },
-  { to: CROSS_DOC_UPLOAD, end: true, label: 'Upload Center', icon: Upload },
+  { to: CROSS_DOC_UPLOAD, end: true, label: 'Upload & scan', icon: Upload },
   { to: CROSS_DOC_REPORTS, end: false, label: 'Reports', icon: FileStack },
   { to: CROSS_DOC_WORKFLOW, end: true, label: 'Workflow', icon: Workflow },
 ];
@@ -74,7 +74,7 @@ export default function CrossDocSidebar() {
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7a8794] dark:text-zinc-500">
               {BRAND_EYEBROW}
             </p>
-            <p className="truncate text-[13px] font-semibold text-[#0c2340] dark:text-zinc-50">AI Engineering</p>
+            <p className="truncate text-[13px] font-semibold text-[#0c2340] dark:text-zinc-50">Cross-Doc</p>
           </div>
         </div>
       </div>
@@ -96,7 +96,7 @@ export default function CrossDocSidebar() {
         <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e5eaf2] bg-[#f8fafc] px-2.5 py-2 dark:border-zinc-800 dark:bg-zinc-900/50">
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-[#0c2340] dark:text-zinc-200">Workspace member</p>
-            <p className="truncate text-[10px] text-[#7a8794] dark:text-zinc-500">Cross-Document desk</p>
+            <p className="truncate text-[10px] text-[#7a8794] dark:text-zinc-500">Workspace</p>
           </div>
           <button
             type="button"
