@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   FileStack,
   Gauge,
+  FileDiff,
   GitCompareArrows,
   HardHat,
   Layers,
@@ -19,6 +20,7 @@ import {
   TBE_TQ_DASHBOARD,
   CROSS_DOC_DASHBOARD,
   CONSTRUCTABILITY_DASHBOARD,
+  REVISION_IMPACT_DASHBOARD,
   MAIN_INFO,
   MAIN_SETTINGS,
   MAIN_SYSTEM_STATUS,
@@ -70,14 +72,25 @@ const PRODUCTS = [
     id: 'constructability',
     title: 'Constructability Review',
     subtitle: 'Site buildability & maintenance intelligence',
-    description:
-      'Review layouts and models from a construction perspective — access, erection sequence, welding, crane paths, brownfield constraints, and maintenance removal before work hits site.',
+    description: 'Upload drawings and run constructability checks with findings output.',
     to: CONSTRUCTABILITY_DASHBOARD,
     icon: HardHat,
     badge: 'Workspace',
-    highlights: ['Beyond clash detection', '9 check modules', 'FEED through commissioning'],
+    highlights: ['Document upload', 'Check modules', 'Findings report'],
     topStripeClass: 'bg-gradient-to-r from-teal-700 to-violet-700',
     iconWrapClass: 'bg-teal-50 text-teal-900 dark:bg-teal-950/50 dark:text-teal-200',
+  },
+  {
+    id: 'revision-impact',
+    title: 'Revision Impact Analyzer',
+    subtitle: 'Change detection & cross-discipline impact',
+    description: 'Compare revision packages and generate cross-discipline impact reports.',
+    to: REVISION_IMPACT_DASHBOARD,
+    icon: FileDiff,
+    badge: 'Workspace',
+    highlights: ['Revision compare', 'Discipline impact', 'Delta report'],
+    topStripeClass: 'bg-gradient-to-r from-amber-600 to-indigo-700',
+    iconWrapClass: 'bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200',
   },
 ];
 
@@ -166,7 +179,7 @@ export default function MasterDashboard() {
             <Layers className="h-5 w-5" aria-hidden />
           </div>
           <div>
-            <p className="text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">4</p>
+            <p className="text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">5</p>
             <p className="text-xs font-medium text-[#4a5563] dark:text-zinc-400">Active products</p>
           </div>
         </div>

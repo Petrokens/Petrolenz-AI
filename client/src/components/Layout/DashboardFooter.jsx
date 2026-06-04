@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import {
   isConstructabilityWorkspace,
+  isRevisionImpactWorkspace,
   isCrossDocWorkspace,
   isMainDashboardShell,
   isTbeTqWorkspace,
@@ -11,7 +12,10 @@ export default function DashboardFooter() {
   const { pathname } = useLocation();
   const lightHub = isMainDashboardShell(pathname);
   const productShell =
-    isTbeTqWorkspace(pathname) || isCrossDocWorkspace(pathname) || isConstructabilityWorkspace(pathname);
+    isTbeTqWorkspace(pathname) ||
+    isCrossDocWorkspace(pathname) ||
+    isConstructabilityWorkspace(pathname) ||
+    isRevisionImpactWorkspace(pathname);
 
   if (productShell) {
     return (

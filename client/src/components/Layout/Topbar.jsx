@@ -10,10 +10,12 @@ import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
 import {
   accountBasePath,
   isConstructabilityWorkspace,
+  isRevisionImpactWorkspace,
   isCrossDocWorkspace,
   isMainDashboardShell,
   isTbeTqWorkspace,
   CONSTRUCTABILITY_DASHBOARD,
+  REVISION_IMPACT_DASHBOARD,
   CROSS_DOC_DASHBOARD,
   TBE_TQ_DASHBOARD,
 } from '@/lib/dashboardPaths';
@@ -41,11 +43,15 @@ export default function Topbar() {
   const tbeTq = isTbeTqWorkspace(pathname);
   const crossDoc = isCrossDocWorkspace(pathname);
   const constructability = isConstructabilityWorkspace(pathname);
+  const revisionImpact = isRevisionImpactWorkspace(pathname);
   const crossDocDashboard = crossDoc && (pathname === CROSS_DOC_DASHBOARD || pathname === `${CROSS_DOC_DASHBOARD}/`);
   const constructabilityDashboard =
     constructability &&
     (pathname === CONSTRUCTABILITY_DASHBOARD || pathname === `${CONSTRUCTABILITY_DASHBOARD}/`);
-  const productWorkspace = tbeTq || crossDoc || constructability;
+  const revisionImpactDashboard =
+    revisionImpact &&
+    (pathname === REVISION_IMPACT_DASHBOARD || pathname === `${REVISION_IMPACT_DASHBOARD}/`);
+  const productWorkspace = tbeTq || crossDoc || constructability || revisionImpact;
   const hubLightChrome = isMainDashboardShell(pathname);
   const { logout } = useSessionAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -222,35 +228,53 @@ export default function Topbar() {
 
   if (productWorkspace) {
     const profileCrumb = /\/profile(\/|$)/.test(pathname);
-    const workspaceHome = constructability
-      ? CONSTRUCTABILITY_DASHBOARD
-      : crossDoc
-        ? CROSS_DOC_DASHBOARD
-        : TBE_TQ_DASHBOARD;
-    const workspaceLabel = constructability
-      ? 'Constructability Review'
-      : crossDoc
-        ? 'Cross-Document Intelligence'
-        : 'TBE & TQ';
-    const deskLabel = constructability
-      ? 'Constructability desk'
-      : crossDoc
-        ? 'Coordination desk'
-        : 'TBE / TQ desk';
+    const workspaceHome = revisionImpact
+      ? REVISION_IMPACT_DASHBOARD
+      : constructability
+        ? CONSTRUCTABILITY_DASHBOARD
+        : crossDoc
+          ? CROSS_DOC_DASHBOARD
+          : TBE_TQ_DASHBOARD;
+    const workspaceLabel = revisionImpact
+      ? 'Revision Impact Analyzer'
+      : constructability
+        ? 'Constructability Review'
+        : crossDoc
+          ? 'Cross-Document Intelligence'
+          : 'TBE & TQ';
+    const deskLabel = revisionImpact
+      ? 'Revision impact desk'
+      : constructability
+        ? 'Constructability desk'
+        : crossDoc
+          ? 'Coordination desk'
+          : 'TBE / TQ desk';
     return (
       <header className="relative z-20 flex shrink-0 items-center gap-3 border-b border-[#e5eaf2] bg-white/95 px-4 py-3 backdrop-blur-sm sm:gap-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-950/95">
         <SidebarMenuButton variant="tbeTq" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-          {constructability ? (
+          {revisionImpact ? (
             <>
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-bold text-[#0c2340] dark:text-zinc-50 sm:text-sm">
-                  AI Constructability Review System
+                  Revision Impact Analyzer
                 </p>
                 <p className="truncate text-[11px] text-[#5a6b7d] dark:text-zinc-400">
-                  {constructabilityDashboard
-                    ? 'Site buildability, access, lifting & maintenance — before IFC'
-                    : 'Stored reviews & project history'}
+                  {revisionImpactDashboard ? 'Workspace' : 'Stored analyses'}
+                </p>
+              </div>
+              <span className="hidden text-[11px] text-neutral-400 tabular-nums sm:inline dark:text-zinc-600">
+                {timeDisplay}
+              </span>
+            </>
+          ) : constructability ? (
+            <>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-bold text-[#0c2340] dark:text-zinc-50 sm:text-sm">
+                  Constructability Review
+                </p>
+                <p className="truncate text-[11px] text-[#5a6b7d] dark:text-zinc-400">
+                  {constructabilityDashboard ? 'Workspace' : 'Stored reviews'}
                 </p>
               </div>
               <span className="hidden text-[11px] text-neutral-400 tabular-nums sm:inline dark:text-zinc-600">
@@ -306,7 +330,7 @@ export default function Topbar() {
         ) : null}
 
         <div
-          className={`mx-auto hidden min-w-0 max-w-md flex-1 md:block ${crossDoc || constructability ? 'lg:hidden' : ''}`}
+          className={`mx-auto hidden min-w-0 max-w-md flex-1 md:block ${crossDoc || constructability || revisionImpact ? 'lg:hidden' : ''}`}
         >
           <label className="relative block">
             <span className="sr-only">Search workspace</span>
@@ -327,7 +351,7 @@ export default function Topbar() {
         </div>
 
         <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none md:flex-1">
-          {crossDoc || constructability ? (
+          {crossDoc || constructability || revisionImpact ? (
             <button
               type="button"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-[#dbe4f0] bg-white text-[#4a5563] transition hover:bg-[#f8fafc] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
@@ -350,7 +374,7 @@ export default function Topbar() {
               </span>
             ) : null}
           </button>
-          {!crossDoc && !constructability ? (
+          {!crossDoc && !constructability && !revisionImpact ? (
           <div className="relative" ref={menuRef}>
             <button
               type="button"

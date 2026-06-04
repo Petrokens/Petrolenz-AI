@@ -3,9 +3,9 @@ import Sidebar from '@/components/Dashboard/Sidebar';
 import TgiTbrSidebar from '@/components/Dashboard/TgiTbrSidebar';
 import CrossDocSidebar from '@/components/Dashboard/CrossDocSidebar';
 import ConstructabilitySidebar from '@/components/Dashboard/ConstructabilitySidebar';
+import RevisionImpactSidebar from '@/components/Dashboard/RevisionImpactSidebar';
 import TbeTqRightRail from '@/components/Dashboard/TbeTqRightRail';
 import CrossDocRightRail from '@/components/Dashboard/CrossDocRightRail';
-import ConstructabilityRightRail from '@/components/Dashboard/ConstructabilityRightRail';
 import MasterHubSidebar from '@/components/Dashboard/MasterHubSidebar';
 import Topbar from '@/components/Layout/Topbar';
 import SidebarDrawer from '@/components/Layout/SidebarDrawer';
@@ -14,10 +14,10 @@ import { Outlet } from 'react-router-dom';
 import { useDashboardTheme } from '@/lib/useDashboardTheme';
 import {
   isConstructabilityWorkspace,
+  isRevisionImpactWorkspace,
   isCrossDocWorkspace,
   isMainDashboardShell,
   isTbeTqWorkspace,
-  CONSTRUCTABILITY_DASHBOARD,
   CROSS_DOC_REPORTS,
   CROSS_DOC_UPLOAD,
   TBE_TQ_REPORTS,
@@ -31,9 +31,12 @@ export default function DashboardLayout() {
   const tbeTqShell = isTbeTqWorkspace(pathname);
   const crossDocShell = isCrossDocWorkspace(pathname);
   const constructabilityShell = isConstructabilityWorkspace(pathname);
+  const revisionImpactShell = isRevisionImpactWorkspace(pathname);
   let sidebar;
   if (isMainDashboardShell(pathname)) {
     sidebar = <MasterHubSidebar />;
+  } else if (revisionImpactShell) {
+    sidebar = <RevisionImpactSidebar />;
   } else if (constructabilityShell) {
     sidebar = <ConstructabilitySidebar />;
   } else if (crossDocShell) {
@@ -47,12 +50,9 @@ export default function DashboardLayout() {
   const lightHubShell = isMainDashboardShell(pathname);
   const showTbeTqRightRail = tbeTqShell && pathname !== TBE_TQ_REPORTS;
   const showCrossDocRightRail = crossDocShell && pathname === CROSS_DOC_UPLOAD;
-  const showConstructabilityRightRail =
-    constructabilityShell &&
-    (pathname === CONSTRUCTABILITY_DASHBOARD || pathname === `${CONSTRUCTABILITY_DASHBOARD}/`);
   const showTbeTqLogRail = showTbeTqRightRail;
 
-  if (tbeTqShell || crossDocShell || constructabilityShell) {
+  if (tbeTqShell || crossDocShell || constructabilityShell || revisionImpactShell) {
     return (
       <TbeTqShellProvider>
         <SidebarDrawerProvider>
@@ -65,7 +65,6 @@ export default function DashboardLayout() {
                 <Outlet />
               </main>
               {showCrossDocRightRail ? <CrossDocRightRail /> : null}
-              {showConstructabilityRightRail ? <ConstructabilityRightRail /> : null}
               {showTbeTqLogRail ? <TbeTqRightRail /> : null}
             </div>
             <DashboardFooter />

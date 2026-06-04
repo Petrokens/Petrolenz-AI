@@ -40,6 +40,15 @@ export const CONSTRUCTABILITY_DASHBOARD = `${CONSTRUCTABILITY_BASE}/dashboard`;
 /** Saved constructability review reports. */
 export const CONSTRUCTABILITY_REPORTS = `${CONSTRUCTABILITY_BASE}/reports`;
 
+/** AI Revision Impact Analyzer workspace. */
+export const REVISION_IMPACT_BASE = `${DASHBOARD_HUB}/revision-impact`;
+
+/** Primary revision impact entry: compare & analyze workspace. */
+export const REVISION_IMPACT_DASHBOARD = `${REVISION_IMPACT_BASE}/dashboard`;
+
+/** Saved revision impact analysis reports. */
+export const REVISION_IMPACT_REPORTS = `${REVISION_IMPACT_BASE}/reports`;
+
 export function isDashboardHub(pathname) {
   return pathname === DASHBOARD_HUB || pathname === `${DASHBOARD_HUB}/`;
 }
@@ -82,12 +91,17 @@ export function isConstructabilityWorkspace(pathname) {
   return pathname.startsWith(`${CONSTRUCTABILITY_BASE}/`) || pathname === CONSTRUCTABILITY_BASE;
 }
 
+export function isRevisionImpactWorkspace(pathname) {
+  return pathname.startsWith(`${REVISION_IMPACT_BASE}/`) || pathname === REVISION_IMPACT_BASE;
+}
+
 export function isQaQcWorkspace(pathname) {
   return pathname.startsWith(`${QA_QC_BASE}/`) || pathname === QA_QC_BASE;
 }
 
 /** Account menu: product workspaces use their prefix; main shell uses flat /dashboard/…; QA/QC uses qa-qc prefix. */
 export function accountBasePath(pathname) {
+  if (isRevisionImpactWorkspace(pathname)) return REVISION_IMPACT_BASE;
   if (isConstructabilityWorkspace(pathname)) return CONSTRUCTABILITY_BASE;
   if (isCrossDocWorkspace(pathname)) return CROSS_DOC_BASE;
   if (isTbeTqWorkspace(pathname)) return TBE_TQ_BASE;
