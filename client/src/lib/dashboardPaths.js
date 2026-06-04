@@ -31,6 +31,15 @@ export const CROSS_DOC_REPORTS = `${CROSS_DOC_BASE}/reports`;
 /** Cross-Document Intelligence workflow workspace. */
 export const CROSS_DOC_WORKFLOW = `${CROSS_DOC_BASE}/workflow`;
 
+/** AI Constructability Review workspace. */
+export const CONSTRUCTABILITY_BASE = `${DASHBOARD_HUB}/constructability`;
+
+/** Primary constructability entry: upload & review workspace. */
+export const CONSTRUCTABILITY_DASHBOARD = `${CONSTRUCTABILITY_BASE}/dashboard`;
+
+/** Saved constructability review reports. */
+export const CONSTRUCTABILITY_REPORTS = `${CONSTRUCTABILITY_BASE}/reports`;
+
 export function isDashboardHub(pathname) {
   return pathname === DASHBOARD_HUB || pathname === `${DASHBOARD_HUB}/`;
 }
@@ -69,12 +78,17 @@ export function isCrossDocWorkspace(pathname) {
   return pathname.startsWith(`${CROSS_DOC_BASE}/`) || pathname === CROSS_DOC_BASE;
 }
 
+export function isConstructabilityWorkspace(pathname) {
+  return pathname.startsWith(`${CONSTRUCTABILITY_BASE}/`) || pathname === CONSTRUCTABILITY_BASE;
+}
+
 export function isQaQcWorkspace(pathname) {
   return pathname.startsWith(`${QA_QC_BASE}/`) || pathname === QA_QC_BASE;
 }
 
 /** Account menu: product workspaces use their prefix; main shell uses flat /dashboard/…; QA/QC uses qa-qc prefix. */
 export function accountBasePath(pathname) {
+  if (isConstructabilityWorkspace(pathname)) return CONSTRUCTABILITY_BASE;
   if (isCrossDocWorkspace(pathname)) return CROSS_DOC_BASE;
   if (isTbeTqWorkspace(pathname)) return TBE_TQ_BASE;
   if (isMainDashboardShell(pathname)) return DASHBOARD_HUB;

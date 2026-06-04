@@ -1,11 +1,17 @@
 import { useLocation } from 'react-router-dom';
-import { isCrossDocWorkspace, isMainDashboardShell, isTbeTqWorkspace } from '@/lib/dashboardPaths';
+import {
+  isConstructabilityWorkspace,
+  isCrossDocWorkspace,
+  isMainDashboardShell,
+  isTbeTqWorkspace,
+} from '@/lib/dashboardPaths';
 
 export default function DashboardFooter() {
   const year = new Date().getFullYear();
   const { pathname } = useLocation();
   const lightHub = isMainDashboardShell(pathname);
-  const productShell = isTbeTqWorkspace(pathname) || isCrossDocWorkspace(pathname);
+  const productShell =
+    isTbeTqWorkspace(pathname) || isCrossDocWorkspace(pathname) || isConstructabilityWorkspace(pathname);
 
   if (productShell) {
     return (

@@ -23,6 +23,8 @@ import CrossDocDashboard from '@/pages/dashboard/CrossDocDashboard';
 import CrossDocUpload from '@/pages/dashboard/CrossDocUpload';
 import CrossDocReports from '@/pages/dashboard/CrossDocReports';
 import CrossDocWorkflow from '@/pages/dashboard/CrossDocWorkflow';
+import ConstructabilityDashboard from '@/pages/dashboard/ConstructabilityDashboard';
+import ConstructabilityReports from '@/pages/dashboard/ConstructabilityReports';
 import ChecklistDetail from '@/pages/dashboard/progress/ChecklistDetail';
 import Piping from '@/pages/dashboard/Piping';
 import Pipeline from '@/pages/dashboard/Pipeline';
@@ -58,7 +60,7 @@ import DepartmentChecklist from '@/pages/dashboard/DepartmentChecklist';
 
 function LegacyDeptChecklistRedirect() {
   const { department, id } = useParams();
-  if (department === 'qa-qc' || department === 'tbe-tq' || department === 'tgi-tbr') {
+  if (department === 'qa-qc' || department === 'tbe-tq' || department === 'tgi-tbr' || department === 'constructability') {
     return <Navigate to="/dashboard" replace />;
   }
   return <Navigate to={`/dashboard/qa-qc/${department}/${id}`} replace />;
@@ -229,6 +231,13 @@ function AppRoutesInner() {
           <Route path="upload" element={<CrossDocUpload />} />
           <Route path="workflow" element={<CrossDocWorkflow />} />
           <Route path="reports" element={<CrossDocReports />} />
+          <Route path="profile" element={<Profile />} />
+        </Route>
+
+        <Route path="constructability" element={<Outlet />}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<ConstructabilityDashboard />} />
+          <Route path="reports" element={<ConstructabilityReports />} />
           <Route path="profile" element={<Profile />} />
         </Route>
 

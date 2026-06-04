@@ -6,6 +6,7 @@ import {
   FileStack,
   Gauge,
   GitCompareArrows,
+  HardHat,
   Layers,
   Loader2,
   Route,
@@ -17,6 +18,7 @@ import {
   QA_QC_PROCESS,
   TBE_TQ_DASHBOARD,
   CROSS_DOC_DASHBOARD,
+  CONSTRUCTABILITY_DASHBOARD,
   MAIN_INFO,
   MAIN_SETTINGS,
   MAIN_SYSTEM_STATUS,
@@ -63,6 +65,19 @@ const PRODUCTS = [
     highlights: ['Tag & size consistency', 'Cross-discipline matrix', 'IDC-ready action tracker'],
     topStripeClass: 'bg-[#4c1d95]',
     iconWrapClass: 'bg-violet-50 text-violet-900 dark:bg-violet-950/50 dark:text-violet-200',
+  },
+  {
+    id: 'constructability',
+    title: 'Constructability Review',
+    subtitle: 'Site buildability & maintenance intelligence',
+    description:
+      'Review layouts and models from a construction perspective — access, erection sequence, welding, crane paths, brownfield constraints, and maintenance removal before work hits site.',
+    to: CONSTRUCTABILITY_DASHBOARD,
+    icon: HardHat,
+    badge: 'Workspace',
+    highlights: ['Beyond clash detection', '9 check modules', 'FEED through commissioning'],
+    topStripeClass: 'bg-gradient-to-r from-teal-700 to-violet-700',
+    iconWrapClass: 'bg-teal-50 text-teal-900 dark:bg-teal-950/50 dark:text-teal-200',
   },
 ];
 
@@ -151,7 +166,7 @@ export default function MasterDashboard() {
             <Layers className="h-5 w-5" aria-hidden />
           </div>
           <div>
-            <p className="text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">3</p>
+            <p className="text-2xl font-semibold tabular-nums text-[#0c2340] dark:text-zinc-100">4</p>
             <p className="text-xs font-medium text-[#4a5563] dark:text-zinc-400">Active products</p>
           </div>
         </div>
@@ -191,7 +206,7 @@ export default function MasterDashboard() {
         <h2 id="products-heading" className="sr-only">
           Products
         </h2>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {PRODUCTS.map((product) => {
             const Icon = product.icon;
             return (
