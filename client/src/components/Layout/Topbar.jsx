@@ -13,11 +13,20 @@ import {
   getMainShellPageTitle,
   isConstructabilityWorkspace,
   isDashboardHub,
+  isEciWorkspace,
+  isPciWorkspace,
+  isPriWorkspace,
   isRevisionImpactWorkspace,
   isCrossDocWorkspace,
   isMainDashboardShell,
   isTbeTqWorkspace,
   CONSTRUCTABILITY_DASHBOARD,
+  ECI_DASHBOARD,
+  ECI_WORKSPACE,
+  PCI_DASHBOARD,
+  PCI_WORKSPACE,
+  PRI_DASHBOARD,
+  PRI_WORKSPACE,
   REVISION_IMPACT_DASHBOARD,
   CROSS_DOC_DASHBOARD,
   TBE_TQ_DASHBOARD,
@@ -47,6 +56,9 @@ export default function Topbar() {
   const crossDoc = isCrossDocWorkspace(pathname);
   const constructability = isConstructabilityWorkspace(pathname);
   const revisionImpact = isRevisionImpactWorkspace(pathname);
+  const eci = isEciWorkspace(pathname);
+  const pci = isPciWorkspace(pathname);
+  const pri = isPriWorkspace(pathname);
   const crossDocDashboard = crossDoc && (pathname === CROSS_DOC_DASHBOARD || pathname === `${CROSS_DOC_DASHBOARD}/`);
   const constructabilityDashboard =
     constructability &&
@@ -54,7 +66,16 @@ export default function Topbar() {
   const revisionImpactDashboard =
     revisionImpact &&
     (pathname === REVISION_IMPACT_DASHBOARD || pathname === `${REVISION_IMPACT_DASHBOARD}/`);
-  const productWorkspace = tbeTq || crossDoc || constructability || revisionImpact;
+  const eciDashboard = eci && (pathname === ECI_DASHBOARD || pathname === `${ECI_DASHBOARD}/`);
+  const eciWorkspace =
+    eci && (pathname === ECI_WORKSPACE || pathname === `${ECI_WORKSPACE}/` || pathname.startsWith(`${ECI_WORKSPACE}/`));
+  const pciDashboard = pci && (pathname === PCI_DASHBOARD || pathname === `${PCI_DASHBOARD}/`);
+  const pciWorkspace =
+    pci && (pathname === PCI_WORKSPACE || pathname === `${PCI_WORKSPACE}/` || pathname.startsWith(`${PCI_WORKSPACE}/`));
+  const priDashboard = pri && (pathname === PRI_DASHBOARD || pathname === `${PRI_DASHBOARD}/`);
+  const priWorkspace =
+    pri && (pathname === PRI_WORKSPACE || pathname === `${PRI_WORKSPACE}/` || pathname.startsWith(`${PRI_WORKSPACE}/`));
+  const productWorkspace = tbeTq || crossDoc || constructability || revisionImpact || eci || pci || pri;
   const hubLightChrome = isMainDashboardShell(pathname);
   const { logout } = useSessionAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -238,7 +259,7 @@ export default function Topbar() {
     const hubIndex = isDashboardHub(pathname);
     const shellPage = getMainShellPageTitle(pathname);
     const hubSubtitle = hubIndex
-      ? 'Platform control center · 5 modules'
+      ? 'Platform control center · 8 modules'
       : shellPage
         ? `Administration · ${shellPage}`
         : 'Platform administration';
@@ -371,32 +392,92 @@ export default function Topbar() {
 
   if (productWorkspace) {
     const profileCrumb = /\/profile(\/|$)/.test(pathname);
-    const workspaceHome = revisionImpact
-      ? REVISION_IMPACT_DASHBOARD
-      : constructability
-        ? CONSTRUCTABILITY_DASHBOARD
-        : crossDoc
-          ? CROSS_DOC_DASHBOARD
-          : TBE_TQ_DASHBOARD;
-    const workspaceLabel = revisionImpact
-      ? 'Revision Impact Analyzer'
-      : constructability
-        ? 'Constructability Review'
-        : crossDoc
-          ? 'Cross-Document Intelligence'
-          : 'TBE & TQ';
-    const deskLabel = revisionImpact
-      ? 'Revision impact desk'
-      : constructability
-        ? 'Constructability desk'
-        : crossDoc
-          ? 'Coordination desk'
-          : 'TBE / TQ desk';
+    const workspaceHome = pri
+      ? PRI_WORKSPACE
+      : pci
+      ? PCI_WORKSPACE
+      : eci
+      ? ECI_WORKSPACE
+      : revisionImpact
+        ? REVISION_IMPACT_DASHBOARD
+        : constructability
+          ? CONSTRUCTABILITY_DASHBOARD
+          : crossDoc
+            ? CROSS_DOC_DASHBOARD
+            : TBE_TQ_DASHBOARD;
+    const workspaceLabel = pri
+      ? 'Project Risk Intelligence'
+      : pci
+      ? 'Project Controls Intelligence'
+      : eci
+      ? 'Engineering Copilot Intelligence'
+      : revisionImpact
+        ? 'Revision Impact Analyzer'
+        : constructability
+          ? 'Constructability Review'
+          : crossDoc
+            ? 'Cross-Document Intelligence'
+            : 'TBE & TQ';
+    const deskLabel = pri
+      ? 'PRI risk desk'
+      : pci
+      ? 'PCI controls desk'
+      : eci
+      ? 'ECI copilot desk'
+      : revisionImpact
+        ? 'Revision impact desk'
+        : constructability
+          ? 'Constructability desk'
+          : crossDoc
+            ? 'Coordination desk'
+            : 'TBE / TQ desk';
     return (
       <header className="relative z-20 flex shrink-0 items-center gap-3 border-b border-[#e5eaf2] bg-white/95 px-4 py-3 backdrop-blur-sm sm:gap-4 sm:px-6 dark:border-dash-border dark:bg-dash-surface/95">
         <SidebarMenuButton variant="tbeTq" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-          {revisionImpact ? (
+          {pri ? (
+            <>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-bold text-[#0c2340] dark:text-zinc-50 sm:text-sm">
+                  Project Risk Intelligence
+                </p>
+                <p className="truncate text-[11px] text-[#5a6b7d] dark:text-zinc-400">
+                  {priWorkspace ? 'Risk workspace' : priDashboard ? 'Module dashboard' : 'Stored reports'}
+                </p>
+              </div>
+              <span className="hidden text-[11px] text-neutral-400 tabular-nums sm:inline dark:text-zinc-600">
+                {timeDisplay}
+              </span>
+            </>
+          ) : pci ? (
+            <>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-bold text-[#0c2340] dark:text-zinc-50 sm:text-sm">
+                  Project Controls Intelligence
+                </p>
+                <p className="truncate text-[11px] text-[#5a6b7d] dark:text-zinc-400">
+                  {pciWorkspace ? 'Controls workspace' : pciDashboard ? 'Module dashboard' : 'Stored analyses'}
+                </p>
+              </div>
+              <span className="hidden text-[11px] text-neutral-400 tabular-nums sm:inline dark:text-zinc-600">
+                {timeDisplay}
+              </span>
+            </>
+          ) : eci ? (
+            <>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-bold text-[#0c2340] dark:text-zinc-50 sm:text-sm">
+                  Engineering Copilot Intelligence
+                </p>
+                <p className="truncate text-[11px] text-[#5a6b7d] dark:text-zinc-400">
+                  {eciWorkspace ? 'Copilot workspace' : eciDashboard ? 'Module dashboard' : 'Stored sessions'}
+                </p>
+              </div>
+              <span className="hidden text-[11px] text-neutral-400 tabular-nums sm:inline dark:text-zinc-600">
+                {timeDisplay}
+              </span>
+            </>
+          ) : revisionImpact ? (
             <>
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-bold text-[#0c2340] dark:text-zinc-50 sm:text-sm">
@@ -477,7 +558,7 @@ export default function Topbar() {
         ) : null}
 
         <div
-          className={`mx-auto hidden min-w-0 max-w-md flex-1 md:block ${crossDoc || constructability || revisionImpact ? 'lg:hidden' : ''}`}
+          className={`mx-auto hidden min-w-0 max-w-md flex-1 md:block ${crossDoc || constructability || revisionImpact || eci || pci || pri ? 'lg:hidden' : ''}`}
         >
           <label className="relative block">
             <span className="sr-only">Search workspace</span>
@@ -498,7 +579,7 @@ export default function Topbar() {
         </div>
 
         <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none md:flex-1">
-          {crossDoc || constructability || revisionImpact ? (
+          {crossDoc || constructability || revisionImpact || eci || pci || pri ? (
             <button
               type="button"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-[#dbe4f0] bg-white text-[#4a5563] transition hover:bg-[#f8fafc] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
@@ -521,7 +602,7 @@ export default function Topbar() {
               </span>
             ) : null}
           </button>
-          {!crossDoc && !constructability && !revisionImpact ? (
+          {!crossDoc && !constructability && !revisionImpact && !eci && !pci && !pri ? (
           <div className="relative" ref={menuRef}>
             <button
               type="button"

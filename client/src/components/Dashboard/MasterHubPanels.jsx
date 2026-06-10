@@ -189,19 +189,25 @@ export function ProductCard({ product, index, reportCount, statsLoading, onOpen 
 
 /** Hub-and-spoke anchor points (viewBox 0–100) — kept in sync with NODE_LAYOUT below */
 const PLATFORM_MAP_SPOKES = [
-  { id: 'qaqc', cx: 16, cy: 26 },
-  { id: 'tbe-tq', cx: 16, cy: 50 },
-  { id: 'cross-doc', cx: 16, cy: 74 },
-  { id: 'constructability', cx: 84, cy: 30 },
-  { id: 'revision-impact', cx: 84, cy: 70 },
+  { id: 'qaqc', cx: 14, cy: 18 },
+  { id: 'tbe-tq', cx: 14, cy: 42 },
+  { id: 'cross-doc', cx: 14, cy: 66 },
+  { id: 'constructability', cx: 86, cy: 18 },
+  { id: 'revision-impact', cx: 86, cy: 42 },
+  { id: 'eci', cx: 86, cy: 66 },
+  { id: 'pci', cx: 32, cy: 90 },
+  { id: 'pri', cx: 68, cy: 90 },
 ];
 
 const NODE_LAYOUT = {
-  qaqc: { label: 'QA / QC', side: 'left', top: '24%' },
-  'tbe-tq': { label: 'TBE & TQ', side: 'left', top: '50%' },
-  'cross-doc': { label: 'Cross-Doc', side: 'left', top: '76%' },
-  constructability: { label: 'Construct.', side: 'right', top: '28%' },
-  'revision-impact': { label: 'Rev. Impact', side: 'right', top: '72%' },
+  qaqc: { label: 'QA / QC', side: 'left', top: '16%' },
+  'tbe-tq': { label: 'TBE & TQ', side: 'left', top: '40%' },
+  'cross-doc': { label: 'Cross-Doc', side: 'left', top: '64%' },
+  constructability: { label: 'Construct.', side: 'right', top: '16%' },
+  'revision-impact': { label: 'Rev. Impact', side: 'right', top: '40%' },
+  eci: { label: 'ECI Copilot', side: 'right', top: '64%' },
+  pci: { label: 'PCI Controls', side: 'center-left', top: '88%' },
+  pri: { label: 'PRI Risk', side: 'center-right', top: '88%' },
 };
 
 const HUB_X = 50;
@@ -269,7 +275,13 @@ export function PlatformArchitectureViz({ products = [], onOpen }) {
           const sideClass =
             layout.side === 'left'
               ? 'left-[4%] sm:left-[6%] -translate-y-1/2'
-              : 'right-[4%] sm:right-[6%] -translate-y-1/2';
+              : layout.side === 'center'
+                ? 'left-1/2 -translate-x-1/2 -translate-y-1/2'
+                : layout.side === 'center-left'
+                  ? 'left-[28%] -translate-x-1/2 -translate-y-1/2'
+                  : layout.side === 'center-right'
+                    ? 'left-[72%] -translate-x-1/2 -translate-y-1/2'
+                    : 'right-[4%] sm:right-[6%] -translate-y-1/2';
 
           return (
             <button

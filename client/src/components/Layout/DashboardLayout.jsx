@@ -4,6 +4,9 @@ import TgiTbrSidebar from '@/components/Dashboard/TgiTbrSidebar';
 import CrossDocSidebar from '@/components/Dashboard/CrossDocSidebar';
 import ConstructabilitySidebar from '@/components/Dashboard/ConstructabilitySidebar';
 import RevisionImpactSidebar from '@/components/Dashboard/RevisionImpactSidebar';
+import EciSidebar from '@/components/Dashboard/EciSidebar';
+import PciSidebar from '@/components/Dashboard/PciSidebar';
+import PriSidebar from '@/components/Dashboard/PriSidebar';
 import TbeTqRightRail from '@/components/Dashboard/TbeTqRightRail';
 import MasterHubSidebar from '@/components/Dashboard/MasterHubSidebar';
 import Topbar from '@/components/Layout/Topbar';
@@ -13,6 +16,9 @@ import { Outlet } from 'react-router-dom';
 import { useDashboardTheme } from '@/lib/useDashboardTheme';
 import {
   isConstructabilityWorkspace,
+  isEciWorkspace,
+  isPciWorkspace,
+  isPriWorkspace,
   isRevisionImpactWorkspace,
   isCrossDocWorkspace,
   isMainDashboardShell,
@@ -31,9 +37,18 @@ export default function DashboardLayout() {
   const crossDocShell = isCrossDocWorkspace(pathname);
   const constructabilityShell = isConstructabilityWorkspace(pathname);
   const revisionImpactShell = isRevisionImpactWorkspace(pathname);
+  const eciShell = isEciWorkspace(pathname);
+  const pciShell = isPciWorkspace(pathname);
+  const priShell = isPriWorkspace(pathname);
   let sidebar;
   if (isMainDashboardShell(pathname)) {
     sidebar = <MasterHubSidebar />;
+  } else if (priShell) {
+    sidebar = <PriSidebar />;
+  } else if (pciShell) {
+    sidebar = <PciSidebar />;
+  } else if (eciShell) {
+    sidebar = <EciSidebar />;
   } else if (revisionImpactShell) {
     sidebar = <RevisionImpactSidebar />;
   } else if (constructabilityShell) {
@@ -50,7 +65,7 @@ export default function DashboardLayout() {
   const showTbeTqRightRail = tbeTqShell && pathname !== TBE_TQ_REPORTS;
   const showTbeTqLogRail = showTbeTqRightRail;
 
-  if (tbeTqShell || crossDocShell || constructabilityShell || revisionImpactShell) {
+  if (tbeTqShell || crossDocShell || constructabilityShell || revisionImpactShell || eciShell || pciShell || priShell) {
     return (
       <TbeTqShellProvider>
         <SidebarDrawerProvider>

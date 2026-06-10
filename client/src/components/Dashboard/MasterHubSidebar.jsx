@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
+  Brain,
   ClipboardCheck,
   FileCode,
   FileDiff,
   FileSearch,
+  Gauge,
   GitCompareArrows,
   HardHat,
   History,
@@ -16,6 +18,7 @@ import {
   Route,
   Server,
   Settings,
+  ShieldAlert,
   Sliders,
   Sun,
   User,
@@ -40,6 +43,9 @@ import {
   MAIN_USERS,
   QA_QC_PROCESS,
   REVISION_IMPACT_DASHBOARD,
+  ECI_DASHBOARD,
+  PCI_DASHBOARD,
+  PRI_DASHBOARD,
   TBE_TQ_DASHBOARD,
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
@@ -66,6 +72,9 @@ const MODULE_LINKS = [
   { to: CROSS_DOC_DASHBOARD, label: 'Cross-Document', icon: GitCompareArrows },
   { to: CONSTRUCTABILITY_DASHBOARD, label: 'Constructability', icon: HardHat },
   { to: REVISION_IMPACT_DASHBOARD, label: 'Revision impact', icon: FileDiff },
+  { to: ECI_DASHBOARD, label: 'ECI Copilot', icon: Brain },
+  { to: PCI_DASHBOARD, label: 'PCI Controls', icon: Gauge },
+  { to: PRI_DASHBOARD, label: 'PRI Risk Intel', icon: ShieldAlert },
 ];
 
 function SectionLabel({ children }) {
@@ -205,7 +214,7 @@ export default function MasterHubSidebar() {
         <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e5eaf2] bg-[#f8fafc] px-2.5 py-2 dark:border-dash-border dark:bg-dash-surface-elevated">
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-[#0c2340] dark:text-dash-text">Platform instance</p>
-            <p className="truncate text-[10px] text-[#7a8794] dark:text-dash-muted">5 active modules</p>
+            <p className="truncate text-[10px] text-[#7a8794] dark:text-dash-muted">8 active modules</p>
           </div>
           <button
             type="button"

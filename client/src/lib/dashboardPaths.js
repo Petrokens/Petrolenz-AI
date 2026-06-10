@@ -49,6 +49,42 @@ export const REVISION_IMPACT_DASHBOARD = `${REVISION_IMPACT_BASE}/dashboard`;
 /** Saved revision impact analysis reports. */
 export const REVISION_IMPACT_REPORTS = `${REVISION_IMPACT_BASE}/reports`;
 
+/** Engineering Copilot Intelligence (ECI) workspace. */
+export const ECI_BASE = `${DASHBOARD_HUB}/eci`;
+
+/** Primary ECI entry: module overview dashboard. */
+export const ECI_DASHBOARD = `${ECI_BASE}/dashboard`;
+
+/** ECI copilot chat workspace. */
+export const ECI_WORKSPACE = `${ECI_BASE}/workspace`;
+
+/** Saved ECI sessions and deliverables. */
+export const ECI_REPORTS = `${ECI_BASE}/reports`;
+
+/** Project Controls Intelligence (PCI) workspace. */
+export const PCI_BASE = `${DASHBOARD_HUB}/pci`;
+
+/** Primary PCI entry: module overview dashboard. */
+export const PCI_DASHBOARD = `${PCI_BASE}/dashboard`;
+
+/** PCI project controls analysis workspace. */
+export const PCI_WORKSPACE = `${PCI_BASE}/workspace`;
+
+/** Saved PCI analyses and reports. */
+export const PCI_REPORTS = `${PCI_BASE}/reports`;
+
+/** Project Risk Intelligence (PRI) workspace. */
+export const PRI_BASE = `${DASHBOARD_HUB}/pri`;
+
+/** Primary PRI entry: module overview dashboard. */
+export const PRI_DASHBOARD = `${PRI_BASE}/dashboard`;
+
+/** PRI risk analysis workspace. */
+export const PRI_WORKSPACE = `${PRI_BASE}/workspace`;
+
+/** Saved PRI risk reports. */
+export const PRI_REPORTS = `${PRI_BASE}/reports`;
+
 export function isDashboardHub(pathname) {
   return pathname === DASHBOARD_HUB || pathname === `${DASHBOARD_HUB}/`;
 }
@@ -118,12 +154,27 @@ export function isRevisionImpactWorkspace(pathname) {
   return pathname.startsWith(`${REVISION_IMPACT_BASE}/`) || pathname === REVISION_IMPACT_BASE;
 }
 
+export function isEciWorkspace(pathname) {
+  return pathname.startsWith(`${ECI_BASE}/`) || pathname === ECI_BASE;
+}
+
+export function isPciWorkspace(pathname) {
+  return pathname.startsWith(`${PCI_BASE}/`) || pathname === PCI_BASE;
+}
+
+export function isPriWorkspace(pathname) {
+  return pathname.startsWith(`${PRI_BASE}/`) || pathname === PRI_BASE;
+}
+
 export function isQaQcWorkspace(pathname) {
   return pathname.startsWith(`${QA_QC_BASE}/`) || pathname === QA_QC_BASE;
 }
 
 /** Account menu: product workspaces use their prefix; main shell uses flat /dashboard/…; QA/QC uses qa-qc prefix. */
 export function accountBasePath(pathname) {
+  if (isPriWorkspace(pathname)) return PRI_BASE;
+  if (isPciWorkspace(pathname)) return PCI_BASE;
+  if (isEciWorkspace(pathname)) return ECI_BASE;
   if (isRevisionImpactWorkspace(pathname)) return REVISION_IMPACT_BASE;
   if (isConstructabilityWorkspace(pathname)) return CONSTRUCTABILITY_BASE;
   if (isCrossDocWorkspace(pathname)) return CROSS_DOC_BASE;

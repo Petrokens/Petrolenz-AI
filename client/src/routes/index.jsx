@@ -27,6 +27,15 @@ import ConstructabilityDashboard from '@/pages/dashboard/ConstructabilityDashboa
 import ConstructabilityReports from '@/pages/dashboard/ConstructabilityReports';
 import RevisionImpactDashboard from '@/pages/dashboard/RevisionImpactDashboard';
 import RevisionImpactReports from '@/pages/dashboard/RevisionImpactReports';
+import EciDashboard from '@/pages/dashboard/EciDashboard';
+import EciWorkspacePage from '@/pages/dashboard/EciWorkspacePage';
+import EciReports from '@/pages/dashboard/EciReports';
+import PciDashboard from '@/pages/dashboard/PciDashboard';
+import PciWorkspacePage from '@/pages/dashboard/PciWorkspacePage';
+import PciReports from '@/pages/dashboard/PciReports';
+import PriDashboard from '@/pages/dashboard/PriDashboard';
+import PriWorkspacePage from '@/pages/dashboard/PriWorkspacePage';
+import PriReports from '@/pages/dashboard/PriReports';
 import ChecklistDetail from '@/pages/dashboard/progress/ChecklistDetail';
 import Piping from '@/pages/dashboard/Piping';
 import Pipeline from '@/pages/dashboard/Pipeline';
@@ -67,7 +76,10 @@ function LegacyDeptChecklistRedirect() {
     department === 'tbe-tq' ||
     department === 'tgi-tbr' ||
     department === 'constructability' ||
-    department === 'revision-impact'
+    department === 'revision-impact' ||
+    department === 'eci' ||
+    department === 'pci' ||
+    department === 'pri'
   ) {
     return <Navigate to="/dashboard" replace />;
   }
@@ -83,6 +95,14 @@ function LegacyTgiTbrPathRedirect() {
   const { '*': splat } = useParams();
   const suffix = splat ? String(splat).replace(/^\/+/, '') : '';
   const to = suffix ? `/dashboard/tbe-tq/${suffix}` : '/dashboard/tbe-tq';
+  return <Navigate to={to.replace(/\/+/g, '/')} replace />;
+}
+
+/** Maps legacy /dashboard/qa-qc/eci/… URLs to standalone /dashboard/eci/… */
+function LegacyQaQcEciRedirect() {
+  const { '*': splat } = useParams();
+  const suffix = splat ? String(splat).replace(/^\/+/, '') : '';
+  const to = suffix ? `/dashboard/eci/${suffix}` : '/dashboard/eci/dashboard';
   return <Navigate to={to.replace(/\/+/g, '/')} replace />;
 }
 
@@ -201,6 +221,8 @@ function AppRoutesInner() {
             element={<DepartmentChecklist title="General Engineering Deliverables" basePath="general" />}
           />
           <Route path="general-discipline" element={<General />} />
+          <Route path="eci" element={<Navigate to="/dashboard/eci/dashboard" replace />} />
+          <Route path="eci/*" element={<LegacyQaQcEciRedirect />} />
           <Route path=":department/:id" element={<ChecklistDetail />} />
           <Route path="projects" element={<Projects />} />
           <Route path="ai-review" element={<AIReview />} />
@@ -253,6 +275,30 @@ function AppRoutesInner() {
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<RevisionImpactDashboard />} />
           <Route path="reports" element={<RevisionImpactReports />} />
+          <Route path="profile" element={<Profile />} />
+        </Route>
+
+        <Route path="eci" element={<Outlet />}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<EciDashboard />} />
+          <Route path="workspace" element={<EciWorkspacePage />} />
+          <Route path="reports" element={<EciReports />} />
+          <Route path="profile" element={<Profile />} />
+        </Route>
+
+        <Route path="pci" element={<Outlet />}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<PciDashboard />} />
+          <Route path="workspace" element={<PciWorkspacePage />} />
+          <Route path="reports" element={<PciReports />} />
+          <Route path="profile" element={<Profile />} />
+        </Route>
+
+        <Route path="pri" element={<Outlet />}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<PriDashboard />} />
+          <Route path="workspace" element={<PriWorkspacePage />} />
+          <Route path="reports" element={<PriReports />} />
           <Route path="profile" element={<Profile />} />
         </Route>
 
