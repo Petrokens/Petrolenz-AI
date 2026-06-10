@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   Brain,
@@ -9,6 +10,7 @@ import {
   ChevronRight,
   Cloud,
   FileSearch,
+  Globe2,
   GitBranch,
   HardHat,
   Layers,
@@ -20,6 +22,7 @@ import {
   Settings2,
   Shield,
   Sparkles,
+  TrendingUp,
   Workflow,
   X,
   Users,
@@ -44,20 +47,27 @@ const MODULE_ACCENTS = {
   amber: { bar: '#d97706', soft: 'rgba(217, 119, 6, 0.12)', icon: 'from-amber-500 to-amber-700' },
   emerald: { bar: '#059669', soft: 'rgba(5, 150, 105, 0.12)', icon: 'from-emerald-500 to-emerald-700' },
   slate: { bar: '#475569', soft: 'rgba(71, 85, 105, 0.12)', icon: 'from-slate-500 to-slate-700' },
+  rose: { bar: '#e11d48', soft: 'rgba(225, 29, 72, 0.12)', icon: 'from-rose-500 to-rose-700' },
+  cyan: { bar: '#0891b2', soft: 'rgba(8, 145, 178, 0.12)', icon: 'from-cyan-500 to-cyan-700' },
+  indigo: { bar: '#4f46e5', soft: 'rgba(79, 70, 229, 0.12)', icon: 'from-indigo-500 to-indigo-700' },
 };
 
 const intelligenceModules = [
   {
     icon: FileSearch,
     num: '01',
-    title: 'Deliverable Quality Intelligence',
+    title: 'Deliverable Quality Intelligence (DQI)',
     description:
-      'Intelligent validation of engineering calculations, reports, drawings, and technical deliverables.',
+      'Validates technical completeness and standards compliance of engineering deliverables before issue.',
     featured: true,
     moduleKind: 'QA / QC',
     accent: 'blue',
-    tags: ['Calculations', 'Drawings', 'QA/QC'],
-    highlights: ['Structured QA/QC scoring', 'Discipline-aware checklists', 'Report-ready outputs'],
+    tags: ['Quality assurance', 'Standards compliance', 'QA/QC'],
+    highlights: [
+      'Technical completeness validation before issue',
+      'Standards and discipline-aware compliance checks',
+      'Report-ready QA/QC scoring and outputs',
+    ],
     portfolioCoverage: 'Engineering · Procurement · Construction',
     exploreTo: '/login',
     previewImage: qaAcPreview,
@@ -66,16 +76,16 @@ const intelligenceModules = [
   {
     icon: BarChart3,
     num: '02',
-    title: 'Technical Evaluation Intelligence (TBE/TQ)',
+    title: 'Technical Evaluation Intelligence (TEI)',
     description:
-      'Accelerate technical bid evaluations, technical queries (TQ), and procurement decisions with AI-assisted review.',
+      'Accelerates procurement evaluations and vendor selection through intelligent compliance assessment.',
     featured: true,
     moduleKind: 'TBE / TQ',
     accent: 'emerald',
     tags: ['TBE', 'Technical queries', 'Bid evaluation'],
     highlights: [
       'Automated technical bid evaluation (TBE)',
-      'TQ tracking, routing, and response support',
+      'Deviation identification and compliance assessment',
       'Vendor comparison and decision-ready summaries',
     ],
     portfolioCoverage: 'Procurement · Bid packages · Vendor intelligence',
@@ -87,26 +97,50 @@ const intelligenceModules = [
   {
     icon: Layers,
     num: '03',
-    title: 'Cross Document Intelligence',
-    description: 'Automated consistency verification across multidisciplinary documents.',
+    title: 'Cross Document Intelligence (CDI)',
+    description: 'Ensures consistency and eliminates hidden multidisciplinary conflicts across documentation.',
     accent: 'violet',
     tags: ['Consistency', 'Multidisciplinary'],
   },
   {
     icon: GitBranch,
     num: '04',
-    title: 'Revision Impact Intelligence',
-    description: 'Understand engineering changes and downstream effects instantly.',
+    title: 'Revision Impact Intelligence (RII)',
+    description: 'Maps downstream implications of design changes before implementation.',
     accent: 'amber',
     tags: ['Change control', 'Impact analysis'],
   },
   {
     icon: HardHat,
     num: '05',
-    title: 'Construction Review Intelligence',
-    description: 'Improve constructability and execution readiness.',
+    title: 'Construction Review Intelligence (CRI)',
+    description: 'Identifies constructability concerns before construction begins.',
     accent: 'slate',
     tags: ['Constructability', 'Site readiness'],
+  },
+  {
+    icon: Shield,
+    num: '06',
+    title: 'Project Risk Intelligence (PRI)',
+    description: 'Predicts project threats early for proactive risk visibility.',
+    accent: 'rose',
+    tags: ['Risk prediction', 'Early warnings'],
+  },
+  {
+    icon: TrendingUp,
+    num: '07',
+    title: 'Project Controls Intelligence (PCI)',
+    description: 'Converts performance data into predictive forecasting and actionable insights.',
+    accent: 'cyan',
+    tags: ['Forecasting', 'Earned value', 'Schedule analysis'],
+  },
+  {
+    icon: Lightbulb,
+    num: '08',
+    title: 'Engineering Decision Intelligence (EDI)',
+    description: 'Provides on-demand technical guidance and decision support.',
+    accent: 'indigo',
+    tags: ['Decision support', 'Knowledge retention'],
   },
 ];
 
@@ -119,53 +153,69 @@ const MODULE_CAPABILITY_PILLS = [
 
 const ecosystemDomains = [
   {
-    title: 'Engineering',
+    title: 'Engineering Intelligence',
     icon: Settings2,
     accent: '#2563eb',
     accentSoft: 'rgba(37, 99, 235, 0.12)',
-    blurb: 'Validate designs, optimize workflows, and automate engineering knowledge.',
-    items: ['Design validation', 'Optimization', 'Compliance', 'Knowledge automation'],
+    blurb: 'Deliverable quality, standards compliance, technical validation, and multidisciplinary coordination.',
+    items: ['Deliverable quality', 'Standards compliance', 'Technical validation', 'Multidisciplinary coordination'],
   },
   {
-    title: 'Project Delivery',
-    icon: Workflow,
-    accent: '#7c3aed',
-    accentSoft: 'rgba(124, 58, 237, 0.12)',
-    blurb: 'Keep programs on track with progress intelligence and automated collaboration.',
-    items: ['Progress intelligence', 'Collaboration', 'Workflow automation'],
-  },
-  {
-    title: 'Procurement',
+    title: 'Procurement Intelligence',
     icon: Briefcase,
     accent: '#d97706',
     accentSoft: 'rgba(217, 119, 6, 0.12)',
-    blurb: 'Accelerate technical evaluation and vendor decisions with structured AI support.',
-    items: ['Technical evaluation', 'Vendor intelligence', 'Decision support'],
+    blurb: 'Technical bid evaluation, vendor compliance, deviation analysis, and risk assessment.',
+    items: ['Technical bid evaluation', 'Vendor compliance', 'Deviation analysis', 'Risk assessment'],
   },
   {
-    title: 'Construction',
+    title: 'Construction Intelligence',
     icon: HardHat,
     accent: '#ea580c',
     accentSoft: 'rgba(234, 88, 12, 0.12)',
-    blurb: 'Improve constructability and execution readiness before work hits the site.',
-    items: ['Constructability', 'Execution readiness', 'Site intelligence'],
+    blurb: 'Constructability reviews, execution readiness, work pack validation, and field risk reduction.',
+    items: ['Constructability reviews', 'Execution readiness', 'Work pack validation', 'Field risk reduction'],
   },
   {
-    title: 'Operations',
-    icon: Network,
-    accent: '#0891b2',
-    accentSoft: 'rgba(8, 145, 178, 0.12)',
-    blurb: 'Connect digital twins, assets, and live performance into one intelligence layer.',
-    items: ['Digital twin', 'Asset intelligence', 'Performance monitoring'],
+    title: 'Project Intelligence',
+    icon: Workflow,
+    accent: '#7c3aed',
+    accentSoft: 'rgba(124, 58, 237, 0.12)',
+    blurb: 'Project controls, schedule analysis, progress monitoring, forecasting, and risk prediction.',
+    items: ['Project controls', 'Schedule analysis', 'Progress monitoring', 'Forecasting & risk prediction'],
   },
   {
-    title: 'Data & AI',
+    title: 'Decision Intelligence',
     icon: Brain,
     accent: '#4f46e5',
     accentSoft: 'rgba(79, 70, 229, 0.12)',
-    blurb: 'Predict outcomes, deploy copilots, and surface recommendations across the lifecycle.',
-    items: ['Predictive analytics', 'Engineering copilots', 'Intelligent recommendations'],
+    blurb: 'Engineering guidance, technical recommendations, lessons learned, and knowledge retention.',
+    items: ['Engineering guidance', 'Technical recommendations', 'Lessons learned', 'Knowledge retention'],
   },
+];
+
+const PROJECT_CHALLENGES = [
+  'Manual, multi-disciplinary engineering reviews.',
+  'Hidden design inconsistencies across documentation.',
+  'Downstream impacts of design changes are hard to identify.',
+  'Procurement evaluations require heavy specialist effort.',
+  'Construction issues that could have been identified earlier.',
+  'Risks recognized only after impacting performance.',
+  'Valuable knowledge remains locked with individual experts.',
+];
+
+const INDUSTRIES_SERVED = [
+  'Oil & Gas',
+  'LNG',
+  'Refinery',
+  'Petrochemical',
+  'Offshore Facilities',
+  'Energy & Power',
+  'Marine & Shipbuilding',
+  'Hydrogen Projects',
+  'Carbon Capture & Storage',
+  'Renewable Energy',
+  'Industrial Infrastructure',
 ];
 
 const CAPABILITY_BADGES = [
@@ -191,57 +241,102 @@ const WORKSPACE_HIGHLIGHTS = [
 
 const WHY_PILLARS = [
   {
-    icon: FileSearch,
-    title: 'Less time checking',
-    description: 'Automate QA/QC and technical review so teams stay focused on engineering.',
+    icon: Settings2,
+    title: 'Engineering-centric',
+    description: 'Built around real-world engineering workflows, multidisciplinary coordination, and construction challenges.',
   },
   {
-    icon: Shield,
-    title: 'Enterprise-grade trust',
-    description: 'Secure, configurable environments built for regulated engineering programs.',
+    icon: Briefcase,
+    title: 'Industry expertise',
+    description: 'Reflects decades of Petrokens experience delivering complex capital projects.',
   },
   {
     icon: BarChart3,
-    title: 'Smarter decisions',
-    description: 'Traceable intelligence from procurement through delivery and operations.',
+    title: 'Measurable outcomes',
+    description: 'Designed to improve quality, productivity, visibility, and decision confidence.',
   },
 ];
 
 const platformCapabilities = [
-  { label: 'Multi-disciplinary engineering intelligence', icon: Network },
-  { label: 'Cross-document understanding', icon: Layers },
-  { label: 'AI-assisted technical review', icon: Sparkles },
+  { label: 'Engineering knowledge engine', icon: Network },
+  { label: 'Document intelligence framework', icon: Layers },
+  { label: 'Project analytics & delay prediction', icon: Sparkles },
   { label: 'Traceability and knowledge retention', icon: Link2 },
-  { label: 'Workflow integration', icon: Workflow },
-  { label: 'Scalable modular architecture', icon: Settings2 },
-  { label: 'Cloud-ready deployment', icon: Cloud },
-  { label: 'Secure and configurable environment', icon: Shield },
+  { label: 'Enterprise integration (DMS, ERP, controls)', icon: Workflow },
+  { label: 'Scalable multi-project architecture', icon: Settings2 },
+  { label: 'Cloud, private cloud, hybrid, or on-premise', icon: Cloud },
+  { label: 'Role-based access, audit trails & governance', icon: Shield },
 ];
 
 const stats = [
   {
-    value: '5',
-    label: 'Intelligence modules',
-    description: 'Purpose-built apps for validation, consistency, and technical evaluation.',
-    icon: Layers,
+    value: '40–70%',
+    label: 'Less engineering review effort',
+    description: 'Reduction in manual, multi-disciplinary engineering review effort.',
+    icon: FileSearch,
   },
   {
-    value: '6',
-    label: 'Lifecycle domains',
-    description: 'Coverage from engineering through operations and data & AI.',
-    icon: Network,
-  },
-  {
-    value: '8',
-    label: 'Platform capabilities',
-    description: 'Enterprise-ready intelligence, security, and cloud deployment.',
+    value: '50–80%',
+    label: 'Faster technical evaluation',
+    description: 'Reduction in technical bid evaluation and vendor selection effort.',
     icon: BarChart3,
   },
   {
-    value: '∞',
-    label: 'Engineering intelligence',
-    description: 'Continuous intelligence that scales with your portfolio.',
-    icon: Sparkles,
+    value: '20–40%',
+    label: 'Less construction rework',
+    description: 'Constructability concerns identified before they reach the site.',
+    icon: HardHat,
+  },
+  {
+    value: '20–50%',
+    label: 'Engineering productivity gains',
+    description: 'Improvement in productivity, visibility, and decision confidence.',
+    icon: TrendingUp,
+  },
+];
+
+const PLATFORM_IMPACT_METRICS = [
+  {
+    value: '40–70%',
+    label: 'Reduction in Engineering Review Effort',
+    icon: FileSearch,
+    accent: '#2563eb',
+    accentSoft: 'rgba(37, 99, 235, 0.10)',
+  },
+  {
+    value: '50–80%',
+    label: 'Reduction in Technical Evaluation Effort',
+    icon: BarChart3,
+    accent: '#059669',
+    accentSoft: 'rgba(5, 150, 105, 0.10)',
+  },
+  {
+    value: '60–80%',
+    label: 'Reduction in Engineering Coordination Activities',
+    icon: Users,
+    accent: '#7c3aed',
+    accentSoft: 'rgba(124, 58, 237, 0.10)',
+  },
+  {
+    value: '50–75%',
+    label: 'Reduction in Revision Management Effort',
+    icon: GitBranch,
+    accent: '#d97706',
+    accentSoft: 'rgba(217, 119, 6, 0.10)',
+  },
+  {
+    value: '20–40%',
+    label: 'Reduction in Construction Rework',
+    icon: HardHat,
+    accent: '#e11d48',
+    accentSoft: 'rgba(225, 29, 72, 0.10)',
+  },
+  {
+    value: '20–50%',
+    label: 'Improvement in Engineering Productivity',
+    icon: TrendingUp,
+    accent: '#0891b2',
+    accentSoft: 'rgba(8, 145, 178, 0.10)',
   },
 ];
 
@@ -308,9 +403,11 @@ const PLATFORM_BENEFIT_BAR = [
 const navLinks = [
   { href: '#platform', label: 'Platform', accent: '#2563eb' },
   { href: '#modules', label: 'Modules', accent: '#3b82f6' },
-  { href: '#ecosystem', label: 'Ecosystem', accent: '#0891b2' },
-  { href: '#capabilities', label: 'Capabilities', accent: '#4f46e5' },
-  { href: '#why', label: 'Why us', accent: '#7c3aed' },
+  { href: '#ecosystem', label: 'Framework', accent: '#0891b2' },
+  { href: '#industries', label: 'Industries', accent: '#d97706' },
+  { href: '#capabilities', label: 'Technology', accent: '#4f46e5' },
+  { href: '#impact', label: 'Impact', accent: '#059669' },
+  { href: '#why', label: 'Why Petrolenz', accent: '#7c3aed' },
 ];
 
 const FOOTER_WORKSPACES = [
@@ -719,10 +816,10 @@ function NavLink({ href, label, onClick, dark, accent }) {
         onClick?.(e);
       }}
       style={{ '--nav-accent': accent }}
-      className={`landing-nav-link group relative shrink-0 rounded-2xl px-3 py-2 text-[13px] transition-all duration-300 sm:px-4 sm:text-sm ${
+      className={`landing-nav-link group relative min-w-0 rounded-2xl px-3 py-2 text-[13px] transition-all duration-300 xl:px-3.5 xl:text-sm 2xl:px-4 ${
         dark
           ? 'font-medium text-white/90 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
-          : 'font-bold tracking-[0.14em] text-slate-700 hover:bg-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4d99]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white sm:tracking-[0.16em]'
+          : 'font-bold tracking-[0.1em] text-slate-700 hover:bg-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4d99]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white 2xl:tracking-[0.14em]'
       }`}
     >
       <NavWords label={label} />
@@ -776,7 +873,7 @@ export default function Landing() {
           animate={{ opacity: 1, y: 0 }}
           className="landing-header-inner mx-auto w-full max-w-[1440px] px-5 py-3.5 lg:px-12 lg:py-4 xl:px-14"
         >
-          <motion.div className="grid w-full grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[minmax(10rem,1fr)_minmax(36rem,56rem)_minmax(10rem,1fr)] lg:gap-8 xl:gap-10">
+          <motion.div className="grid w-full grid-cols-[1fr_auto] items-center gap-4 xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:gap-8">
             {/* Logo — start */}
             <Link
               to="/"
@@ -831,7 +928,7 @@ export default function Landing() {
 
               <button
                 type="button"
-                className={`rounded-lg p-2 lg:hidden ${scrolled ? 'text-slate-700' : 'text-white'}`}
+                className={`rounded-lg p-2 xl:hidden ${scrolled ? 'text-slate-700' : 'text-white'}`}
                 aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
                 onClick={() => setMobileMenuOpen((o) => !o)}
               >
@@ -842,7 +939,7 @@ export default function Landing() {
         </motion.div>
 
         {mobileMenuOpen && (
-          <div className="landing-header-mobile border-t border-slate-200/80 bg-gradient-to-b from-white to-slate-50 px-5 py-5 shadow-xl lg:hidden">
+          <div className="landing-header-mobile border-t border-slate-200/80 bg-gradient-to-b from-white to-slate-50 px-5 py-5 shadow-xl xl:hidden">
             <nav className="flex flex-col gap-2">
               {navLinks.map((link) => (
                 <a
@@ -907,62 +1004,79 @@ export default function Landing() {
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto grid min-h-0 w-full max-w-[1280px] flex-1 grid-cols-1 content-center gap-12 overflow-y-auto overflow-x-hidden px-5 py-6 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-16 lg:px-10 lg:py-8"
+            className="mx-auto grid min-h-0 w-full max-w-[1280px] flex-1 grid-cols-1 content-center gap-12 overflow-y-auto overflow-x-hidden px-5 py-6 lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-12 lg:px-10 lg:py-8"
           >
             <motion.div className="max-w-xl lg:max-w-none">
             <h1 className="landing-hero-title mt-2 text-[2rem] font-extrabold leading-[1.1] tracking-[-0.025em] sm:text-4xl lg:text-[2.75rem] xl:text-[3rem]">
-              <span className="text-slate-50">Engineering </span>
-              <span className="landing-hero-gradient-word">Intelligence</span>
-              <span className="text-slate-50"> Platform</span>
+              <span className="text-slate-50">Engineering Intelligence for </span>
+              <span className="landing-hero-gradient-word">Better Project Outcomes</span>
             </h1>
             <p className="landing-hero-tagline mt-5 max-w-xl text-pretty sm:mt-6">
-              Engineering Beyond Documents.
-              <br />
-              Intelligence Beyond Automation.
+              Transforming EPC Project Execution Through Intelligence.
             </p>
-            <p className="landing-hero-lead mt-4 max-w-xl text-pretty sm:mt-5">
-              PETROLENZ™ transforms how industrial and engineering projects are reviewed,
-              validated, optimized, and executed—connecting knowledge, data, and intelligent
-              decisions in one ecosystem.
+            <p className="landing-hero-lead mt-4 text-pretty sm:mt-5">
+              Modern engineering and capital projects generate enormous volumes of technical
+              documents, data, and operational knowledge, yet critical decisions are often made
+              using fragmented information. PETROLENZ™, the EPC Intelligence Platform developed
+              by Petrokens, transforms this information into actionable insights to improve
+              quality, reduce risk, accelerate delivery, and enhance performance. Purpose-built
+              for EPC contractors, engineering consultants, and owner operators.
             </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a
+                href="mailto:info@petrolenz.com?subject=Petrolenz%20Demonstration%20Request"
+                className="landing-cta-gradient inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold text-white shadow-lg transition hover:gap-2.5"
+              >
+                Request Petrolenz Demonstration
+                <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
+              </a>
+              <a
+                href="#platform"
+                onClick={(e) => handleAnchorClick(e, '#platform')}
+                className="inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/15"
+              >
+                Explore Platform
+                <ChevronRight className="h-4 w-4 opacity-70" />
+              </a>
+            </div>
           </motion.div>
 
           {/* Intelligence Hub — single floating card */}
-          <div className="landing-perspective relative mx-auto hidden w-full max-w-md lg:mx-0 lg:mr-0 lg:block lg:max-w-[420px] lg:justify-self-end">
+          <div className="landing-perspective relative mx-auto hidden w-full max-w-sm lg:mx-0 lg:mr-0 lg:block lg:max-w-[340px] lg:justify-self-end">
             <div
               ref={heroHubTilt.ref}
               onMouseMove={heroHubTilt.onMove}
               onMouseLeave={heroHubTilt.onLeave}
-              className="landing-3d-card landing-hero-hub landing-hero-hub-glow rounded-3xl border border-[rgba(59,130,246,0.28)] bg-gradient-to-br from-[#1a2233]/92 to-[#151d2e]/95 p-6 shadow-2xl backdrop-blur-md sm:p-7"
+              className="landing-3d-card landing-hero-hub landing-hero-hub-glow rounded-2xl border border-[rgba(59,130,246,0.28)] bg-gradient-to-br from-[#1a2233]/92 to-[#151d2e]/95 p-4 shadow-2xl backdrop-blur-md sm:p-5"
             >
-              <div className="flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <h2 className="text-lg font-bold tracking-tight text-white sm:text-xl">Intelligence Hub</h2>
-                  <p className="mt-1.5 text-sm leading-snug text-white/45">
+                  <h2 className="text-base font-bold tracking-tight text-white sm:text-lg">Intelligence Hub</h2>
+                  <p className="mt-1 text-xs leading-snug text-white/45">
                     Orchestrate modules from one surface
                   </p>
                 </div>
-                <div className="flex w-fit shrink-0 items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
-                  <span className="text-[11px] font-semibold tracking-wide text-emerald-50/95">
+                <div className="flex w-fit shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
+                  <span className="text-[10px] font-semibold tracking-wide text-emerald-50/95">
                     3 Active syncs
                   </span>
                 </div>
               </div>
-              <ul className="mt-5 space-y-2">
+              <ul className="mt-4 space-y-2">
                 {intelligenceModules.slice(0, 2).map((m) => (
                   <li
                     key={m.num}
-                    className="group flex cursor-default items-start gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.04] px-3.5 py-3.5 transition hover:border-white/12 hover:bg-white/[0.07]"
+                    className="group flex cursor-default items-start gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.04] px-3 py-2.5 transition hover:border-white/12 hover:bg-white/[0.07]"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(59,130,246,0.22)] text-[#93c5fd] ring-1 ring-white/10">
-                      <m.icon className="h-[18px] w-[18px]" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[rgba(59,130,246,0.22)] text-[#93c5fd] ring-1 ring-white/10">
+                      <m.icon className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold leading-snug text-white">{m.title}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-white/48">{m.description}</p>
+                      <p className="text-[13px] font-semibold leading-snug text-white">{m.title}</p>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-white/48">{m.description}</p>
                     </div>
-                    <ChevronRight className="mt-1.5 h-4 w-4 shrink-0 text-white/30 transition group-hover:translate-x-0.5 group-hover:text-[#93c5fd]" />
+                    <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-white/30 transition group-hover:translate-x-0.5 group-hover:text-[#93c5fd]" />
                   </li>
                 ))}
               </ul>
@@ -1005,29 +1119,71 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* The Challenge */}
+      <section id="challenge" className="scroll-mt-28 bg-white py-16 sm:py-20">
+        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-center lg:gap-14">
+            <motion.div {...fadeUp}>
+              <SectionLabel>The challenge</SectionLabel>
+              <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:leading-tight">
+                Complex Projects Demand Better Intelligence
+              </h2>
+              <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
+                Engineering organizations must deliver projects faster, with higher quality, lower
+                risk, and greater cost certainty. However, teams face significant challenges.
+              </p>
+              <div className="mt-7 flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-5">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden />
+                <p className="text-sm leading-relaxed text-amber-900 sm:text-base">
+                  These challenges create rework, delays, and cost overruns.{' '}
+                  <strong className="font-semibold">The industry requires a new approach.</strong>
+                </p>
+              </div>
+            </motion.div>
+            <motion.ul
+              {...fadeUp}
+              transition={{ ...fadeUp.transition, delay: 0.08 }}
+              className="grid gap-3 sm:grid-cols-2"
+            >
+              {PROJECT_CHALLENGES.map((challenge) => (
+                <li
+                  key={challenge}
+                  className="flex items-start gap-3 rounded-xl border border-slate-200/90 bg-slate-50/80 px-4 py-3.5 text-sm font-medium leading-relaxed text-slate-700"
+                >
+                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#0b4d99]/60" aria-hidden />
+                  {challenge}
+                </li>
+              ))}
+            </motion.ul>
+          </div>
+        </div>
+      </section>
+
       {/* Platform — reference UI: headline + CTAs · vertical stepper · lifecycle dashboard · bar */}
       <section id="platform" className="landing-platform-section scroll-mt-28 py-16 sm:py-20 lg:py-24">
         <div className="landing-platform-shell mx-auto max-w-[1340px] px-5 lg:px-10">
           <div className="landing-showcase-grid">
             <motion.div {...fadeUp} className="landing-showcase-copy">
               <SectionLabel mutedLines tone="hero">
-                Unified platform
+                Introducing Petrolenz by Petrokens
               </SectionLabel>
               <h2 className="landing-showcase-heading mt-5 text-[1.85rem] font-bold tracking-[-0.025em] text-[color:var(--lp-hero-ink)] sm:text-[2rem] lg:text-[2.2rem]">
-                A unified platform for{' '}
-                <span className="text-[color:var(--lp-hero-accent)]">intelligent engineering</span>
+                One Integrated{' '}
+                <span className="text-[color:var(--lp-hero-accent)]">Intelligence Platform</span>
               </h2>
               <p className="mt-5 max-w-lg text-[1.02rem] leading-relaxed text-[color:var(--lp-hero-muted)]">
-                Connect engineering knowledge, project data, and intelligent decisions—purpose-built for
-                EPC contractors, asset owners, and industrial operators across the full lifecycle.
+                Petrolenz unifies engineering, procurement, construction, project, and decision
+                intelligence. It continuously analyzes project information, deliverables, revisions,
+                and schedules to provide greater visibility, confidence, and control—so teams identify
+                risks and improve quality before project performance is impacted.
               </p>
 
               <div className="landing-showcase-mini-cards mt-9">
                 {[
                   {
                     icon: Workflow,
-                    title: 'Full lifecycle',
-                    text: 'From concept through operations.',
+                    title: 'Greater visibility',
+                    text: 'Continuous analysis of deliverables, revisions, and schedules.',
                   },
                   {
                     icon: Network,
@@ -1036,8 +1192,8 @@ export default function Landing() {
                   },
                   {
                     icon: Link2,
-                    title: 'Actionable intelligence',
-                    text: 'Turn engineering data into next steps.',
+                    title: 'Earlier risk detection',
+                    text: 'Identify risks before performance is impacted.',
                   },
                 ].map((c) => (
                   <div key={c.title} className="landing-showcase-mini-card">
@@ -1260,13 +1416,13 @@ export default function Landing() {
             className="flex flex-col gap-8 border-b border-slate-200/90 pb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12"
           >
             <div className="max-w-2xl">
-              <SectionLabel>Intelligence modules</SectionLabel>
+              <SectionLabel>Platform capabilities</SectionLabel>
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.35rem] lg:leading-tight">
-                Current intelligence modules
+                Eight Intelligence Modules
               </h2>
               <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
-                Purpose-built applications for validation, consistency, impact analysis, and technical
-                evaluation across your engineering portfolio.
+                Built around core project delivery functions—from deliverable quality and technical
+                evaluation to risk prediction, project controls, and decision support.
               </p>
               <ul className="landing-modules-capability-row mt-6 flex flex-wrap gap-2">
                 {MODULE_CAPABILITY_PILLS.map(({ icon: PillIcon, label }) => (
@@ -1282,8 +1438,8 @@ export default function Landing() {
             </div>
             <div className="flex shrink-0 flex-col items-start gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end">
               <span className="landing-modules-stat-pill landing-modules-stat-pill--glow">
-                <span className="landing-modules-stat-pill__value">5</span>
-                <span className="landing-modules-stat-pill__label">Active modules</span>
+                <span className="landing-modules-stat-pill__value">8</span>
+                <span className="landing-modules-stat-pill__label">Intelligence modules</span>
               </span>
               <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
                 <span className="landing-modules-live-dot" aria-hidden />
@@ -1399,13 +1555,13 @@ export default function Landing() {
       <section id="ecosystem" className="landing-ecosystem-section scroll-mt-28 py-20 sm:py-28">
         <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
           <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
-            <SectionLabel>Expanding ecosystem</SectionLabel>
+            <SectionLabel>Intelligence framework</SectionLabel>
             <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-              Engineering intelligence across every domain
+              The Petrolenz Intelligence Framework
             </h2>
             <p className="mt-5 text-base text-slate-600 sm:text-lg">
-              Continuous development of new intelligent applications—from engineering and delivery to
-              procurement, construction, operations, and data &amp; AI.
+              Five interconnected intelligence domains supporting the complete project lifecycle—from
+              engineering and procurement through construction, project performance, and decisions.
             </p>
           </motion.div>
 
@@ -1413,17 +1569,49 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Industries */}
+      <section id="industries" className="scroll-mt-28 bg-white py-16 sm:py-24">
+        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+          <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
+            <SectionLabel>Industries we serve</SectionLabel>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+              Purpose-Built for Engineering-Intensive Industries
+            </h2>
+            <p className="mt-5 text-base text-slate-600 sm:text-lg">
+              Built for complex industrial projects where quality, safety, reliability, and execution
+              certainty directly impact business performance.
+            </p>
+          </motion.div>
+
+          <motion.ul
+            {...fadeUp}
+            transition={{ ...fadeUp.transition, delay: 0.08 }}
+            className="mt-10 flex flex-wrap justify-center gap-3"
+          >
+            {INDUSTRIES_SERVED.map((industry) => (
+              <li
+                key={industry}
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-slate-50/80 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#0b4d99]/30 hover:bg-white hover:text-[#0b4d99]"
+              >
+                <Globe2 className="h-4 w-4 text-[#0b4d99]/70" strokeWidth={2} aria-hidden />
+                {industry}
+              </li>
+            ))}
+          </motion.ul>
+        </div>
+      </section>
+
       {/* Capabilities */}
       <section id="capabilities" className="landing-capabilities-section scroll-mt-28 py-20 sm:py-28">
         <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
           <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
-            <SectionLabel>Capabilities</SectionLabel>
+            <SectionLabel>Technology</SectionLabel>
             <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-              Platform capabilities
+              Enterprise Technology Built for Project Intelligence
             </h2>
             <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
-              Enterprise-grade infrastructure for multidisciplinary teams—secure, scalable, and ready
-              for cloud deployment.
+              Most systems store information—Petrolenz understands it. Transform information into
+              intelligence, intelligence into decisions, and decisions into project performance.
             </p>
           </motion.div>
 
@@ -1446,8 +1634,8 @@ export default function Landing() {
                     </span>
                   </div>
                   <p className="mt-5 text-sm leading-relaxed text-slate-600">
-                    Built for engineering, procurement, and delivery teams who need one trusted
-                    intelligence layer.
+                    Petrolenz operates as an intelligence layer above existing systems—extracting
+                    knowledge without replacing established tools.
                   </p>
                 </div>
 
@@ -1509,10 +1697,10 @@ export default function Landing() {
                 <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 pb-5">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                      What&apos;s included
+                      Core technology features
                     </p>
                     <p className="mt-1 text-sm text-slate-600">
-                      Everything you need to run QA/QC and TBE/TQ on one platform.
+                      Enterprise-ready intelligence, security, governance, and deployment flexibility.
                     </p>
                   </div>
                   <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-500">
@@ -1546,6 +1734,78 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Platform impact */}
+      <section id="impact" className="scroll-mt-28 bg-white py-16 sm:py-24">
+        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+          <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
+            <SectionLabel>Platform impact</SectionLabel>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+              Delivering Measurable Business Outcomes
+            </h2>
+            <p className="mt-5 text-base text-slate-600 sm:text-lg">
+              Petrolenz is designed to deliver quantifiable improvements across engineering,
+              procurement, and construction—reducing effort, rework, and risk at every stage.
+            </p>
+          </motion.div>
+
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            {PLATFORM_IMPACT_METRICS.map((metric, i) => {
+              const MetricIcon = metric.icon;
+              return (
+                <motion.article
+                  key={metric.label}
+                  {...fadeUp}
+                  transition={{ ...fadeUp.transition, delay: 0.06 + i * 0.05 }}
+                  className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.12)] transition hover:shadow-[0_18px_44px_-20px_rgba(15,23,42,0.2)] sm:p-7"
+                >
+                  <span
+                    className="absolute inset-x-0 top-0 h-1"
+                    style={{ background: metric.accent }}
+                    aria-hidden
+                  />
+                  <div
+                    className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full opacity-70 blur-2xl"
+                    style={{ background: metric.accentSoft }}
+                    aria-hidden
+                  />
+                  <div className="relative flex items-start justify-between gap-3">
+                    <p
+                      className="text-3xl font-extrabold tracking-tight sm:text-[2.1rem]"
+                      style={{ color: metric.accent }}
+                    >
+                      {metric.value}
+                    </p>
+                    <span
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-sm transition duration-300 group-hover:scale-105"
+                      style={{ backgroundColor: metric.accentSoft, color: metric.accent }}
+                    >
+                      <MetricIcon className="h-5 w-5" strokeWidth={2} aria-hidden />
+                    </span>
+                  </div>
+                  <p className="relative mt-3 text-sm font-semibold leading-snug text-slate-800 sm:text-[0.9375rem]">
+                    {metric.label}
+                  </p>
+                </motion.article>
+              );
+            })}
+          </div>
+
+          <motion.div
+            {...fadeUp}
+            transition={{ ...fadeUp.transition, delay: 0.2 }}
+            className="mt-8 flex flex-col items-center gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-[#0b4d99]/[0.06] via-blue-50/80 to-cyan-50/60 px-6 py-6 text-center sm:flex-row sm:px-8 sm:text-left"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0b4d99] to-[#2563eb] text-white shadow-md">
+              <Sparkles className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+            </span>
+            <p className="text-sm font-medium leading-relaxed text-slate-800 sm:text-base">
+              <strong className="font-bold text-[#0b4d99]">Significant improvement</strong> in
+              project visibility, schedule predictability, and decision confidence.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
       {/* Why */}
       <section id="why" className="landing-why-section scroll-mt-28 py-16 sm:py-24">
         <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
@@ -1560,21 +1820,22 @@ export default function Landing() {
               <div className="text-center lg:text-left">
                 <SectionLabel dark>Why Petrolenz</SectionLabel>
                 <h2 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.35rem] lg:leading-tight">
-                  Engineering teams should spend less time checking—and more time engineering.
+                  Built by engineers, for engineering organizations.
                 </h2>
                 <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-300 lg:mx-0 lg:text-lg">
-                  PETROLENZ converts engineering data into actionable intelligence—helping
-                  organizations deliver faster, improve quality, reduce rework, and make better
-                  technical decisions.
+                  Unlike generic enterprise software, Petrolenz is developed by Petrokens around
+                  real-world engineering workflows, multidisciplinary coordination, and construction
+                  challenges—reflecting decades of industry experience to ensure measurable business
+                  value.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                  <Link
-                    to="/login"
+                  <a
+                    href="mailto:info@petrolenz.com?subject=Petrolenz%20Demonstration%20Request"
                     className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-slate-900 shadow-lg shadow-black/20 transition hover:bg-slate-100"
                   >
-                    Get started
+                    Request demonstration
                     <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
+                  </a>
                   <a
                     href="#modules"
                     onClick={(e) => handleAnchorClick(e, '#modules')}
@@ -1613,9 +1874,13 @@ export default function Landing() {
               <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-center text-xs font-medium text-slate-400 sm:justify-between sm:text-left">
                 <span className="inline-flex items-center gap-2">
                   <Brain className="h-4 w-4 text-[#7eb8ff]" aria-hidden />
-                  AI-powered engineering intelligence
+                  Executive perspective
                 </span>
-                <span>Trusted by multidisciplinary teams worldwide</span>
+                <span className="max-w-2xl">
+                  The future of project delivery depends on converting engineering information into
+                  actionable intelligence—connecting knowledge, controls, and readiness for
+                  successful delivery in complex environments.
+                </span>
               </div>
             </div>
           </motion.div>
@@ -1636,12 +1901,12 @@ export default function Landing() {
               <div className="text-center lg:text-left">
                 <img src={logo} alt="Petrokens" className="mx-auto h-12 w-auto sm:h-[3.25rem] lg:mx-0" />
                 <h2 className="mt-6 text-2xl font-bold tracking-tight sm:text-3xl lg:text-[2rem] lg:leading-tight">
-                  One platform.
-                  <span className="block sm:inline sm:ml-1">Unlimited engineering intelligence.</span>
+                  Ready to Transform
+                  <span className="block sm:inline sm:ml-1">Project Execution?</span>
                 </h2>
                 <p className="landing-footer-muted mx-auto mt-4 max-w-lg text-sm leading-relaxed sm:text-base lg:mx-0">
-                  Sign in to run QA/QC validation, TBE/TQ evaluation, and cross-discipline intelligence
-                  on a single enterprise workspace.
+                  Request a personalized Petrolenz demonstration today—and see how the EPC
+                  Intelligence Platform improves quality, reduces risk, and accelerates delivery.
                 </p>
                 <ul className="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
                   {FOOTER_WORKSPACES.map((ws) => (
@@ -1662,25 +1927,28 @@ export default function Landing() {
 
               <div className="flex flex-col items-center gap-4 lg:items-stretch">
                 <div className="landing-footer-cta-card w-full max-w-md rounded-2xl border border-slate-200/90 bg-gradient-to-br from-slate-50 to-blue-50/50 p-6 text-center lg:max-w-none lg:text-left">
-                  <p className="text-sm font-semibold">Ready to get started?</p>
+                  <p className="text-sm font-semibold">Start the conversation</p>
                   <p className="landing-footer-muted mt-1 text-xs">
-                    Access your engineering intelligence workspace in seconds.
+                    Email{' '}
+                    <a href="mailto:info@petrolenz.com" className="font-semibold underline">
+                      info@petrolenz.com
+                    </a>{' '}
+                    or sign in to your workspace.
                   </p>
-                  <Link
-                    to="/login"
+                  <a
+                    href="mailto:info@petrolenz.com?subject=Petrolenz%20Demonstration%20Request"
                     className="landing-footer-cta-btn mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:gap-2.5 sm:w-auto lg:w-full"
                   >
-                    Sign in to the platform
+                    Request Petrolenz Demo
                     <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
-                  <a
-                    href="#top"
-                    onClick={(e) => handleAnchorClick(e, '#top')}
+                  </a>
+                  <Link
+                    to="/login"
                     className="landing-footer-cta-secondary mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border bg-white px-5 py-2.5 text-sm font-medium transition lg:w-full"
                   >
-                    Back to top
-                    <ChevronRight className="h-4 w-4 rotate-[-90deg] opacity-60" aria-hidden />
-                  </a>
+                    Sign in to the platform
+                    <ChevronRight className="h-4 w-4 opacity-60" aria-hidden />
+                  </Link>
                 </div>
               </div>
             </div>
@@ -1707,10 +1975,16 @@ export default function Landing() {
                 </nav>
                 <div className="flex flex-col gap-2 text-center sm:items-end sm:text-right lg:text-right">
                   <p className="landing-footer-muted text-xs leading-relaxed">
-                    AI-powered QA/QC · TBE/TQ · Engineering intelligence
+                    Developed by Petrokens · Chennai, India ·{' '}
+                    <a href="mailto:info@petrolenz.com" className="font-medium underline">
+                      info@petrolenz.com
+                    </a>
+                  </p>
+                  <p className="landing-footer-muted text-xs leading-relaxed">
+                    Global coverage: Middle East · Asia Pacific · Europe · Africa · Americas
                   </p>
                   <p className="landing-footer-muted text-xs">
-                    © {new Date().getFullYear()} Petrokens. PETROLENZ™ Engineering Intelligence
+                    © {new Date().getFullYear()} Petrokens. PETROLENZ™ — The EPC Intelligence
                     Platform.
                   </p>
                 </div>
