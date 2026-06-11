@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { FileDiff, FileStack, Home, Info, LayoutDashboard, Moon, Settings, Sun, User } from 'lucide-react';
+import { FileDiff, FileStack, Home, LayoutDashboard, Moon, Sun } from 'lucide-react';
 import {
   REVISION_IMPACT_DASHBOARD,
   REVISION_IMPACT_REPORTS,
-  REVISION_IMPACT_BASE,
   DASHBOARD_HUB,
-  MAIN_INFO,
-  MAIN_SETTINGS,
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
@@ -83,18 +80,6 @@ export default function RevisionImpactSidebar() {
         <NavLink to={DASHBOARD_HUB} end className={navClass}>
           <Home className="h-[18px] w-[18px] shrink-0 opacity-90" />
           Back to main page
-        </NavLink>
-        <NavLink to={`${REVISION_IMPACT_BASE}/profile`} className={navClass}>
-          <User className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          Profile
-        </NavLink>
-        <NavLink to={MAIN_SETTINGS} className={navClass}>
-          <Settings className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          Settings
-        </NavLink>
-        <NavLink to={MAIN_INFO} className={navClass}>
-          <Info className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          About
         </NavLink>
       </nav>
 

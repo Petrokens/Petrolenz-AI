@@ -7,13 +7,11 @@ import {
   Moon,
   Sun,
   Upload,
-  Workflow,
 } from 'lucide-react';
 import {
   CROSS_DOC_DASHBOARD,
   CROSS_DOC_REPORTS,
   CROSS_DOC_UPLOAD,
-  CROSS_DOC_WORKFLOW,
   DASHBOARD_HUB,
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
@@ -31,7 +29,6 @@ const navItems = [
   { to: CROSS_DOC_DASHBOARD, end: true, label: 'Dashboard', icon: LayoutDashboard },
   { to: CROSS_DOC_UPLOAD, end: true, label: 'Upload & scan', icon: Upload },
   { to: CROSS_DOC_REPORTS, end: false, label: 'Reports', icon: FileStack },
-  { to: CROSS_DOC_WORKFLOW, end: true, label: 'Workflow', icon: Workflow },
 ];
 
 export default function CrossDocSidebar() {

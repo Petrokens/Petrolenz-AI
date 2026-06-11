@@ -16,8 +16,11 @@ import { Outlet } from 'react-router-dom';
 import { useDashboardTheme } from '@/lib/useDashboardTheme';
 import {
   isConstructabilityWorkspace,
+  isEciCopilotWorkspace,
   isEciWorkspace,
+  isPciCopilotWorkspace,
   isPciWorkspace,
+  isPriCopilotWorkspace,
   isPriWorkspace,
   isRevisionImpactWorkspace,
   isCrossDocWorkspace,
@@ -38,8 +41,12 @@ export default function DashboardLayout() {
   const constructabilityShell = isConstructabilityWorkspace(pathname);
   const revisionImpactShell = isRevisionImpactWorkspace(pathname);
   const eciShell = isEciWorkspace(pathname);
+  const eciCopilotShell = isEciCopilotWorkspace(pathname);
   const pciShell = isPciWorkspace(pathname);
+  const pciCopilotShell = isPciCopilotWorkspace(pathname);
   const priShell = isPriWorkspace(pathname);
+  const priCopilotShell = isPriCopilotWorkspace(pathname);
+  const productCopilotShell = eciCopilotShell || pciCopilotShell || priCopilotShell;
   let sidebar;
   if (isMainDashboardShell(pathname)) {
     sidebar = <MasterHubSidebar />;
@@ -74,12 +81,24 @@ export default function DashboardLayout() {
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <Topbar />
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-              <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#f8f9fa] px-4 py-5 sm:px-6 sm:py-6 dark:bg-dash-bg">
+              <main
+                className={
+                  productCopilotShell
+                    ? `flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
+                        eciCopilotShell
+                          ? 'bg-gradient-to-br from-indigo-50/90 via-white to-blue-50/70 dark:from-indigo-950/40 dark:via-zinc-950 dark:to-blue-950/30'
+                          : pciCopilotShell
+                            ? 'bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/70 dark:from-emerald-950/40 dark:via-zinc-950 dark:to-teal-950/30'
+                            : 'bg-gradient-to-br from-rose-50/80 via-white to-orange-50/60 dark:from-rose-950/30 dark:via-zinc-950 dark:to-orange-950/20'
+                      }`
+                    : 'min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#f8f9fa] px-4 py-5 sm:px-6 sm:py-6 dark:bg-dash-bg'
+                }
+              >
                 <Outlet />
               </main>
               {showTbeTqLogRail ? <TbeTqRightRail /> : null}
             </div>
-            <DashboardFooter />
+            {productCopilotShell ? null : <DashboardFooter />}
           </div>
         </div>
         </SidebarDrawerProvider>

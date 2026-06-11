@@ -290,6 +290,7 @@ function AppRoutesInner() {
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<EciDashboard />} />
           <Route path="workspace" element={<EciWorkspacePage />} />
+          <Route path="workspace/:sessionId" element={<EciWorkspacePage />} />
           <Route path="reports" element={<EciReports />} />
           <Route path="profile" element={<Profile />} />
         </Route>
@@ -298,6 +299,7 @@ function AppRoutesInner() {
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<PciDashboard />} />
           <Route path="workspace" element={<PciWorkspacePage />} />
+          <Route path="workspace/:sessionId" element={<PciWorkspacePage />} />
           <Route path="reports" element={<PciReports />} />
           <Route path="profile" element={<Profile />} />
         </Route>
@@ -306,6 +308,7 @@ function AppRoutesInner() {
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<PriDashboard />} />
           <Route path="workspace" element={<PriWorkspacePage />} />
+          <Route path="workspace/:sessionId" element={<PriWorkspacePage />} />
           <Route path="reports" element={<PriReports />} />
           <Route path="profile" element={<Profile />} />
         </Route>

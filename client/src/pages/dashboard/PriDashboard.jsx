@@ -62,7 +62,7 @@ const PHILOSOPHY = [
 
 export default function PriDashboard() {
   return (
-    <div className="mx-auto w-full max-w-[min(100%,80rem)] space-y-8 pb-12">
+    <div className="w-full space-y-8 pb-12">
       <header className="relative overflow-hidden rounded-2xl border border-rose-200/70 bg-gradient-to-br from-rose-50/90 via-white to-orange-50/70 p-6 shadow-sm dark:border-rose-900/50 dark:from-rose-950/40 dark:via-zinc-950 dark:to-orange-950/30 sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-rose-400/15 blur-3xl" aria-hidden />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">

@@ -19,6 +19,7 @@ import {
   isRevisionImpactWorkspace,
   isCrossDocWorkspace,
   isMainDashboardShell,
+  isQaQcWorkspace,
   isTbeTqWorkspace,
   CONSTRUCTABILITY_DASHBOARD,
   ECI_DASHBOARD,
@@ -76,6 +77,7 @@ export default function Topbar() {
   const priWorkspace =
     pri && (pathname === PRI_WORKSPACE || pathname === `${PRI_WORKSPACE}/` || pathname.startsWith(`${PRI_WORKSPACE}/`));
   const productWorkspace = tbeTq || crossDoc || constructability || revisionImpact || eci || pci || pri;
+  const qaQcShell = isQaQcWorkspace(pathname);
   const hubLightChrome = isMainDashboardShell(pathname);
   const { logout } = useSessionAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -579,7 +581,7 @@ export default function Topbar() {
         </div>
 
         <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none md:flex-1">
-          {crossDoc || constructability || revisionImpact || eci || pci || pri ? (
+          {eci || pci || pri ? (
             <button
               type="button"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-[#dbe4f0] bg-white text-[#4a5563] transition hover:bg-[#f8fafc] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
@@ -602,7 +604,7 @@ export default function Topbar() {
               </span>
             ) : null}
           </button>
-          {!crossDoc && !constructability && !revisionImpact && !eci && !pci && !pri ? (
+          {!crossDoc && !constructability && !revisionImpact && !eci && !pci && !pri && !tbeTq ? (
           <div className="relative" ref={menuRef}>
             <button
               type="button"
@@ -680,49 +682,51 @@ export default function Topbar() {
           </span>
         </button>
 
-        <div className="relative" ref={menuRef}>
-          <button
-            type="button"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-label="Open user menu"
-            title={user ? user.username : 'User menu'}
-            className={`flex h-9 w-9 items-center justify-center ${avatarBtn}`}
-          >
-            <UserCircle2 size={18} />
-          </button>
+        {!qaQcShell ? (
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="Open user menu"
+              title={user ? user.username : 'User menu'}
+              className={`flex h-9 w-9 items-center justify-center ${avatarBtn}`}
+            >
+              <UserCircle2 size={18} />
+            </button>
 
-          {menuOpen && (
-            <div className={`absolute right-0 z-50 mt-2 w-48 rounded-xl ${menuPanel}`}>
-              <button
-                type="button"
-                onClick={() => {
-                  navigate(`${base}/profile`);
-                  setMenuOpen(false);
-                }}
-                className={`w-full px-4 py-2 text-left transition ${menuItem}`}
-              >
-                Profile
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  navigate(`${base}/settings`);
-                  setMenuOpen(false);
-                }}
-                className={`w-full px-4 py-2 text-left transition ${menuItem}`}
-              >
-                Settings
-              </button>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full px-4 py-2 text-left text-red-600 transition hover:bg-red-50 dark:hover:bg-red-900"
-              >
-                Logout
-              </button>
-            </div>
-          )}
-        </div>
+            {menuOpen && (
+              <div className={`absolute right-0 z-50 mt-2 w-48 rounded-xl ${menuPanel}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigate(`${base}/profile`);
+                    setMenuOpen(false);
+                  }}
+                  className={`w-full px-4 py-2 text-left transition ${menuItem}`}
+                >
+                  Profile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigate(`${base}/settings`);
+                    setMenuOpen(false);
+                  }}
+                  className={`w-full px-4 py-2 text-left transition ${menuItem}`}
+                >
+                  Settings
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full px-4 py-2 text-left text-red-600 transition hover:bg-red-50 dark:hover:bg-red-900"
+                >
+                  Logout
+                </button>
+              </div>
+            )}
+          </div>
+        ) : null}
       </div>
     </header>
   );

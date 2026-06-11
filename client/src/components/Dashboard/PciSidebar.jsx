@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { FileStack, Gauge, Home, Info, LayoutDashboard, MessageSquare, Moon, Settings, Sun, User } from 'lucide-react';
+import { FileStack, Gauge, Home, LayoutDashboard, MessageSquare, Moon, Sun } from 'lucide-react';
 import {
   DASHBOARD_HUB,
-  MAIN_INFO,
-  MAIN_SETTINGS,
-  PCI_BASE,
   PCI_DASHBOARD,
   PCI_REPORTS,
   PCI_WORKSPACE,
@@ -88,18 +85,6 @@ export default function PciSidebar() {
         <NavLink to={DASHBOARD_HUB} end className={navClass}>
           <Home className="h-[18px] w-[18px] shrink-0 opacity-90" />
           Back to main page
-        </NavLink>
-        <NavLink to={`${PCI_BASE}/profile`} className={navClass}>
-          <User className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          Profile
-        </NavLink>
-        <NavLink to={MAIN_SETTINGS} className={navClass}>
-          <Settings className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          Settings
-        </NavLink>
-        <NavLink to={MAIN_INFO} className={navClass}>
-          <Info className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          About
         </NavLink>
       </nav>
 

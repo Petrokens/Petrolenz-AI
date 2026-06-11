@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { FileStack, HardHat, Home, Info, LayoutDashboard, Moon, Settings, Sun, User } from 'lucide-react';
+import { FileStack, HardHat, Home, LayoutDashboard, Moon, Sun } from 'lucide-react';
 import {
   CONSTRUCTABILITY_DASHBOARD,
   CONSTRUCTABILITY_REPORTS,
   DASHBOARD_HUB,
-  MAIN_INFO,
-  MAIN_SETTINGS,
-  CONSTRUCTABILITY_BASE,
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
@@ -83,18 +80,6 @@ export default function ConstructabilitySidebar() {
         <NavLink to={DASHBOARD_HUB} end className={navClass}>
           <Home className="h-[18px] w-[18px] shrink-0 opacity-90" />
           Back to main page
-        </NavLink>
-        <NavLink to={`${CONSTRUCTABILITY_BASE}/profile`} className={navClass}>
-          <User className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          Profile
-        </NavLink>
-        <NavLink to={MAIN_SETTINGS} className={navClass}>
-          <Settings className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          Settings
-        </NavLink>
-        <NavLink to={MAIN_INFO} className={navClass}>
-          <Info className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          About
         </NavLink>
       </nav>
 

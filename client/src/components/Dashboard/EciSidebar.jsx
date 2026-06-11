@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Brain, FileStack, Home, Info, LayoutDashboard, MessageSquare, Moon, Settings, Sun, User } from 'lucide-react';
+import { Brain, FileStack, Home, LayoutDashboard, MessageSquare, Moon, Sun } from 'lucide-react';
 import {
   DASHBOARD_HUB,
-  ECI_BASE,
   ECI_DASHBOARD,
   ECI_REPORTS,
   ECI_WORKSPACE,
-  MAIN_INFO,
-  MAIN_SETTINGS,
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
@@ -88,18 +85,6 @@ export default function EciSidebar() {
         <NavLink to={DASHBOARD_HUB} end className={navClass}>
           <Home className="h-[18px] w-[18px] shrink-0 opacity-90" />
           Back to main page
-        </NavLink>
-        <NavLink to={`${ECI_BASE}/profile`} className={navClass}>
-          <User className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          Profile
-        </NavLink>
-        <NavLink to={MAIN_SETTINGS} className={navClass}>
-          <Settings className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          Settings
-        </NavLink>
-        <NavLink to={MAIN_INFO} className={navClass}>
-          <Info className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          About
         </NavLink>
       </nav>
 

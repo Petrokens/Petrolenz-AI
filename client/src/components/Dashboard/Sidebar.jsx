@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { DASHBOARD_HUB, QA_QC_BASE, isQaQcWorkspace, MAIN_INFO, MAIN_AUDIT_LOG } from '@/lib/dashboardPaths';
+import { DASHBOARD_HUB, QA_QC_BASE, isQaQcWorkspace, MAIN_AUDIT_LOG } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW, BRAND_TAGLINE } from '@/lib/brandCopy';
 import { getSidebarData } from '@/services/sidebarService';
 
@@ -81,7 +81,8 @@ function stripHubNavFromWorkspaceItems(items) {
     if (HUB_ONLY_PATHS.has(path)) return false;
     if (isTbeTqSidebarItem(item)) return false;
     const L = (item.label || '').toLowerCase();
-    if (['products', 'profile', 'settings'].includes(L)) return false;
+    if (['products', 'profile', 'settings', 'info'].includes(L)) return false;
+    if (/\/info$/.test(path)) return false;
     return true;
   });
 }
@@ -97,18 +98,7 @@ export default function Sidebar() {
     const stripped = sidebarSections.map((section) => {
       const title = (section.title || '').toLowerCase();
       if (title !== 'workspace') return section;
-      let items = stripHubNavFromWorkspaceItems(section.items);
-      const hasInfo = items.some((i) => i.path === MAIN_INFO);
-      if (!hasInfo) {
-        items = [
-          ...items,
-          {
-            label: 'Info',
-            path: MAIN_INFO,
-            icon: getIconComponent('info'),
-          },
-        ];
-      }
+      const items = stripHubNavFromWorkspaceItems(section.items);
       return { ...section, items };
     });
 

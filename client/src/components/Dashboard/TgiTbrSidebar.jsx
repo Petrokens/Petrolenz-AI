@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { FileStack, Home, Info, LayoutDashboard, Moon, Settings, Sun, User } from 'lucide-react';
-import { DASHBOARD_HUB, TBE_TQ_BASE, TBE_TQ_DASHBOARD, TBE_TQ_REPORTS, MAIN_SETTINGS, MAIN_INFO } from '@/lib/dashboardPaths';
+import { FileStack, Home, LayoutDashboard, Moon, Sun } from 'lucide-react';
+import { DASHBOARD_HUB, TBE_TQ_DASHBOARD, TBE_TQ_REPORTS } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
 
@@ -68,18 +68,6 @@ export default function TgiTbrSidebar() {
         <NavLink to={DASHBOARD_HUB} end className={navClass}>
           <Home className="h-[18px] w-[18px] shrink-0 opacity-80" />
           Back to main page
-        </NavLink>
-        <NavLink to={`${TBE_TQ_BASE}/profile`} className={navClass}>
-          <User className="h-[18px] w-[18px] shrink-0 opacity-80" />
-          Profile
-        </NavLink>
-        <NavLink to={MAIN_SETTINGS} className={navClass}>
-          <Settings className="h-[18px] w-[18px] shrink-0 opacity-80" />
-          Settings
-        </NavLink>
-        <NavLink to={MAIN_INFO} className={navClass}>
-          <Info className="h-[18px] w-[18px] shrink-0 opacity-80" />
-          Info
         </NavLink>
       </nav>
 

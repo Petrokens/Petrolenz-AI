@@ -62,7 +62,7 @@ const PHILOSOPHY = [
 
 export default function PciDashboard() {
   return (
-    <div className="mx-auto w-full max-w-[min(100%,80rem)] space-y-8 pb-12">
+    <div className="w-full space-y-8 pb-12">
       <header className="relative overflow-hidden rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/70 p-6 shadow-sm dark:border-emerald-900/50 dark:from-emerald-950/40 dark:via-zinc-950 dark:to-teal-950/30 sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">

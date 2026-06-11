@@ -58,6 +58,11 @@ export const ECI_DASHBOARD = `${ECI_BASE}/dashboard`;
 /** ECI copilot chat workspace. */
 export const ECI_WORKSPACE = `${ECI_BASE}/workspace`;
 
+/** ECI workspace URL for a stored session. */
+export function eciWorkspacePath(sessionId) {
+  return sessionId ? `${ECI_WORKSPACE}/${sessionId}` : ECI_WORKSPACE;
+}
+
 /** Saved ECI sessions and deliverables. */
 export const ECI_REPORTS = `${ECI_BASE}/reports`;
 
@@ -70,6 +75,11 @@ export const PCI_DASHBOARD = `${PCI_BASE}/dashboard`;
 /** PCI project controls analysis workspace. */
 export const PCI_WORKSPACE = `${PCI_BASE}/workspace`;
 
+/** PCI workspace URL for a stored session. */
+export function pciWorkspacePath(sessionId) {
+  return sessionId ? `${PCI_WORKSPACE}/${sessionId}` : PCI_WORKSPACE;
+}
+
 /** Saved PCI analyses and reports. */
 export const PCI_REPORTS = `${PCI_BASE}/reports`;
 
@@ -81,6 +91,11 @@ export const PRI_DASHBOARD = `${PRI_BASE}/dashboard`;
 
 /** PRI risk analysis workspace. */
 export const PRI_WORKSPACE = `${PRI_BASE}/workspace`;
+
+/** PRI workspace URL for a stored session. */
+export function priWorkspacePath(sessionId) {
+  return sessionId ? `${PRI_WORKSPACE}/${sessionId}` : PRI_WORKSPACE;
+}
 
 /** Saved PRI risk reports. */
 export const PRI_REPORTS = `${PRI_BASE}/reports`;
@@ -158,12 +173,39 @@ export function isEciWorkspace(pathname) {
   return pathname.startsWith(`${ECI_BASE}/`) || pathname === ECI_BASE;
 }
 
+/** ECI copilot chat workspace (full-screen shell). */
+export function isEciCopilotWorkspace(pathname) {
+  return (
+    pathname === ECI_WORKSPACE ||
+    pathname === `${ECI_WORKSPACE}/` ||
+    pathname.startsWith(`${ECI_WORKSPACE}/`)
+  );
+}
+
 export function isPciWorkspace(pathname) {
   return pathname.startsWith(`${PCI_BASE}/`) || pathname === PCI_BASE;
 }
 
+/** PCI controls workspace (full-screen shell). */
+export function isPciCopilotWorkspace(pathname) {
+  return (
+    pathname === PCI_WORKSPACE ||
+    pathname === `${PCI_WORKSPACE}/` ||
+    pathname.startsWith(`${PCI_WORKSPACE}/`)
+  );
+}
+
 export function isPriWorkspace(pathname) {
   return pathname.startsWith(`${PRI_BASE}/`) || pathname === PRI_BASE;
+}
+
+/** PRI risk workspace (full-screen shell). */
+export function isPriCopilotWorkspace(pathname) {
+  return (
+    pathname === PRI_WORKSPACE ||
+    pathname === `${PRI_WORKSPACE}/` ||
+    pathname.startsWith(`${PRI_WORKSPACE}/`)
+  );
 }
 
 export function isQaQcWorkspace(pathname) {
