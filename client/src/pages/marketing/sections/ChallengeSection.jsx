@@ -5,7 +5,7 @@ import { SectionLabel } from '../components/SectionLabel';
 import { PROJECT_CHALLENGES } from '../data';
 
 export function ChallengeSection() {
-  return (
+  return ( 
     <section id="the-challenge" className="scroll-mt-28 bg-white py-16 sm:py-24">
       <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
         <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
