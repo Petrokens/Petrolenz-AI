@@ -1,12 +1,10 @@
 import MarketingLayout from './MarketingLayout';
-import { EcosystemSection } from './sections/EcosystemSection';
-import { SolutionsModulesSection } from './sections/SolutionsModulesSection';
+import { SolutionsSection } from './sections/SolutionsSection';
 
 export default function Solutions() {
   return (
-    <MarketingLayout>
-      <SolutionsModulesSection />
-      <EcosystemSection />
+    <MarketingLayout showBanner={false}>
+      <SolutionsSection />
     </MarketingLayout>
   );
 }

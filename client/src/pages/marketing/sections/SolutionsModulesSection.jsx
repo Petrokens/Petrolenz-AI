@@ -59,11 +59,12 @@ export function SolutionsModulesSection() {
             <div className="max-w-2xl">
               <SectionLabel>Platform capabilities</SectionLabel>
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.35rem] lg:leading-tight">
-                Eight Intelligence Modules
+                Platform Capabilities &amp; Eight Intelligence Modules
               </h2>
               <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
                 Built around core project delivery functions—from deliverable quality and technical
-                evaluation to risk prediction, project controls, and decision support.
+                evaluation through cross-document consistency, revision impact, construction review,
+                risk prediction, project controls, and engineering decision support.
               </p>
               <ul className="landing-modules-capability-row mt-6 flex flex-wrap gap-2">
                 {MODULE_CAPABILITY_PILLS.map(({ icon: PillIcon, label }) => (

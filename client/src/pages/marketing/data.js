@@ -48,7 +48,7 @@ export const intelligenceModules = [
     num: '01',
     title: 'Deliverable Quality Intelligence (DQI)',
     description:
-      'Validates technical completeness and standards compliance of engineering deliverables before issue.',
+      'Validates technical completeness and standards compliance before issue.',
     featured: true,
     moduleKind: 'QA / QC',
     accent: 'blue',
@@ -68,7 +68,7 @@ export const intelligenceModules = [
     num: '02',
     title: 'Technical Evaluation Intelligence (TEI)',
     description:
-      'Accelerates procurement evaluations and vendor selection through intelligent compliance assessment.',
+      'Accelerates procurement evaluations and vendor selection via intelligent compliance assessment.',
     featured: true,
     moduleKind: 'TBE / TQ',
     accent: 'emerald',
@@ -88,7 +88,7 @@ export const intelligenceModules = [
     icon: Layers,
     num: '03',
     title: 'Cross Document Intelligence (CDI)',
-    description: 'Ensures consistency and eliminates hidden multidisciplinary conflicts across documentation.',
+    description: 'Ensures consistency and eliminates hidden multidisciplinary conflicts.',
     accent: 'violet',
     moduleKind: 'CDI',
     tags: ['Consistency', 'Multidisciplinary'],
@@ -252,7 +252,7 @@ export const PROJECT_CHALLENGES = [
   'Hidden design inconsistencies across documentation.',
   'Downstream impacts of design changes are hard to identify.',
   'Procurement evaluations require heavy specialist effort.',
-  'Construction issues that could have been identified earlier.',
+  'Construction issues could have been identified earlier.',
   'Risks recognized only after impacting performance.',
   'Valuable knowledge remains locked with individual experts.',
 ];
@@ -341,6 +341,21 @@ export const INDUSTRIES_DETAILED = [
 ];
 
 export const INDUSTRIES_SERVED = INDUSTRIES_DETAILED.map((industry) => industry.title);
+
+/** Home page industry chips — matches marketing copy */
+export const HOME_INDUSTRIES = [
+  'Oil & Gas',
+  'LNG',
+  'Refinery',
+  'Petrochemical',
+  'Offshore Facilities',
+  'Energy & Power',
+  'Marine & Shipbuilding',
+  'Hydrogen Projects',
+  'Carbon Capture & Storage',
+  'Renewable Energy',
+  'Industrial Infrastructure',
+];
 
 export const CAPABILITY_BADGES = [
   { icon: Shield, label: 'Secure', description: 'Role-based access & audit trails' },

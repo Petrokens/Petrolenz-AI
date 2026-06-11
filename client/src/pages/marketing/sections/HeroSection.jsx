@@ -52,11 +52,12 @@ export function HeroSection() {
             </p>
             <p className="landing-hero-lead mt-4 text-pretty sm:mt-5">
               Modern engineering and capital projects generate enormous volumes of technical
-              documents, data, and operational knowledge, yet critical decisions are often made
-              using fragmented information. PETROLENZ™, the EPC Intelligence Platform developed
-              by Petrokens, transforms this information into actionable insights to improve
-              quality, reduce risk, accelerate delivery, and enhance performance. Purpose-built
-              for EPC contractors, engineering consultants, and owner operators.
+              documents, data, and operational knowledge. Yet, critical decisions are often made
+              using fragmented information. Petrolenz, the EPC Intelligence Platform developed by
+              Petrokens, provides an integrated intelligence layer that transforms this information
+              into actionable insights. It enables organizations to improve quality, reduce risk,
+              accelerate delivery, and enhance performance. Purpose-built for EPC contractors,
+              engineering consultants, and owner operators.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a

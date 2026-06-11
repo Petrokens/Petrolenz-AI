@@ -45,8 +45,7 @@ export function MarketingFooter() {
                 Ready to transform project execution?
               </h2>
               <p className="landing-footer-muted mt-3 text-sm leading-relaxed sm:text-base">
-                Request a personalized Petrolenz demonstration and see how the EPC Intelligence
-                Platform improves quality, reduces risk, and accelerates delivery.
+                Request a personalized Petrolenz demonstration today.
               </p>
             </div>
             <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:min-w-[17rem]">
