@@ -11,7 +11,15 @@ import { PublicAuthRoute } from '@/components/auth/PublicAuthRoute';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 
 import LoginPage from '../feature/auth/pages/Login';
-import Landing from '@/pages/Landing';
+import Home from '@/pages/marketing/Home';
+import Platform from '@/pages/marketing/Platform';
+import Solutions from '@/pages/marketing/Solutions';
+import Industries from '@/pages/marketing/Industries';
+import WhyPetrolenz from '@/pages/marketing/WhyPetrolenz';
+import Technology from '@/pages/marketing/Technology';
+import Resources from '@/pages/marketing/Resources';
+import AboutUs from '@/pages/marketing/AboutUs';
+import ContactUs from '@/pages/marketing/ContactUs';
 import ForgotPasswordPage from '../feature/auth/pages/ForgotPassword';
 import CreateUserPage from '../feature/admin/pages/CreateUser';
 
@@ -115,7 +123,7 @@ function ProductNamespaceCaseRedirect({ targetPrefix }) {
   return <Navigate to={to} replace />;
 }
 
-function LandingRoute() {
+function MarketingRoute({ children }) {
   const { ready, authenticated } = useSessionAuth();
 
   if (!ready) {
@@ -130,7 +138,7 @@ function LandingRoute() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  return <Landing />;
+  return children;
 }
 
 function AppRoutesInner() {
@@ -333,7 +341,15 @@ function AppRoutesInner() {
         <Route path=":department/:id" element={<LegacyDeptChecklistRedirect />} />
       </Route>
 
-      <Route path="/" element={<LandingRoute />} />
+      <Route path="/" element={<MarketingRoute><Home /></MarketingRoute>} />
+      <Route path="/platform" element={<MarketingRoute><Platform /></MarketingRoute>} />
+      <Route path="/solutions" element={<MarketingRoute><Solutions /></MarketingRoute>} />
+      <Route path="/industries" element={<MarketingRoute><Industries /></MarketingRoute>} />
+      <Route path="/why-petrolenz" element={<MarketingRoute><WhyPetrolenz /></MarketingRoute>} />
+      <Route path="/technology" element={<MarketingRoute><Technology /></MarketingRoute>} />
+      <Route path="/resources" element={<MarketingRoute><Resources /></MarketingRoute>} />
+      <Route path="/about-us" element={<MarketingRoute><AboutUs /></MarketingRoute>} />
+      <Route path="/contact-us" element={<MarketingRoute><ContactUs /></MarketingRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
