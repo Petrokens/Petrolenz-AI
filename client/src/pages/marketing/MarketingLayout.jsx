@@ -35,8 +35,8 @@ function NavLink({ to, label, subtitle, onClick, dark, accent, isActive }) {
             : ''
         } ${
           dark
-            ? 'font-semibold uppercase tracking-[0.08em] text-white/90 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
-            : 'font-bold uppercase tracking-[0.08em] text-slate-700 hover:bg-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4d99]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white 2xl:tracking-[0.1em]'
+            ? 'font-black uppercase tracking-[0.05em] text-white/90 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+            : 'font-black uppercase tracking-[0.05em] text-slate-800 hover:bg-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4d99]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white 2xl:tracking-[0.07em]'
         }`}
       >
         <NavWords label={label} />
@@ -58,7 +58,7 @@ function NavLink({ to, label, subtitle, onClick, dark, accent, isActive }) {
           role="tooltip"
         >
           <p
-            className={`text-[11px] font-medium leading-snug ${
+            className={`text-[11px] font-bold leading-snug ${
               dark ? 'text-white/85' : 'text-slate-600'
             }`}
           >
@@ -96,10 +96,10 @@ export default function MarketingLayout({ children, showBanner = true }) {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="landing-page min-h-screen bg-[#f4f7fc] text-slate-900 antialiased"
+      className="landing-page font-sans min-h-screen bg-[#f4f7fc] text-slate-900 antialiased"
     >
       <header
-        className={`landing-header fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
+        className={`landing-header font-sans fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
           headerScrolled ? 'landing-header--scrolled' : 'landing-header--hero'
         }`}
       >
@@ -141,7 +141,7 @@ export default function MarketingLayout({ children, showBanner = true }) {
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="hidden sm:block">
                 <Link
                   to="/login"
-                  className={`landing-header-cta landing-glow-cta inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold transition ${
+                  className={`landing-header-cta landing-glow-cta inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-black transition ${
                     headerScrolled
                       ? 'landing-header-cta--scrolled text-white'
                       : 'bg-white text-slate-900 shadow-lg shadow-black/20 hover:bg-white/95'
@@ -187,12 +187,12 @@ export default function MarketingLayout({ children, showBanner = true }) {
                       style={{ backgroundColor: link.accent }}
                       aria-hidden
                     />
-                    <span className="text-sm font-bold uppercase tracking-[0.1em] text-slate-800">
+                    <span className="text-sm font-black uppercase tracking-[0.07em] text-slate-900">
                       <NavWords label={link.label} />
                     </span>
                   </span>
                   {link.subtitle ? (
-                    <span className="pl-5 text-xs font-medium leading-snug text-slate-500">
+                    <span className="pl-5 text-xs font-bold leading-snug text-slate-600">
                       {link.subtitle}
                     </span>
                   ) : null}
@@ -201,7 +201,7 @@ export default function MarketingLayout({ children, showBanner = true }) {
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="landing-header-cta landing-header-cta--scrolled mt-2 inline-flex items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-bold text-white"
+                className="landing-header-cta landing-header-cta--scrolled mt-2 inline-flex items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-black text-white"
               >
                 Sign in
                 <ArrowRight className="h-4 w-4" />

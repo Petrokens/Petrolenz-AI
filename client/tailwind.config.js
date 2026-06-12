@@ -8,7 +8,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        serif: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        serif: ['Lora', 'ui-serif', 'Georgia', 'Times New Roman', 'serif'],
       },
       colors: {
         backgroundLight: '#f8f5f2',

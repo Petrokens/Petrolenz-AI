@@ -1897,6 +1897,11 @@
 }
 
 /* —— Header —— */
+.landing-header,
+.landing-header-mobile {
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
 .landing-header-inner {
   width: 100%;
 }
