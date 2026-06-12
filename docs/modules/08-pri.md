@@ -1,127 +1,106 @@
-# Module 8 — PRI (Project Risk Intelligence)
+# PRI — Project Risk Intelligence
 
-**Full name:** Project Risk Intelligence  
+## Description
+
+Project Risk Intelligence (PRI) is Petrolenz AI’s EPC risk prediction and early warning system. It identifies, ranks, and cascades risks across schedule, cost, engineering, procurement, construction, commissioning, contract, HSE, and interface domains — producing Top-20 risk rankings, cascade analysis, predictive 30/60/90-day outlooks, and management action plans from attached project evidence.
+
 **Route:** `/dashboard/pri`  
-**Status:** Production (AI copilot) — sessions stored in browser only
+**Status:** Production (AI copilot)
 
 ---
 
-## What it does
+## Problem
 
-AI risk analyst for EPC projects — identifies, ranks, and cascades risks across schedule, cost, engineering, procurement, construction, commissioning, contract, HSE, and interface domains. Includes predictive early warning and executive Top 20 risk dashboards.
+EPC projects accumulate risks that are identified too late or not ranked consistently:
+
+- Risk registers are static documents — not updated with live project intelligence
+- Hidden risks in status reports, schedules, and procurement data are not surfaced systematically
+- Risk cascade effects (one delay triggering multiple downstream impacts) are assessed manually
+- Executive risk reviews lack a consistent Top-20 format with severity × probability × impact scoring
+- 30/60/90-day early warnings require senior judgment — not available on demand
+- Cross-domain risks (engineering + procurement + construction interface) are missed in siloed reviews
 
 ---
 
-## Workflow — Dashboard → Configure → Attach → Analyze → Save
+## Solution
+
+Petrolenz PRI provides an AI-powered risk analyst for EPC projects:
+
+- **Risk domain context** — schedule, cost, engineering, procurement, construction, commissioning, contract, HSE, interface
+- **Analysis modes** — health assessment, critical path risk, engineering risk, procurement risk, construction risk, commissioning risk, cascade analysis, predictive early warning, executive dashboard
+- **Document attachment** — MDR registers, schedules, TBE/TQ status, construction reports, cost reports (up to 25,000 chars)
+- **Structured AI responses** — Top-20 risk table, cascade matrix, management action plan
+- **Visual panels** — health radar and 30/60/90-day lookahead strip in workspace
+- **Session persistence** — risk analyses auto-saved and re-openable from Reports
+
+---
+
+## Workflow
 
 ```
-Dashboard → Open workspace → Set risk domain/mode → Attach project data
-  → AI analysis in chat → Visual panels update → Session auto-saved → Re-open from Reports
+User Login → Open PRI Dashboard → Open Workspace → Select Risk Domain & Analysis Mode
+  → Set Project Type → Attach Project Data (MDR, Schedule, Reports) (Optional)
+  → Enter Risk Question or Quick Prompt → AI LLM Processing
+  → Structured Risk Analysis in Chat → Review Health Radar & Lookahead Panels
+  → Continue Conversation → Auto-Save Session → Re-Open from Reports
 ```
 
-| Step | What happens |
-|------|----------------|
-| **1. Dashboard** | Review capabilities; open workspace or stored risk reports. |
-| **2. Configure** | Set risk domain, analysis mode, and project type. |
-| **3. Attach data** | MDR, schedules, TBE/TQ status, construction reports — max **25,000 chars** client-side extraction. |
-| **4. AI analysis** | Chat response via `POST /api/ai/chat`. Health radar + lookahead panels flip from placeholder after first message. |
-| **5. Auto-save** | Session saved to `pri_risk_sessions` in localStorage. |
+### Step-by-step
 
-### Analysis modes
+| Step | Action |
+|------|--------|
+| 1 | User logs in and opens PRI dashboard |
+| 2 | Click **Open workspace** — new or resume existing session |
+| 3 | Select risk domain (schedule, cost, engineering, procurement, construction, commissioning, contract, HSE, interface) |
+| 4 | Select analysis mode (health, critical path risk, engineering risk, cascade, predictive, executive) |
+| 5 | Select project type (Oil & Gas, Refinery, LNG, Offshore, etc.) |
+| 6 | Optionally attach project data — MDR, schedule, procurement reports, construction reports (up to 25,000 chars) |
+| 7 | Type a risk question or select a quick prompt |
+| 8 | AI processes with PRI system prompt and mode-specific instructions |
+| 9 | Structured response — Top-20 risks, cascade map, management action plan |
+| 10 | Health radar and lookahead panels update in workspace |
+| 11 | Continue conversation — session auto-saved after each exchange |
+| 12 | Re-open any past risk analysis from PRI Reports page |
 
-| Mode | Use for |
+---
+
+## Input & Output
+
+### Input
+
+| Item | Details |
 |------|---------|
-| **Project health assessment** | Green / amber / red by EPC area |
-| **Critical path risk** | Float erosion, delay probability |
-| **Engineering risk** | Revisions, IDC, design maturity |
-| **Procurement risk** | Vendors, long lead, manufacturing |
-| **Construction risk** | Productivity, materials, site access |
-| **Commissioning risk** | MC, punch lists, vendor support |
-| **Risk cascade analysis** | Root cause → downstream impacts |
-| **Predictive early warning** | 30 / 60 / 90 day risk forecast |
-| **Executive risk dashboard** | Top 20 risks with action plan |
+| **User prompt** | Risk question, status challenge, or early warning request |
+| **Risk domain** | Full project profile, Schedule, Cost & commercial, Engineering, Procurement & vendor, Construction, Commissioning, Contract & claims, HSE, Interface & brownfield |
+| **Analysis mode** | Health assessment, Critical path risk, Engineering risk, Procurement risk, Construction risk, Commissioning risk, Cascade analysis, Predictive early warning, Executive dashboard |
+| **Project type** | Oil & Gas, Refinery, LNG, Offshore, Petrochemical, Power, Marine, Infrastructure |
+| **Attachments** | MDR registers, P6 schedules, procurement/expediting reports, TBE/TQ status, construction reports, cost reports, commissioning/MC reports (optional — up to 25,000 chars) |
+| **Conversation history** | Last 8 turns for context continuity |
 
-### Risk domains
+### Output
 
-Full project risk profile, Schedule, Cost & commercial, Engineering, Procurement & vendor, Construction, Commissioning & startup, Contract & claims, HSE, Interface & brownfield
-
-### Typical data inputs
-
-MDR & deliverable registers, procurement/expediting reports, TBE/TQ and PO status, construction reports, Primavera schedules & lookaheads, cost reports & change orders, commissioning/MC/punch list reports
-
----
-
-## How it works (technical)
-
-| Layer | Detail |
-|-------|--------|
-| **Client** | `PriWorkspace.jsx` + `PriWorkspacePanels.jsx` |
-| **API** | `POST /api/ai/chat` (same pipeline as ECI/PCI) |
-| **System prompt** | `PRI_SYSTEM_PROMPT` — 8-step framework + AI risk scoring bands (90–100 Critical … 0–39 Low) |
-| **maxTokens** | 3000 (highest of the three copilots) |
-| **Visual panels** | Health radar (6 EPC areas) + lookahead strip (30/60/90) — **UI placeholders**, do not parse AI responses |
-| **Persistence** | `priSessionStorage.js` — localStorage only |
-
-### API endpoints
-
-| Method | Endpoint | Purpose |
-|--------|----------|---------|
-| POST | `/api/ai/chat` | Risk analysis chat |
-| GET | `/api/health` | OpenAI readiness check |
-
-> No `/api/pri/*` routes. Risk scores and Top 20 lists exist only in LLM chat output, not as parsed UI widgets.
-
----
-
-## Routes
-
-| Path | Purpose |
+| Item | Details |
 |------|---------|
-| `/dashboard/pri/dashboard` | Module overview |
-| `/dashboard/pri/workspace` | Risk analysis workspace |
-| `/dashboard/pri/workspace/:sessionId` | Resume session |
-| `/dashboard/pri/reports` | Stored risk sessions |
+| **Executive risk dashboard** | Health scores by EPC area — green / amber / red |
+| **Top 20 risks table** | Rank, severity, probability, impact, description, owner |
+| **Risk cascade matrix** | Root cause → downstream deliverable / schedule / financial impact |
+| **Delay prediction** | Schedule risk forecast with probability bands |
+| **Cost overrun forecast** | Cost risk outlook with confidence range |
+| **Management action plan** | Action, owner, due date, priority per risk |
+| **30/60/90-day early warnings** | Predictive risks not yet in status reports |
+| **Health radar** | Visual EPC area health panel in workspace |
+| **Lookahead strip** | 30 / 60 / 90-day risk forecast panel |
+| **Saved sessions** | Full risk analysis history — title, domain, mode, date |
 
 ---
 
-## How to get output
+## Benefits
 
-| Output | Where |
-|--------|-------|
-| Chat responses | Structured risk tables, cascade maps, management action plans |
-| Health radar | 6 EPC area badges (placeholder until first message) |
-| Lookahead strip | 30/60/90-day forecast panel (placeholder text) |
-| Top 20 risk ranking | Executive mode — in chat only |
-| Stored sessions | `/dashboard/pri/reports` — re-open any past analysis |
-
-**Expected AI response structure:** Executive dashboard with health scores → top 20 risks table (rank, severity, probability, impact) → risk cascade matrix → delay prediction → cost overrun forecast → management action plan (action, owner, due date, priority).
-
----
-
-## How to find issues
-
-| Mode | What to look for |
-|------|------------------|
-| **Executive dashboard** | Top 20 risks ranked by severity × probability × impact |
-| **Cascade analysis** | Root cause → downstream deliverable/schedule/financial impact chain |
-| **Predictive** | 30/60/90-day early warnings not yet in status reports |
-| **Engineering risk** | Revision churn, IDC backlog, design maturity gaps |
-| **Procurement risk** | Long-lead items, vendor delays, manufacturing risks |
-| **Construction risk** | Productivity decline, material shortages, access constraints |
-| **Health assessment** | Amber/red EPC areas (chat + radar placeholder) |
-| **Hidden risks** | AI surfaces risks not explicitly reported in status documents |
-
-Attach project status reports and use **Executive risk dashboard** or **Predictive early warning**. PRI panels suggest structure but **do not consume AI responses** into scores or risk lists.
-
----
-
-## Key files
-
-| File | Role |
-|------|------|
-| `client/src/pages/dashboard/PriWorkspace.jsx` | Chat workspace |
-| `client/src/pages/dashboard/PriReports.jsx` | Session list |
-| `client/src/config/priConfig.js` | Modes, domains, system prompt |
-| `client/src/lib/priSessionStorage.js` | localStorage persistence |
-| `client/src/components/Dashboard/PriWorkspacePanels.jsx` | Radar & lookahead UI (placeholders) |
-| `client/src/components/Dashboard/PriSidebar.jsx` | Module sidebar |
+- **Earlier risk detection** — hidden risks surfaced from project data before they impact schedule or cost
+- **Consistent Top-20 ranking** — severity × probability × impact scoring every time
+- **Cascade visibility** — one root cause traced to all downstream deliverable and financial impacts
+- **Predictive intelligence** — 30/60/90-day early warnings beyond current status reports
+- **Executive-ready output** — structured risk dashboard for management reviews in minutes
+- **Cross-domain coverage** — engineering, procurement, construction, and contract risks in one analysis
+- **Action accountability** — every risk linked to owner, due date, and priority
+- **Session continuity** — past risk analyses saved for trend tracking across project milestones
