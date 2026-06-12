@@ -30,6 +30,12 @@ import {
 } from 'lucide-react';
 import qaAcPreview from '@/assets/qa-ac.png';
 import tbeTqPreview from '@/assets/tb-tq.png';
+import crossDocPreview from '@/assets/cross.png';
+import revisionPreview from '@/assets/revision.png';
+import constructPreview from '@/assets/construct.png';
+import eciPreview from '@/assets/eci.png';
+import pciPreview from '@/assets/pci.png';
+import priPreview from '@/assets/pri.png';
 
 export const MODULE_ACCENTS = {
   blue: { bar: '#2563eb', soft: 'rgba(37, 99, 235, 0.12)', icon: 'from-blue-500 to-blue-700' },
@@ -99,8 +105,8 @@ export const intelligenceModules = [
     ],
     portfolioCoverage: 'Engineering · Multidisciplinary · Document control',
     exploreTo: '/login',
-    previewImage: qaAcPreview,
-    previewAlt: 'Workspace preview — document intelligence and review flow',
+    previewImage: crossDocPreview,
+    previewAlt: 'Cross-Document Intelligence — upload, scan pipeline, and coordination workspace',
   },
   {
     icon: GitBranch,
@@ -117,8 +123,8 @@ export const intelligenceModules = [
     ],
     portfolioCoverage: 'Design change · Dependencies · Coordination',
     exploreTo: '/login',
-    previewImage: tbeTqPreview,
-    previewAlt: 'Workspace preview — revision tracking and impact workflow',
+    previewImage: revisionPreview,
+    previewAlt: 'Revision Impact Analyzer — baseline vs updated comparison and impact workflow',
     previewFirst: true,
   },
   {
@@ -136,26 +142,26 @@ export const intelligenceModules = [
     ],
     portfolioCoverage: 'Construction · Constructability · Site readiness',
     exploreTo: '/login',
-    previewImage: qaAcPreview,
-    previewAlt: 'Workspace preview — construction review and readiness flow',
+    previewImage: constructPreview,
+    previewAlt: 'Constructability Review — upload package, check modules, and scan pipeline',
   },
   {
-    icon: Shield,
+    icon: Lightbulb,
     num: '06',
-    title: 'Project Risk Intelligence (PRI)',
-    description: 'Predicts project threats early for proactive risk visibility.',
-    accent: 'rose',
-    moduleKind: 'PRI',
-    tags: ['Risk prediction', 'Early warnings'],
+    title: 'Engineering Decision Intelligence (EDI)',
+    description: 'Provides on-demand technical guidance and decision support.',
+    accent: 'indigo',
+    moduleKind: 'EDI',
+    tags: ['Decision support', 'Knowledge retention'],
     highlights: [
-      'Early threat detection across project dimensions',
-      'Proactive risk visibility for leadership and teams',
-      'Signal-based alerts tied to delivery performance',
+      'On-demand engineering guidance at point of need',
+      'Decision support grounded in project context',
+      'Organizational knowledge capture and reuse',
     ],
-    portfolioCoverage: 'Risk · Schedule · Cost · Technical exposure',
+    portfolioCoverage: 'Decision support · Knowledge · Technical guidance',
     exploreTo: '/login',
-    previewImage: tbeTqPreview,
-    previewAlt: 'Workspace preview — risk monitoring and alert workflow',
+    previewImage: eciPreview,
+    previewAlt: 'Engineering Copilot Intelligence — module dashboard and copilot workspace',
     previewFirst: true,
   },
   {
@@ -173,26 +179,26 @@ export const intelligenceModules = [
     ],
     portfolioCoverage: 'Controls · Forecasting · Performance analytics',
     exploreTo: '/login',
-    previewImage: qaAcPreview,
-    previewAlt: 'Workspace preview — project controls and analytics flow',
+    previewImage: pciPreview,
+    previewAlt: 'Project Controls Intelligence — module dashboard and controls workspace',
   },
   {
-    icon: Lightbulb,
+    icon: Shield,
     num: '08',
-    title: 'Engineering Decision Intelligence (EDI)',
-    description: 'Provides on-demand technical guidance and decision support.',
-    accent: 'indigo',
-    moduleKind: 'EDI',
-    tags: ['Decision support', 'Knowledge retention'],
+    title: 'Project Risk Intelligence (PRI)',
+    description: 'Predicts project threats early for proactive risk visibility.',
+    accent: 'rose',
+    moduleKind: 'PRI',
+    tags: ['Risk prediction', 'Early warnings'],
     highlights: [
-      'On-demand engineering guidance at point of need',
-      'Decision support grounded in project context',
-      'Organizational knowledge capture and reuse',
+      'Early threat detection across project dimensions',
+      'Proactive risk visibility for leadership and teams',
+      'Signal-based alerts tied to delivery performance',
     ],
-    portfolioCoverage: 'Decision support · Knowledge · Technical guidance',
+    portfolioCoverage: 'Risk · Schedule · Cost · Technical exposure',
     exploreTo: '/login',
-    previewImage: tbeTqPreview,
-    previewAlt: 'Workspace preview — engineering decision support workspace',
+    previewImage: priPreview,
+    previewAlt: 'Project Risk Intelligence — risk capabilities, analysis modes, and workspace',
     previewFirst: true,
   },
 ];
