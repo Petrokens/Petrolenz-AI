@@ -1,120 +1,101 @@
-# Module 6 — ECI (Engineering Copilot Intelligence)
+# ECI — Engineering Copilot Intelligence
 
-**Full name:** Engineering Copilot Intelligence  
+## Description
+
+Engineering Copilot Intelligence (ECI) is Petrolenz AI’s multidisciplinary engineering assistant for EPC projects. It supports technical Q&A, engineering reviews, decision support, troubleshooting, and deliverable drafting across process, mechanical, piping, civil, electrical, I&C, HSE, procurement, construction, and commissioning — all in an interactive chat workspace with optional document attachment.
+
 **Route:** `/dashboard/eci`  
-**Status:** Production (AI copilot) — sessions stored in browser only
+**Status:** Production (AI copilot)
 
 ---
 
-## What it does
+## Problem
 
-Multidisciplinary engineering AI assistant for Oil & Gas, Refinery, LNG, Petrochemical, Offshore, Power, and Infrastructure EPC projects. Ask technical questions, review deliverables, get decision support, troubleshoot problems, or draft engineering documents — all in a chat workspace.
+Engineering teams lose time searching for answers across codes, standards, and project documents:
+
+- Senior engineers are overloaded with repetitive technical questions
+- Code compliance checks (ASME, API, IEC, NFPA) require manual cross-referencing
+- Deliverable reviews are inconsistent — quality depends on who reviews
+- Decision support lacks structured risk and cost/schedule trade-off analysis
+- Troubleshooting root causes takes hours of document search and team discussion
+- Engineering knowledge is siloed — not accessible to junior staff when needed
 
 ---
 
-## Workflow — Dashboard → Configure → Attach → Chat → Save
+## Solution
+
+Petrolenz ECI provides an always-available engineering copilot:
+
+- **Discipline-aware chat** — 15 EPC disciplines with tailored context
+- **Response modes** — General Q&A, Engineering review, Decision support, Troubleshooting, Deliverable draft
+- **Document attachment** — upload PDF/Word for client-side text extraction and review
+- **Structured AI responses** — executive summary, technical analysis, risks, recommendations, follow-up actions
+- **Session persistence** — conversations auto-saved and re-openable from Reports
+- **Project type context** — Oil & Gas, Refinery, LNG, Offshore, Power, Infrastructure
+
+---
+
+## Workflow
 
 ```
-Dashboard → Open workspace → Set discipline/mode → Attach docs (optional)
-  → Chat with AI → Session auto-saved to localStorage → Re-open from Reports
+User Login → Open ECI Dashboard → Open Workspace → Select Discipline & Response Mode
+  → Set Project Type → Attach Document(s) (Optional) → Enter Prompt or Quick Action
+  → AI LLM Processing (with conversation history) → Structured Response in Chat
+  → Continue Conversation → Auto-Save Session → Re-Open from Reports
 ```
 
-| Step | What happens |
-|------|----------------|
-| **1. Dashboard** | Review capabilities; open new workspace or resume stored session. |
-| **2. Configure context** | Set discipline, response mode, and project type via composer dropdowns. |
-| **3. Attach documents** | Optional — client-side text extraction from PDF/DOCX/TXT (max **20,000 chars**). Excel/CAD → filename only. |
-| **4. Chat** | Type a prompt or use quick prompts → `POST /api/ai/chat` → markdown response. |
-| **5. Auto-save** | Session saved to browser `localStorage` after each exchange (max 50 sessions). |
+### Step-by-step
 
-### Response modes
+| Step | Action |
+|------|--------|
+| 1 | User logs in and opens ECI dashboard |
+| 2 | Click **Open workspace** — new or resume existing session |
+| 3 | Select discipline (Process, Mechanical, Piping, Electrical, I&C, etc.) |
+| 4 | Select response mode (General Q&A, Engineering review, Decision support, Troubleshooting, Deliverable draft) |
+| 5 | Select project type (Oil & Gas, Refinery, LNG, Offshore, etc.) |
+| 6 | Optionally attach documents — PDF, DOCX, TXT (client-side extraction, up to 20,000 chars) |
+| 7 | Type a question or select a quick prompt |
+| 8 | AI processes request with system prompt, mode hints, and last 8 conversation turns |
+| 9 | Structured markdown response displayed in chat |
+| 10 | Continue conversation — session auto-saved after each exchange |
+| 11 | Re-open any past session from ECI Reports page |
 
-| Mode | Use for |
+---
+
+## Input & Output
+
+### Input
+
+| Item | Details |
 |------|---------|
-| **General Q&A** | Concepts, standards, engineering guidance |
-| **Engineering review** | Technical accuracy, codes, completeness |
-| **Decision support** | Options, risks, cost & schedule implications |
-| **Troubleshooting** | Root cause, verification, mitigation |
-| **Deliverable draft** | Reports, TBE/TQ, method statements |
+| **User prompt** | Free-text question, review request, or troubleshooting scenario |
+| **Discipline** | Process, Mechanical, Piping, Pipeline, Civil, Electrical, I&C, Telecom, HVAC, Safety, Marine, Procurement, Construction, Commissioning, Multidisciplinary |
+| **Response mode** | General Q&A, Engineering review, Decision support, Troubleshooting, Deliverable draft |
+| **Project type** | Oil & Gas, Refinery, LNG, Petrochemical, Offshore, Power, Infrastructure |
+| **Attachments** | PDF, DOCX, TXT, XLS/XLSX (optional — up to 20,000 chars extracted) |
+| **Conversation history** | Last 8 turns sent for context continuity |
 
-### Disciplines (15)
+### Output
 
-Process, Mechanical, Piping, Pipeline, Civil & Structural, Electrical, Instrumentation & Control, Telecom, HVAC, Safety, Marine/Offshore, Procurement, Construction, Commissioning, Multidisciplinary
-
----
-
-## How it works (technical)
-
-| Layer | Detail |
-|-------|--------|
-| **Client** | `EciWorkspace.jsx` → `callOpenRouterAPI()` |
-| **API** | `POST /api/ai/chat` — only backend endpoint used |
-| **Health check** | `GET /api/health` before first chat |
-| **Payload** | `prompt`, `content` (attachments), `systemPrompt`, `conversationHistory` (last 8 turns) |
-| **Server** | `aiController.js` → `copilotChatService.js` → OpenAI |
-| **maxTokens** | 1200 |
-| **Casual greetings** | `getEciCasualReply()` — no API call for "hi" / "thanks" |
-| **Persistence** | `eciSessionStorage.js` — `eci_copilot_sessions` in localStorage |
-
-### Session object
-
-`id`, `title`, `discipline`, `mode`, `projectType`, `messages`, `attachments`, `createdAt`, `updatedAt`
-
-### API endpoints
-
-| Method | Endpoint | Purpose |
-|--------|----------|---------|
-| POST | `/api/ai/chat` | Copilot chat |
-| GET | `/api/health` | OpenAI readiness check |
-
-> No `/api/eci/*` routes. No server-side session store or PDF export.
-
----
-
-## Routes
-
-| Path | Purpose |
+| Item | Details |
 |------|---------|
-| `/dashboard/eci/dashboard` | Module overview |
-| `/dashboard/eci/workspace` | New copilot session |
-| `/dashboard/eci/workspace/:sessionId` | Resume session |
-| `/dashboard/eci/reports` | Stored sessions list (not PDF reports) |
+| **Chat response** | Structured markdown — Executive Summary, Technical Analysis, Risks, Recommendations, Follow-Up Actions |
+| **Engineering review** | Code compliance gaps, completeness issues, constructability and safety flags |
+| **Decision support** | Options comparison with risk, cost, and schedule implications |
+| **Troubleshooting** | Root cause analysis, verification steps, mitigation options |
+| **Deliverable drafts** | Structured engineering documents (reports, method statements, TBE/TQ drafts) |
+| **Saved sessions** | Full conversation history in browser — title, discipline, mode, date |
+| **Quick prompts** | Pre-built prompts for common engineering tasks |
 
 ---
 
-## How to get output
+## Benefits
 
-| Output | Where |
-|--------|-------|
-| Chat transcript | Workspace — markdown-formatted AI responses |
-| Structured sections | Executive Summary, Technical Analysis, Risks, Recommendations, Follow-Up Actions (prompt-defined) |
-| Deliverable drafts | Deliverable mode — structured docs in chat |
-| Stored sessions | `/dashboard/eci/reports` — click to re-open |
-| Copy text | Select and copy from chat messages |
-
-**Expected AI response structure:** Executive Summary → Technical Analysis → Risks & Considerations → Discipline Impacts → Recommendations → Alternative Approaches → Follow-Up Actions
-
----
-
-## How to find issues
-
-| Mode | What AI checks |
-|------|----------------|
-| **Engineering review** | Technical accuracy, code compliance (ASME, API, IEC), completeness, constructability, safety |
-| **Troubleshooting** | Root cause, verification steps, mitigation options |
-| **Decision support** | Risk trade-offs, cost/schedule implications |
-| **Quick prompts** | e.g. "Review this deliverable for technical completeness and code compliance" |
-
-Attach your deliverable (PDF/Word) and use **Engineering review** mode. Issues appear **in chat text only** — no structured issue list or severity scoring in UI.
-
----
-
-## Key files
-
-| File | Role |
-|------|------|
-| `client/src/pages/dashboard/EciWorkspace.jsx` | Chat workspace |
-| `client/src/pages/dashboard/EciReports.jsx` | Session list |
-| `client/src/config/eciConfig.js` | Modes, disciplines, system prompt |
-| `client/src/lib/eciSessionStorage.js` | localStorage persistence |
-| `client/src/components/Dashboard/EciSidebar.jsx` | Module sidebar |
+- **Instant engineering access** — senior-level guidance available 24/7 to all team members
+- **Consistent reviews** — same structured review format every time, any discipline
+- **Faster decisions** — risk and trade-off analysis in minutes, not days
+- **Code awareness** — ASME, API, IEC, NFPA, and project spec references in responses
+- **Deliverable acceleration** — draft reports and correspondence directly in chat
+- **Knowledge retention** — sessions saved and searchable for project continuity
+- **Junior engineer uplift** — structured guidance reduces dependency on senior staff
+- **Multi-discipline coverage** — one copilot across the full EPC engineering scope

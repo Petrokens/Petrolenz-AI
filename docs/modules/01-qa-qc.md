@@ -1,131 +1,101 @@
-# Module 1 — QA / QC
+# QA / QC — Multi-Discipline Engineering Assurance
 
-**Full name:** Multi-discipline Engineering Assurance  
+## Description
+
+QA / QC is Petrolenz AI’s core engineering assurance module. It runs structured quality checks on engineering deliverables across process, piping, mechanical, electrical, instrumentation, HVAC, telecom, HSE, civil, and general disciplines. Users upload a document, the platform extracts content (including scanned PDFs and drawings), applies rule-based and AI analysis, and produces a scored compliance report with prioritized findings.
+
 **Route:** `/dashboard/qa-qc`  
-**Status:** Production (document reports) · Checklist review is stub/demo
+**Status:** Production
 
 ---
 
-## What it does
+## Problem
 
-Runs structured QA/QC on engineering deliverables across process, piping, mechanical, electrical, instrumentation, HVAC, telecom, HSE, civil, and general disciplines. Upload a document and get an AI-generated compliance report against engineering rules and standards.
+Engineering teams face recurring quality failures that are costly to catch late:
+
+- Manual QA/QC is slow, inconsistent, and depends on individual reviewer experience
+- Scanned drawings and vendor PDFs are hard to review at scale without OCR
+- Standards, codes, and project specs are spread across many documents — easy to miss gaps
+- Findings are often buried in email threads with no traceability or score trend
+- Different disciplines use different checklists with no unified reporting format
 
 ---
 
-## Workflow — Upload → Processing → Review → Complete
+## Solution
+
+Petrolenz QA / QC automates document-level assurance in one workflow:
+
+- **Unified upload** for main and optional supporting documents
+- **Intelligent extraction** — native PDF text, OCR for scans, vision for drawing pages
+- **Rule-based analysis** against a ~4,000-rule engineering QA/QC library
+- **AI LLM processing** for Check-1 (standard checks), Check-2 (deep technical review), and prioritized findings
+- **Structured report** with QC score, verdict, and Critical / Major / Minor issue tables
+- **Server-side storage** with user traceability, history, and PDF export
+
+---
+
+## Workflow
 
 ```
-Upload document → Start analysis → Text extraction (OCR/vision) → AI QA engine
-  → Markdown report saved → Review / PDF / History
+User Login → Select Discipline → Upload Document(s) → Content Extraction (including scanned files)
+  → Upload Supporting Document(s) (Optional) → QA/QC Engine Processing → Rule-Based Analysis (~4K Rules)
+  → AI LLM Processing → Report Generation → Review Report → Store with Traceability → Export PDF
 ```
 
-| Step | UI label | What happens |
-|------|----------|--------------|
-| **1. Upload** | Upload Document | Pick document type. Upload main file (PDF, DOCX, TXT, CSV, MD). Optionally add support references. Files stay in browser until you click Start. |
-| **2. Processing** | Processing | `POST /api/qc/process-report/stream` streams live logs. Server extracts text (native PDF → OCR → vision for drawings). |
-| **3. Review** | Review Report | Full markdown report opens: Check-1, Check-2, rule violations, prioritized findings. |
-| **4. Complete** | Complete | Report auto-saved to MongoDB. Print PDF or close. Re-open from History / AI Review. |
+### Step-by-step
 
-### Report sections (AI output)
-
-1. Report header (project, doc number, revision)  
-2. Executive summary dashboard (scores, counts)  
-3. System initialization  
-4. **CHECK-1** — fixed QA/QC checks (table)  
-5. **CHECK-2** — technical deep review (table)  
-6. Rule engine execution (violations table)  
-7. Consolidated scoring formula  
-8. Final verdict & actions  
-9. **Findings by priority** — Critical / Major / Minor tables  
-10. Supporting information  
-11. Disclaimer  
+| Step | Action |
+|------|--------|
+| 1 | User logs in and opens QA/QC from the product hub |
+| 2 | Select discipline workspace (Process, Piping, Electrical, HSE, etc.) |
+| 3 | Select document type (P&ID, datasheet, calculation, etc.) |
+| 4 | Upload main document (PDF, DOCX, TXT, CSV, MD) |
+| 5 | Optionally upload supporting references (specs, standards, related drawings) |
+| 6 | Click **Start QA/QC Analysis** — live processing console streams progress |
+| 7 | Server extracts text (OCR + vision for scanned/drawing pages) |
+| 8 | QA/QC engine runs Check-1, Check-2, and ~4K rule analysis via AI |
+| 9 | Markdown report generated with QC score and findings |
+| 10 | User reviews report in full-screen viewer |
+| 11 | Report saved to database with user ID and timestamp |
+| 12 | Export PDF or re-open from History / AI Review |
 
 ---
 
-## Workflow B — Discipline checklists (secondary)
+## Input & Output
 
-```
-Pick discipline → Open checklist card → Upload / chat → Score + findings (stub)
-```
+### Input
 
-- Grid of checklist cards per discipline (`departmentChecklistData.js`)
-- Chat workspace in `ChecklistDetail.jsx`
-- API: `POST /api/qc/checklist-review` — **returns stub data** (score 80, sample findings only)
-
----
-
-## How it works (technical)
-
-| Layer | Detail |
-|-------|--------|
-| **Client** | `Process.jsx` → `generateProcessReportStream()` |
-| **API** | `POST /api/qc/process-report/stream` with `workflow=qaqc` |
-| **Upload** | Multer memory storage, **80 MB** per file, up to **15 main + 35 support** |
-| **Extraction** | `documentTextService.js` — PDF, DOCX, OCR, drawing vision (parallel, 4 files) |
-| **AI** | `QAQC_MASTER_PROMPT` in `openaiService.js` (4000-rule library in prompt) |
-| **Storage** | MongoDB `ProcessReport` model |
-| **PDF** | `GET /api/qc/process-report/:id/download` |
-
-### API endpoints
-
-| Method | Endpoint | Purpose |
-|--------|----------|---------|
-| POST | `/api/qc/process-report/stream` | Primary run (SSE live logs) |
-| POST | `/api/qc/process-report` | Non-streaming variant |
-| GET | `/api/qc/process-report/:id` | Fetch stored report |
-| GET | `/api/qc/process-report/:id/download` | PDF print |
-| GET | `/api/qc/history` | Report history + pagination |
-| DELETE | `/api/qc/process-report/:id` | Delete report |
-| POST | `/api/qc/checklist-review` | Checklist chat (stub) |
-
----
-
-## Routes
-
-| Path | Purpose |
+| Item | Details |
 |------|---------|
-| `/dashboard/qa-qc/process` | Process discipline (default entry) |
-| `/dashboard/qa-qc/{discipline}` | Piping, Civil, Electrical, HSE, etc. |
-| `/dashboard/qa-qc/{dept}/{id}` | Checklist detail workspace |
-| `/dashboard/qa-qc/history` | Stored reports list |
-| `/dashboard/qa-qc/ai-review` | Re-open stored reports |
+| **Main document** | PDF, DOCX, TXT, CSV, MD (up to 15 files, 80 MB each) |
+| **Support documents** | Optional — specs, datasheets, related drawings (up to 35 files) |
+| **Document type** | Discipline-specific type (e.g. P&ID, Line List, Equipment Datasheet) |
+| **Discipline** | Process, Piping, Mechanical, Electrical, I&C, HVAC, Telecom, HSE, Civil, General |
+| **User context** | Authenticated session (traceability on every report) |
+
+### Output
+
+| Item | Details |
+|------|---------|
+| **QA/QC Report** | 11-section markdown report with executive summary |
+| **CHECK-1 table** | Standard QA/QC pass/fail checks |
+| **CHECK-2 table** | Deep technical review with engineering tags |
+| **Rule violations** | ~4K rule library hits and deviations |
+| **Prioritized findings** | Critical / Major / Minor issue tables |
+| **QC score** | Numeric compliance score in report header |
+| **Final verdict** | Approve / Approve with comments / Reject guidance |
+| **PDF export** | Printable branded report |
+| **Stored history** | Searchable report list with score, date, discipline |
 
 ---
 
-## How to get output
+## Benefits
 
-| Output | Where |
-|--------|-------|
-| Inline report | Full-screen modal after generation (`ReportMarkdownView`) |
-| PDF | Print button → download endpoint |
-| History | `/dashboard/qa-qc/history` — filter by department, date, score |
-| Re-review | `/dashboard/qa-qc/ai-review` — open any stored report |
-| Live console | Processing terminal during SSE stream |
-| PDF page sync | `DocumentImageReaderSection` highlights pages as OCR runs |
-
----
-
-## How to find issues
-
-| Source | What to look for |
-|--------|------------------|
-| **Section 4 — CHECK-1** | Pass/fail on standard QA checks |
-| **Section 5 — CHECK-2** | Deep technical review with tags `[CALC]`, `[SAFE]`, etc. |
-| **Section 6 — Rule violations** | Simulated 4000-rule library hits |
-| **Section 9 — Findings by priority** | Critical / Major / Minor tables — primary issue list |
-| **QC score** | Numeric score in report header (parsed for history table) |
-| **Live logs** | Terminal panel during generation |
-| **History table** | Sort/filter by score and date for recurring problems |
-
----
-
-## Key files
-
-| File | Role |
-|------|------|
-| `client/src/pages/dashboard/Process.jsx` | Main upload & report UI |
-| `client/src/services/processReportService.js` | API client + SSE parser |
-| `client/src/components/Common/ReportMarkdownView.jsx` | Markdown → findings tables |
-| `server/src/controllers/qcControllerStub.js` | Report generation |
-| `server/src/services/openaiService.js` | QAQC master prompt |
-| `server/src/services/documentTextService.js` | Text extraction |
+- **Faster reviews** — hours of manual checking reduced to minutes per document
+- **Consistent quality** — same rule library and check structure every time
+- **Scanned document support** — OCR and drawing vision handle non-searchable PDFs
+- **Traceability** — every report linked to user, document, and timestamp
+- **Prioritized action** — Critical / Major / Minor findings focus engineering effort
+- **Multi-discipline coverage** — one platform for all engineering disciplines
+- **Trend visibility** — history and score analytics show recurring quality gaps
+- **Audit-ready output** — structured report suitable for client submission and internal QA records

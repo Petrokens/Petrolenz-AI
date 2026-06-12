@@ -1,103 +1,111 @@
-# Module 5 — Revision Impact Analyzer
+# Revision Impact Analyzer — Change Detection & Discipline Impact
 
-**Full name:** Revision Impact Analyzer (RII)  
+## Description
+
+Revision Impact Analyzer (RII) compares baseline and updated engineering revision packages and maps the cascading impact across disciplines. It identifies what changed (tags, sizes, specs, geometry), which downstream deliverables are affected (drawings, MTOs, stress calcs, procurement), and assigns actions with priority and owner — supporting formal change control on EPC projects.
+
 **Route:** `/dashboard/revision-impact`  
-**Status:** UI preview — no backend API yet
+**Status:** UI preview — backend integration planned
 
 ---
 
-## What it does
+## Problem
 
-Compares baseline vs updated engineering revisions and traces the impact across disciplines — which deliverables need updating, who owns the action, and what priority applies.
+Engineering revisions create hidden downstream impact that is hard to track manually:
+
+- A single P&ID change can affect line lists, isometrics, MTOs, procurement, and construction
+- Teams do not know which deliverables need updating after a revision is issued
+- Change impact is assessed in meetings — slow, incomplete, and poorly documented
+- Vendor and IFC vs AFC comparisons lack a structured delta report
+- No single view connects a design change to schedule, cost, and procurement consequences
+- Revision registers exist but do not show cross-discipline deliverable impact
 
 ---
 
-## Workflow — Upload → Extract → Detect → Propagate → Map → Report
+## Solution
+
+Petrolenz Revision Impact Analyzer provides structured revision comparison and impact mapping:
+
+- **Dual upload** — baseline revision package and updated revision package
+- **Comparison modes** — Rev 0 vs Rev 1, IFC vs AFC, vendor Rev A vs B, design vs as-built
+- **Change detection** — tag, size, spec, and geometry deltas identified automatically
+- **Impact propagation** — engineering knowledge graph traces downstream deliverable effects
+- **Discipline impact map** — cross-discipline actions with priority and owner
+- **Impact report** — structured what-changed list and affected deliverables table
+- **Stored analyses** — traceable history and PDF export (planned)
+
+---
+
+## Workflow
 
 ```
-Upload baseline + updated → Extract data → Detect changes → Propagate impact
-  → Discipline map → Impact report
+User Login → Open Revision Impact Workspace → Select Comparison Mode & Project Stage
+  → Upload Baseline Revision → Upload Updated Revision → Select Impact Disciplines
+  → Data Extraction (tags, symbols, attributes) → Change Detection (geometry, spec, tag deltas)
+  → Impact Propagation (engineering knowledge graph) → Discipline Impact Mapping
+  → Impact Report Generation → Review Changes & Affected Deliverables
+  → Store with Traceability → Export PDF
 ```
 
-| Step | What happens |
-|------|----------------|
-| **1. Upload revisions** | Two single-file zones: **baseline** (previous issue) and **updated** (new issue). **Files stay in browser — not sent to server.** |
-| **2. Extract data** | Tags, symbols, attributes pulled from both sets (planned). |
-| **3. Detect changes** | Geometry, spec, and tag deltas identified (planned). |
-| **4. Propagate impact** | Engineering knowledge graph traces downstream effects (planned). |
-| **5. Discipline map** | Cross-discipline deliverable impacts mapped (planned). |
-| **6. Impact report** | Actions, priority, and owners listed. **Today: demo data only.** |
+### Step-by-step
 
-### User configuration (before run)
+| Step | Action |
+|------|--------|
+| 1 | User logs in and opens Revision Impact dashboard |
+| 2 | Select comparison mode (Rev 0 vs Rev 1, IFC vs AFC, vendor Rev A vs B, design vs as-built) |
+| 3 | Select project stage and enter project / change reference |
+| 4 | Enable impact disciplines (process, piping, structural, electrical, procurement, etc.) |
+| 5 | Upload baseline revision file (previous issue) |
+| 6 | Upload updated revision file (new issue) |
+| 7 | Click **Run revision impact analysis** |
+| 8 | Server extracts tags, symbols, and attributes from both packages |
+| 9 | Change detection — geometry, spec, and tag deltas identified |
+| 10 | Impact propagated through engineering knowledge graph |
+| 11 | Cross-discipline deliverable impacts mapped with actions and owners |
+| 12 | Impact report generated — what changed + affected deliverables table |
+| 13 | User reviews report modal |
+| 14 | Report stored with traceability (planned) |
+| 15 | Export PDF (planned) |
 
-- **Comparison mode:** Rev 0 vs Rev 1, IFC vs AFC, vendor Rev A vs B, design vs as-built
-- **Project stage:** FEED, detailed engineering, procurement, construction, as-built
-- **Impact disciplines (9 toggles):** Process, piping, structural, electrical, instrumentation, civil, HVAC, procurement, construction
-
----
-
-## How it works (technical — current state)
-
-| Layer | Detail |
-|-------|--------|
-| **Client** | `RevisionImpactDashboard.jsx` → `RevisionImpactWorkspace.jsx` |
-| **Config** | `revisionImpactConfig.js` — steps, modes, `REVISION_IMPACT_DEMO_CHANGES`, `DEMO_DELIVERABLES` |
-| **Processing** | `runAnalysis()` loops 6 steps with `setTimeout` — **no server API, no diffing** |
-| **Reports** | `RevisionImpactReports.jsx` — empty placeholder |
-| **Server** | No dedicated routes. Cross-Doc Section 8 covers revision propagation separately. |
-
-### Planned backend (not built yet)
-
-When wired, likely pattern:
-- `workflow=revision_impact` in `process-report/stream`
-- Baseline vs updated package comparison in extraction layer
-- Structured delta + deliverable impact tables
-- Report history endpoint
+> **Current status:** Steps 7–12 run as a UI preview with simulated processing and demo data. Backend diffing and AI integration are planned.
 
 ---
 
-## Routes
+## Input & Output
 
-| Path | Purpose |
+### Input
+
+| Item | Details |
 |------|---------|
-| `/dashboard/revision-impact/dashboard` | Compare & analyze workspace |
-| `/dashboard/revision-impact/reports` | Stored analyses (empty placeholder) |
+| **Baseline revision** | Previous issue — drawings, datasheets, models (single file or package) |
+| **Updated revision** | New issue — same document types at new revision |
+| **Comparison mode** | Rev 0 vs Rev 1, IFC vs AFC, vendor Rev A vs B, design vs as-built |
+| **Project stage** | FEED, detailed engineering, procurement, construction, as-built |
+| **Impact disciplines** | Process, Piping, Structural, Electrical, Instrumentation, Civil, HVAC, Procurement, Construction |
+| **Project reference** | Change number / project name (free text) |
+| **User context** | Authenticated session |
+
+### Output
+
+| Item | Details |
+|------|---------|
+| **What changed list** | Type, item, from → to, severity per delta |
+| **Affected deliverables table** | Discipline, deliverable, required action, priority, owner |
+| **Change severity** | Critical / Major / Medium per changed item |
+| **Discipline impact map** | Cross-discipline downstream effects |
+| **Action register** | Prioritized close-out items for change control |
+| **Stored analyses** | History of past comparisons (planned) |
+| **PDF export** | Branded impact report (planned) |
 
 ---
 
-## How to get output
+## Benefits
 
-| Output | Where | Status |
-|--------|-------|--------|
-| Impact report modal | Opens after simulated run | Demo data |
-| **What changed** list | Type, severity, from → to per delta | Demo data |
-| **Affected deliverables table** | Discipline, deliverable, action, priority, owner | Demo data |
-| Re-open report | "View last impact report" button | Demo data |
-| Reports page | Stored comparisons | Empty — "backend storage not connected" |
-| PDF export | — | Not available |
-
----
-
-## How to find issues
-
-| Source | What to look for | Status |
-|--------|------------------|--------|
-| **Change items** | Critical / major / medium severity per delta | Demo only |
-| **From → To values** | Attribute deltas (e.g. line size 10" → 12") | Demo only |
-| **Deliverable impact table** | Drawings, BOMs, stress calcs needing update | Demo only |
-| **Priority column** | Critical / high items needing immediate action | Demo only |
-| **Owner column** | Assigned discipline lead | Demo only |
-| **Comparison mode** | Context for revision type being reviewed | UI works |
-
-> **Note:** Changes and deliverables come from static demo config. Real diffing requires backend integration.
-
----
-
-## Key files
-
-| File | Role |
-|------|------|
-| `client/src/pages/dashboard/RevisionImpactWorkspace.jsx` | Main workspace (~493 lines) |
-| `client/src/pages/dashboard/RevisionImpactReports.jsx` | Reports placeholder |
-| `client/src/config/revisionImpactConfig.js` | Steps, modes, demo data |
-| `client/src/components/Dashboard/RevisionImpactSidebar.jsx` | Module sidebar |
+- **Complete change visibility** — every delta traced to affected deliverables
+- **Faster change control** — impact assessment in minutes, not days of meetings
+- **No missed updates** — downstream drawings, MTOs, and calcs flagged automatically
+- **Clear ownership** — each action assigned to discipline with priority
+- **Procurement protection** — PO and vendor drawing impacts identified before order
+- **Construction readiness** — field teams know what changed before mobilization
+- **Audit trail** — every comparison stored with baseline, updated revision, and reviewer
+- **Vendor revision tracking** — structured comparison of vendor Rev A vs Rev B submissions

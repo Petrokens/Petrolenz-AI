@@ -1,124 +1,109 @@
-# Module 2 — TBE & TQ
+# TBE & TQ — Technical Bid Evaluation & Technical Query
 
-**Full name:** Technical Bid Evaluation & Technical Query  
+## Description
+
+TBE & TQ automates vendor bid package evaluation for EPC procurement. Users upload a complete bid package (Material Requisition, vendor proposals, datasheets, specs, drawings), and the platform extracts requirements, compares vendor compliance, identifies deviations, generates Technical Queries (TQ) and Commercial Queries (CQ), and produces a final vendor recommendation — all in a single run.
+
 **Route:** `/dashboard/tbe-tq`  
-**Status:** Production  
-**Legacy aliases:** TGI-TBR, TGR-TBR
+**Status:** Production
 
 ---
 
-## What it does
+## Problem
 
-Evaluates vendor bid packages against Material Requisition (MR) requirements. Produces compliance matrices, deviation logs, Technical Queries (TQ), Commercial Queries (CQ), and a final vendor recommendation — all in one run.
+Procurement and technical teams struggle with bid evaluation at scale:
+
+- Vendor packages contain dozens of PDFs across multiple disciplines — manual review is slow
+- Requirement traceability from MR to vendor response is error-prone
+- Compliance gaps (Partial / Not Compliant) are missed until contract stage
+- TQ and CQ letters are drafted manually with inconsistent format
+- Deviation logs and vendor ranking lack a single structured output
+- Scanned vendor documents cannot be searched without manual OCR
 
 ---
 
-## Workflow — Upload → Extract → Compare → TQ/CQ → Recommendation
+## Solution
+
+Petrolenz TBE & TQ delivers end-to-end bid evaluation in one workflow:
+
+- **Package upload** — up to 50 files (MR, proposals, datasheets, specs, P&IDs, GA, AVL, commercial terms)
+- **Smart extraction** — fast PDF/Word/Excel parsing with OCR for scanned docs
+- **Requirement mapping** — golden requirement list built from MR and project specs
+- **AI comparison matrix** — Match / Partial / Not Compliant per requirement per vendor
+- **Auto-generated TQ/CQ** — technical and commercial queries for every gap
+- **Deviation & risk log** — impact, criticality, and mitigation tracking
+- **Editable structured report** — 7 tabs with Excel export and PDF print
+- **Stored reports** — full traceability and re-open from Reports page
+
+---
+
+## Workflow
 
 ```
-Bid package upload → Validate → Text extraction → Requirement mapping → TBE comparison
-  → Deviation log → TQ list → TQ reply → Commercial queries → Final recommendation
+User Login → Open TBE & TQ Workspace → Upload Bid Package (MR + Vendor Docs)
+  → Client Validation → Content Extraction (OCR for scanned files) → Requirement Mapping
+  → TBE Comparison (AI) → Deviation Identification → TQ List Generation
+  → TQ Reply Matching → Commercial Query (CQ) Generation → Final Vendor Recommendation
+  → Review Structured Report → Edit & Save → Export Excel / PDF → Store with Traceability
 ```
 
-| Step | What happens |
-|------|----------------|
-| **1. Bid package upload** | Drop folder/files: MR, vendor proposals, datasheets, specs, P&IDs, GA, AVL, commercial terms. Up to **50 files** (15 main + 35 support). |
-| **2. Client validation** | `tbeUploadValidation.js` peeks PDF text — blocks run if no engineering/bid content detected. |
-| **3. Data extraction** | PDF, Word, Excel parsed; OCR for scans (`tbe_fast` mode). Text budget ~140k chars total. |
-| **4. Requirement mapping** | Golden requirement list built from MR and specs. |
-| **5. TBE comparison** | Match / Partial / Not Compliant matrix per requirement per vendor. |
-| **6. Deviation identification** | Gaps, impact, and criticality logged. |
-| **7. TQ list** | Technical queries raised for compliance gaps. |
-| **8. TQ reply** | Reply status if vendor responses are in the package. |
-| **9. Commercial queries** | CQ list for procurement team. |
-| **10. Final recommendation** | Vendor ranking and procurement go/no-go. |
+### Step-by-step
 
-Progress UI tracks phases by matching streaming log messages (`TbeTqRunner.jsx`).
-
-### Expected package contents
-
-Material Requisition (MR), Vendor Proposal, Equipment Datasheet, Project Specs, P&ID, GA, AVL, Commercial Terms, Deviation List — auto-grouped in upload panel.
-
----
-
-## How it works (technical)
-
-| Layer | Detail |
-|-------|--------|
-| **Client** | `TbeTqDashboard.jsx` → `TbeTqRunner.jsx` |
-| **API** | `POST /api/qc/process-report/stream` with `workflow=tbe_tq` |
-| **Upload** | `partitionPackageUpload.js` — PDFs/larger files prioritized as main |
-| **AI** | `TBE_TQ_MASTER_PROMPT` — single-pass unified TBE + TQ + CQ + deviations |
-| **Structured JSON** | Parsed into `report_structured`: cover, comparison, TQ list, TQ reply, CQ, deviations, recommendation |
-| **Editable UI** | `TbeTqReportModal` — 7 tabs, save via PATCH |
-
-### API endpoints
-
-| Method | Endpoint | Purpose |
-|--------|----------|---------|
-| POST | `/api/qc/process-report/stream` | Primary TBE/TQ run (SSE) |
-| GET | `/api/qc/process-report/:id` | Fetch full report |
-| PATCH | `/api/qc/process-report/:id` | Save edited structured tables |
-| GET | `/api/qc/process-report/:id/download` | PDF print |
-| GET | `/api/qc/tbe-reports` | TBE/TQ history list |
-| DELETE | `/api/qc/process-report/:id` | Delete report |
+| Step | Action |
+|------|--------|
+| 1 | User logs in and opens TBE & TQ dashboard |
+| 2 | Upload bid package via drag-and-drop, file browse, or folder select (up to 50 files) |
+| 3 | Client validates package contains engineering/bid content |
+| 4 | Files partitioned: 15 main + 35 support for server processing |
+| 5 | Server extracts text from all documents (fast mode with OCR) |
+| 6 | AI builds golden requirement list from MR and specs |
+| 7 | TBE comparison matrix generated — compliance per vendor per requirement |
+| 8 | Deviations logged with impact and criticality |
+| 9 | Technical Queries (TQ) auto-raised for compliance gaps |
+| 10 | TQ replies matched if vendor responses are in the package |
+| 11 | Commercial Queries (CQ) generated for procurement team |
+| 12 | Final vendor recommendation and ranking produced |
+| 13 | User reviews 7-tab structured report modal |
+| 14 | Edit tables, save changes, export Excel or PDF |
+| 15 | Report stored in database — re-open from Reports page |
 
 ---
 
-## Routes
+## Input & Output
 
-| Path | Purpose |
+### Input
+
+| Item | Details |
 |------|---------|
-| `/dashboard/tbe-tq/dashboard` | Upload & run evaluation |
-| `/dashboard/tbe-tq/reports` | Stored TBE/TQ reports |
+| **Bid package** | Up to 50 files — MR, vendor proposals, datasheets, specs, P&IDs, GA, AVL, commercial terms, deviation lists |
+| **File formats** | PDF, DOCX, XLS/XLSX, TXT (80 MB per file) |
+| **Document type** | Auto-inferred from filenames (e.g. Pump Package, Compressor Package) |
+| **User context** | Authenticated session |
+
+### Output
+
+| Item | Details |
+|------|---------|
+| **TBE Cover Sheet** | Project, package, vendor list, evaluation summary |
+| **TBE Comparison Matrix** | Requirement vs vendor — Match / Partial / Not Compliant |
+| **TQ List Report** | Technical queries with reference, severity, and vendor target |
+| **TQ Reply Report** | Reply status per TQ (answered / pending / partial) |
+| **Commercial Queries** | CQ list for delivery, warranty, LD, payment terms |
+| **Deviation & Risk Log** | Requirement vs vendor deviation, impact, mitigation |
+| **Final Recommendation** | Vendor ranking — Approve / Approve with Queries / Reject / Hold |
+| **Excel export** | Per-table download for procurement workflows |
+| **PDF export** | Full branded report |
+| **Stored history** | All reports searchable from TBE & TQ Reports page |
 
 ---
 
-## How to get output
+## Benefits
 
-| Output | Where |
-|--------|-------|
-| Structured report modal | `TbeTqReportModal` — 7 editable tabs |
-| Excel export | Per-table via `exportTbeTableExcel.js` |
-| Save edits | PATCH with updated `report_structured` |
-| PDF print | Download endpoint |
-| Stored reports | `/dashboard/tbe-tq/reports` |
-| Live progress | Right-rail log panel during generation |
-
-### Report tabs
-
-1. Cover Sheet  
-2. TBE Comparison  
-3. TQ List  
-4. TQ Reply  
-5. Commercial Queries  
-6. Deviations  
-7. Final Recommendation  
-
----
-
-## How to find issues
-
-There is no separate "Issues" module — gaps surface inside the report:
-
-| Issue type | Where | Meaning |
-|------------|-------|---------|
-| **Compliance gaps** | TBE Comparison | Partial / Not Compliant / Not Stated vs MR/specs |
-| **Technical Queries** | TQ List tab | Auto-generated questions for vendor gaps |
-| **TQ replies** | TQ Reply tab | Vendor response status or "pending" |
-| **Commercial queries** | CQ tab | Delivery, warranty, LD, payment gaps |
-| **Deviations / risks** | Deviations tab | Requirement vs vendor deviation, impact, mitigation |
-| **Final verdict** | Recommendation tab | Approve / Approve with Queries / Reject / Hold |
-
----
-
-## Key files
-
-| File | Role |
-|------|------|
-| `client/src/pages/dashboard/TbeTqRunner.jsx` | Upload & run UI |
-| `client/src/components/TbeTq/TbeTqReportModal.jsx` | Structured report viewer |
-| `client/src/config/tbeRequiredDocuments.js` | Required doc list + limits |
-| `client/src/utils/tbeReportStructured.js` | Structured report parsing |
-| `server/src/utils/tbeReportStructured.js` | Server-side JSON parse |
-| `server/src/services/openaiService.js` | TBE/TQ AI prompts |
+- **Single-run evaluation** — TBE, TQ, CQ, deviations, and ranking in one click
+- **Faster procurement cycles** — days of manual matrix building reduced to minutes
+- **No missed gaps** — every Partial / Not Compliant item traced to a TQ or deviation
+- **Consistent correspondence** — standardized TQ and CQ format ready for vendor issue
+- **Editable output** — procurement team can refine tables before issuing to vendors
+- **Excel-ready** — direct export for client and internal tracking spreadsheets
+- **Full traceability** — every evaluation stored with user, package, and timestamp
+- **Scanned vendor docs** — OCR handles non-searchable vendor PDFs automatically
