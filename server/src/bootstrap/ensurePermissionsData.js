@@ -1,5 +1,5 @@
-const Permission = require('../models/Permission');
-const Role = require('../models/Role');
+const permissionRepo = require('../db/repositories/permissionRepository');
+const roleRepo = require('../db/repositories/roleRepository');
 
 const MASTER_ROLE_ID = 1;
 
@@ -13,37 +13,21 @@ const DEFAULT_PERMISSIONS = [
   { key: 'system.settings', name: 'System settings', description: 'Environment and platform configuration' },
 ];
 
-async function getNextPermissionId() {
-  const last = await Permission.findOne({}).sort({ id: -1 }).select('id');
-  return (last?.id || 0) + 1;
-}
-
 async function ensurePermissionsData() {
   for (const p of DEFAULT_PERMISSIONS) {
-    const existing = await Permission.findOne({ key: p.key });
-    if (!existing) {
-      const id = await getNextPermissionId();
-      await Permission.create({
-        id,
-        key: p.key,
-        name: p.name,
-        description: p.description || '',
-      });
-    } else {
-      await Permission.updateOne(
-        { key: p.key },
-        { $set: { name: p.name, description: p.description || '' } }
-      );
-    }
+    await permissionRepo.upsertByKey({
+      key: p.key,
+      name: p.name,
+      description: p.description || '',
+    });
   }
 
-  const all = await Permission.find({}).select('id').lean();
-  const ids = all.map((x) => x.id);
+  const ids = await permissionRepo.getAllIds();
   if (ids.length > 0) {
-    await Role.updateOne({ id: MASTER_ROLE_ID }, { $set: { permission_ids: ids } });
+    await roleRepo.assignAllPermissions(MASTER_ROLE_ID, ids);
   }
 
-  console.log('Permissions catalog ensured in MongoDB');
+  console.log('Permissions catalog ensured in PostgreSQL');
 }
 
 module.exports = ensurePermissionsData;

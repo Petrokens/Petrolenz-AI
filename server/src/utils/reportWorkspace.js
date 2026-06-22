@@ -77,37 +77,39 @@ function isTbeTqReport(record) {
   return false;
 }
 
-const TBE_TQ_MONGO_OR = [
-  { workflow: { $in: ['tbe_tq', 'tbe', 'tq'] } },
-  { report_structured: { $exists: true, $ne: null } },
-  {
-    document_type: {
-      $regex: '^(Document Upload|Material Requisition|TBE|TQ|Vendor)',
-      $options: 'i',
-    },
-  },
-  { report_markdown: /PETROLENS TBE/i },
-  { report_markdown: /TBE\s*(?:&|and)\s*TQ\s+Report/i },
-  { report_markdown: /TGI\/TBR\s+Report/i },
-  { report_markdown: /tbe-report-data/i },
-];
+// PostgreSQL WHERE fragments for process_reports queries
+const TBE_TQ_SQL_FILTER = `
+  workflow IN ('tbe_tq', 'tbe', 'tq')
+  OR report_structured IS NOT NULL
+  OR document_type ~* '^(Document Upload|Material Requisition|TBE|TQ|Vendor)'
+  OR report_markdown ~* 'PETROLENS TBE'
+  OR report_markdown ~* 'TBE\\s*(?:&|and)\\s*TQ\\s+Report'
+  OR report_markdown ~* 'TGI/TBR\\s+Report'
+  OR report_markdown ~* 'tbe-report-data'
+`;
 
-const CROSS_DOC_MONGO_OR = [
-  { workflow: { $in: ['cross_doc', 'crossdoc'] } },
-  { report_markdown: /PETROLENS CROSS[\s-]*DOCUMENT/i },
-  { report_markdown: /Cross[\s-]*Document\s+Intelligence/i },
-  { document_type: { $regex: '^Cross[\\s-]*Document', $options: 'i' } },
-  { report_title: { $regex: 'Cross[\\s-]*Document', $options: 'i' } },
-];
+const CROSS_DOC_SQL_FILTER = `
+  workflow IN ('cross_doc', 'crossdoc')
+  OR report_markdown ~* 'PETROLENS CROSS[\\s-]*DOCUMENT'
+  OR report_markdown ~* 'Cross[\\s-]*Document\\s+Intelligence'
+  OR document_type ~* '^Cross[\\s-]*Document'
+  OR report_title ~* 'Cross[\\s-]*Document'
+`;
 
-const TBE_TQ_REPORT_FILTER = { $or: TBE_TQ_MONGO_OR };
-const CROSS_DOC_REPORT_FILTER = { $or: CROSS_DOC_MONGO_OR };
-const QA_QC_REPORT_FILTER = { $nor: [...TBE_TQ_MONGO_OR, ...CROSS_DOC_MONGO_OR] };
+const QA_QC_SQL_FILTER = `NOT (${TBE_TQ_SQL_FILTER}) AND NOT (${CROSS_DOC_SQL_FILTER})`;
+
+/** Build owner clause for non-privileged users. ownerFilter = { checked_by_user_id } */
+function buildOwnerClause(ownerFilter) {
+  const userId = String(ownerFilter?.checked_by_user_id || '').trim();
+  if (!userId) return { clause: '', value: null };
+  return { clause: 'checked_by_user_id = $USER', value: userId };
+}
 
 module.exports = {
   isTbeTqReport,
   isCrossDocReport,
-  TBE_TQ_REPORT_FILTER,
-  CROSS_DOC_REPORT_FILTER,
-  QA_QC_REPORT_FILTER,
+  TBE_TQ_SQL_FILTER,
+  CROSS_DOC_SQL_FILTER,
+  QA_QC_SQL_FILTER,
+  buildOwnerClause,
 };

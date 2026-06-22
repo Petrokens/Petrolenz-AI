@@ -8,7 +8,7 @@ import api from '@/lib/axios';
  *   environment: string,
  *   runtime?: { node: string, platform: string, pid: number, memoryMb: { rss: number, heapUsed: number, heapTotal: number } },
  *   integrations?: { openai: boolean },
- *   services: { api: { ok: boolean }, database: { ok: boolean, state: string, readyState: number } }
+ *   services: { api: { ok: boolean }, database: { ok: boolean, state: string, engine?: string } }
  * }>}
  */
 export async function fetchSystemHealth() {

@@ -1,5 +1,4 @@
-const SidebarSection = require('../models/SidebarSection');
-const SidebarItem = require('../models/SidebarItem');
+const sidebarRepo = require('../db/repositories/sidebarRepository');
 
 const SIDEBAR_SECTIONS = [
   { id: 1, name: 'Disciplines', display_order: 1 },
@@ -25,7 +24,6 @@ const SIDEBAR_ITEMS = [
   { id: 9, section_id: 1, label: 'Instrumentation', path: `${QA}/instrumentation`, icon_name: 'Activity', display_order: 9 },
   { id: 10, section_id: 1, label: 'Telecom', path: `${QA}/telecom`, icon_name: 'RadioTower', display_order: 10 },
   { id: 11, section_id: 1, label: 'HSE', path: `${QA}/hse`, icon_name: 'Shield', display_order: 11 },
-  // TBE & TQ is opened from the product hub (/dashboard) — not listed under QA/QC disciplines.
   { id: 12, section_id: 1, label: 'General Discipline', path: `${QA}/general-discipline`, icon_name: 'Layers', display_order: 0 },
   { id: 13, section_id: 2, label: 'History', path: `${QA}/history`, icon_name: 'Clock', display_order: 1 },
   { id: 38, section_id: 2, label: 'Info', path: '/dashboard/info', icon_name: 'Info', display_order: 2 },
@@ -52,17 +50,16 @@ const SIDEBAR_ITEMS = [
 
 async function ensureSidebarData() {
   for (const section of SIDEBAR_SECTIONS) {
-    await SidebarSection.updateOne({ id: section.id }, { $set: section }, { upsert: true });
+    await sidebarRepo.upsertSection(section);
   }
 
   for (const item of SIDEBAR_ITEMS) {
-    await SidebarItem.updateOne({ id: item.id }, { $set: item }, { upsert: true });
+    await sidebarRepo.upsertItem(item);
   }
 
-  await SidebarItem.deleteOne({ id: 37 });
-  await SidebarItem.deleteMany({ id: { $in: [14, 15, 36] } });
+  await sidebarRepo.deleteItemsByIds([14, 15, 36, 37]);
 
-  console.log('Sidebar data ensured in MongoDB');
+  console.log('Sidebar data ensured in PostgreSQL');
 }
 
 module.exports = ensureSidebarData;
