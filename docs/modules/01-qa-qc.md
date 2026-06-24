@@ -124,9 +124,9 @@ Use this **realistic EPC project package** for demos, Synthesia video B-roll, sa
 
 | Role | File | Location |
 |------|------|----------|
-| **Main document (30 pages)** | `BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md` | [`docs/samples/module-01/`](../samples/module-01/BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md) |
-| **Support document** | `BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md` | [`docs/samples/module-01/`](../samples/module-01/BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md) |
-| **Package README** | Upload instructions + built-in QA issues | [`docs/samples/module-01/README.md`](../samples/module-01/README.md) |
+| **Main document (30 pages)** | `BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md` | [`docs/samples/01-qa-qc/`](../samples/01-qa-qc/BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md) |
+| **Support document** | `BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md` | [`docs/samples/01-qa-qc/`](../samples/01-qa-qc/BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md) |
+| **Input documents guide** | Upload instructions + built-in QA issues | [`docs/samples/01-qa-qc/INPUT-DOCUMENTS.md`](../samples/01-qa-qc/INPUT-DOCUMENTS.md) |
 
 ### Upload in Petrolenz (Module 01)
 
@@ -218,9 +218,9 @@ When the main + support documents are uploaded, the report should include:
 ### Regenerate sample document
 
 ```bash
-python docs/samples/module-01/generate_sample_document.py
+python docs/samples/01-qa-qc/generate_sample_document.py
 ```
 
 ---
 
-**Full main document:** [BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md](../samples/module-01/BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md) (30 pages, ~33 KB)
+**Full main document:** [BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md](../samples/01-qa-qc/BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md) (30 pages, ~33 KB)

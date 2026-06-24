@@ -18,16 +18,18 @@ This folder contains workflow documentation for all **8 Petrolenz AI dashboard m
 
 ## Module index
 
-| # | Module | File | Route | Status |
-|---|--------|------|-------|--------|
-| 1 | **QA / QC** | [01-qa-qc.md](./01-qa-qc.md) · [30-page demo input](../samples/module-01/) | `/dashboard/qa-qc` | Production |
-| 2 | **TBE & TQ** | [02-tbe-tq.md](./02-tbe-tq.md) | `/dashboard/tbe-tq` | Production |
-| 3 | **Cross-Document Intelligence** | [03-cross-doc.md](./03-cross-doc.md) | `/dashboard/cross-doc` | Production |
-| 4 | **Constructability Review** | [04-constructability.md](./04-constructability.md) | `/dashboard/constructability` | UI preview |
-| 5 | **Revision Impact Analyzer** | [05-revision-impact.md](./05-revision-impact.md) | `/dashboard/revision-impact` | UI preview |
-| 6 | **ECI** | [06-eci.md](./06-eci.md) | `/dashboard/eci` | Production |
-| 7 | **PCI** | [07-pci.md](./07-pci.md) | `/dashboard/pci` | Production |
-| 8 | **PRI** | [08-pri.md](./08-pri.md) | `/dashboard/pri` | Production |
+| # | Module | File | Demo input | Route | Status |
+|---|--------|------|------------|-------|--------|
+| 1 | **QA / QC** | [01-qa-qc.md](./01-qa-qc.md) | [01-qa-qc](../samples/01-qa-qc/) **done** | `/dashboard/qa-qc` | Production |
+| 2 | **TBE & TQ** | [02-tbe-tq.md](./02-tbe-tq.md) | [02-tbe-tq](../samples/02-tbe-tq/) **done** | `/dashboard/tbe-tq` | Production |
+| 3 | **Cross-Document Intelligence** | [03-cross-doc.md](./03-cross-doc.md) | [03-cross-doc](../samples/03-cross-doc/) todo | `/dashboard/cross-doc` | Production |
+| 4 | **Constructability Review** | [04-constructability.md](./04-constructability.md) | [04-constructability](../samples/04-constructability/) todo | `/dashboard/constructability` | UI preview |
+| 5 | **Revision Impact Analyzer** | [05-revision-impact.md](./05-revision-impact.md) | [05-revision-impact](../samples/05-revision-impact/) todo | `/dashboard/revision-impact` | UI preview |
+| 6 | **ECI** | [06-eci.md](./06-eci.md) | [06-eci](../samples/06-eci/) todo | `/dashboard/eci` | Production |
+| 7 | **PCI** | [07-pci.md](./07-pci.md) | [07-pci](../samples/07-pci/) todo | `/dashboard/pci` | Production |
+| 8 | **PRI** | [08-pri.md](./08-pri.md) | [08-pri](../samples/08-pri/) todo | `/dashboard/pri` | Production |
+
+**Sample input master tracker:** [docs/samples/SAMPLE-INPUT-INDEX.md](../samples/SAMPLE-INPUT-INDEX.md)
 
 ---
 

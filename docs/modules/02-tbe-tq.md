@@ -107,3 +107,35 @@ User Login → Open TBE & TQ Workspace → Upload Bid Package (MR + Vendor Docs)
 - **Excel-ready** — direct export for client and internal tracking spreadsheets
 - **Full traceability** — every evaluation stored with user, package, and timestamp
 - **Scanned vendor docs** — OCR handles non-searchable vendor PDFs automatically
+
+---
+
+## Sample Project & Demo Input (TBE Package)
+
+Use this **BC7-GCDU compressor bid package** for demos, procurement workflow testing, and TBE engine validation. Aligns with Module 01 Process Design Basis §27 (vendor ABC Turbomachinery).
+
+### Input files
+
+| Role | File | Location |
+|------|------|----------|
+| **Main (MR)** | `BC7-GCDU-MR-COMP-0001-Compressor-Package-MR-Rev-A.md` | [`docs/samples/02-tbe-tq/`](../samples/02-tbe-tq/BC7-GCDU-MR-COMP-0001-Compressor-Package-MR-Rev-A.md) |
+| **Support document** | `BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md` | [`docs/samples/02-tbe-tq/`](../samples/02-tbe-tq/BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md) |
+| **Vendor A package** | ABC Turbomachinery proposal, datasheet, deviations, commercial | [`docs/samples/02-tbe-tq/`](../samples/02-tbe-tq/) |
+| **Vendor B proposal** | `BC7-GCDU-VND-B-COMP-Proposal-Rev-0.md` | [`docs/samples/02-tbe-tq/`](../samples/02-tbe-tq/BC7-GCDU-VND-B-COMP-Proposal-Rev-0.md) |
+| **Input documents guide** | Upload instructions + built-in TQ/CQ gaps | [`docs/samples/02-tbe-tq/INPUT-DOCUMENTS.md`](../samples/02-tbe-tq/INPUT-DOCUMENTS.md) |
+
+### Upload in Petrolenz (Module 02)
+
+1. Login → open **TBE & TQ** (`/dashboard/tbe-tq`)
+2. Upload all files from `docs/samples/02-tbe-tq/`
+3. Run evaluation → review comparison matrix, TQ list, CQ list, vendor ranking → export Excel/PDF
+
+### Expected TBE output
+
+| Output | Expected content |
+|--------|------------------|
+| **Comparison matrix** | Match / Partial / Not Compliant on MR-C-001 through MR-C-017 |
+| **TQ list** | Power, NACE, discharge pressure, spare rotor, performance tolerance |
+| **CQ list** | Delivery 64 vs 52 weeks, warranty 18 vs 24 months, LD terms |
+| **Recommendation** | Vendor B preferred on NACE/spare rotor; Vendor A gaps on discharge P and delivery |
+

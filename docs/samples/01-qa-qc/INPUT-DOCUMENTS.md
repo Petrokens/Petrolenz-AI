@@ -1,6 +1,8 @@
-# Module 01 — Sample Input Documents
+# Module 01 — QA / QC — Sample Input Documents
 
 Demo package for Petrolenz QA/QC (Module 01): upload, video recording, Synthesia B-roll, and AI review testing.
+
+**Status:** Complete · **All modules tracker:** [../SAMPLE-INPUT-INDEX.md](../SAMPLE-INPUT-INDEX.md)
 
 ## Files
 
@@ -44,7 +46,7 @@ The sample main document intentionally contains realistic engineering gaps:
 ## Regenerate main document
 
 ```bash
-python docs/samples/module-01/generate_sample_document.py
+python docs/samples/01-qa-qc/generate_sample_document.py
 ```
 
 ---
