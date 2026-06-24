@@ -210,7 +210,7 @@ export default function SystemStatus() {
 
   const db = health?.services?.database;
   const dbOk = Boolean(db?.ok);
-  const dbWarn = !dbOk && (db?.readyState === 2 || db?.state === 'connecting');
+  const dbWarn = !dbOk && db?.state === 'connecting';
 
   const payloadAgeMs = useMemo(() => {
     if (!health?.timestamp || !lastFetchAt) return null;
@@ -317,7 +317,7 @@ export default function SystemStatus() {
               <p className="text-sm text-amber-900 dark:text-amber-100">
                 {health?.status === 'starting'
                   ? 'API is up; database is still connecting.'
-                  : 'API is up; database is not fully connected — verify MONGO_URI and network.'}
+                  : 'API is up; database is not fully connected — verify DATABASE_URL on the server and network.'}
               </p>
             ) : (
               <p className="text-sm text-gray-700 dark:text-gray-300">Status unavailable.</p>
@@ -411,8 +411,8 @@ export default function SystemStatus() {
 
         <ServiceCard
           icon={Database}
-          title="MongoDB"
-          subtitle="Mongoose connection"
+          title="PostgreSQL"
+          subtitle={db?.engine ? `${db.engine} connection` : 'Database connection'}
           ok={dbOk}
           warn={dbWarn}
           details={
@@ -421,12 +421,17 @@ export default function SystemStatus() {
                 <p>
                   <span className="font-medium text-gray-800 dark:text-gray-200">State:</span> {db?.state ?? 'unknown'}
                 </p>
+                {db?.engine ? (
+                  <p>
+                    <span className="font-medium text-gray-800 dark:text-gray-200">Engine:</span> {db.engine}
+                  </p>
+                ) : null}
                 <p className="text-gray-500 dark:text-gray-400">
                   {dbOk
                     ? 'Ready for reads and writes.'
                     : dbWarn
                       ? 'Connection in progress — retry in a moment.'
-                      : 'Not connected. Check MONGO_URI and server logs.'}
+                      : 'Not connected. Check DATABASE_URL in server/.env and server logs.'}
                 </p>
               </>
             ) : (

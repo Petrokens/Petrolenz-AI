@@ -1,16 +1,11 @@
-const Permission = require('../models/Permission');
-const Role = require('../models/Role');
-
-const getNextPermissionId = async () => {
-  const last = await Permission.findOne({}).sort({ id: -1 }).select('id');
-  return (last?.id || 0) + 1;
-};
+const permissionRepo = require('../db/repositories/permissionRepository');
+const roleRepo = require('../db/repositories/roleRepository');
 
 const KEY_REGEX = /^[a-z][a-z0-9._-]{1,62}$/;
 
 exports.getPermissions = async (req, res) => {
   try {
-    const list = await Permission.find({}).sort({ id: 1 }).select('id key name description createdAt updatedAt').lean();
+    const list = await permissionRepo.findAll();
     res.json(list);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch permissions', details: error.message });
@@ -30,8 +25,8 @@ exports.createPermission = async (req, res) => {
   }
 
   try {
-    const id = await getNextPermissionId();
-    const doc = await Permission.create({
+    const id = await permissionRepo.findMaxId();
+    const doc = await permissionRepo.create({
       id,
       key: k,
       name: n,
@@ -39,7 +34,7 @@ exports.createPermission = async (req, res) => {
     });
     res.status(201).json(doc);
   } catch (error) {
-    if (error.code === 11000) {
+    if (error.code === '23505') {
       return res.status(409).json({ error: 'A permission with this key already exists' });
     }
     res.status(500).json({ error: 'Failed to create permission', details: error.message });
@@ -78,11 +73,11 @@ exports.updatePermission = async (req, res) => {
   }
 
   try {
-    const updated = await Permission.findOneAndUpdate({ id: pid }, { $set: updates }, { new: true }).lean();
+    const updated = await permissionRepo.update(pid, updates);
     if (!updated) return res.status(404).json({ error: 'Permission not found' });
     res.json(updated);
   } catch (error) {
-    if (error.code === 11000) {
+    if (error.code === '23505') {
       return res.status(409).json({ error: 'A permission with this key already exists' });
     }
     res.status(500).json({ error: 'Failed to update permission', details: error.message });
@@ -95,10 +90,10 @@ exports.deletePermission = async (req, res) => {
   if (!Number.isFinite(pid)) return res.status(400).json({ error: 'Invalid id' });
 
   try {
-    const deleted = await Permission.findOneAndDelete({ id: pid });
+    const deleted = await permissionRepo.deleteById(pid);
     if (!deleted) return res.status(404).json({ error: 'Permission not found' });
 
-    await Role.updateMany({ permission_ids: pid }, { $pull: { permission_ids: pid } });
+    await roleRepo.removePermissionFromAll(pid);
 
     res.json({ message: 'Permission deleted', deleted });
   } catch (error) {

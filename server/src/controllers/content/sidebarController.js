@@ -1,7 +1,6 @@
-const SidebarSection = require('../../models/SidebarSection');
-const SidebarItem = require('../../models/SidebarItem');
+const sidebarRepo = require('../../db/repositories/sidebarRepository');
 
-/** Map legacy flat /dashboard/* paths to product namespaces (Mongo may still have old values). */
+/** Map legacy flat /dashboard/* paths to product namespaces (DB may still have old values). */
 function normalizeDashboardItemPath(path) {
   if (!path || typeof path !== 'string') return path;
   let t = path.trim();
@@ -42,11 +41,11 @@ function normalizeDashboardItemPath(path) {
 
 exports.getSidebarStructure = async (req, res) => {
   try {
-    const sectionsResult = await SidebarSection.find({}).sort({ display_order: 1 });
+    const sectionsResult = await sidebarRepo.findAllSections();
     const sections = [];
 
     for (const section of sectionsResult) {
-      const itemsResult = await SidebarItem.find({ section_id: section.id }).sort({ display_order: 1 });
+      const itemsResult = await sidebarRepo.findItemsBySectionId(section.id);
 
       sections.push({
         title: section.name,

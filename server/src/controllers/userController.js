@@ -1,6 +1,6 @@
 const bcrypt = require('bcrypt');
-const User = require('../models/User');
-const Role = require('../models/Role');
+const userRepo = require('../db/repositories/userRepository');
+const roleRepo = require('../db/repositories/roleRepository');
 
 /** Same rule as auth registration — optional on admin user update. */
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
@@ -10,15 +10,12 @@ const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 // ------------------------------
 exports.getUsers = async (req, res) => {
   try {
-    const users = await User.find({})
-      .sort({ created_at: 1 })
-      .select('user_id username email role_id');
-
-    const roles = await Role.find({}).select('id name');
+    const users = await userRepo.findAllSorted();
+    const roles = await roleRepo.findAll();
     const roleMap = new Map(roles.map((role) => [role.id, role.name]));
 
     const payload = users.map((user) => ({
-      id: user._id,
+      id: user.id,
       user_id: user.user_id,
       username: user.username,
       email: user.email,
@@ -38,19 +35,12 @@ exports.getUsers = async (req, res) => {
 // ------------------------------
 exports.getActiveSessions = async (req, res) => {
   try {
-    const now = new Date();
-    const activeUsers = await User.find({
-      refresh_token: { $ne: null },
-      refresh_token_expires: { $gt: now },
-    })
-      .sort({ last_login_at: -1, updated_at: -1 })
-      .select('user_id username email role_id last_login_at refresh_token_expires updated_at');
-
-    const roles = await Role.find({}).select('id name');
+    const activeUsers = await userRepo.findActiveSessions();
+    const roles = await roleRepo.findAll();
     const roleMap = new Map(roles.map((role) => [role.id, role.name]));
 
     const payload = activeUsers.map((user) => ({
-      id: user._id,
+      id: user.id,
       user_id: user.user_id,
       username: user.username,
       email: user.email,
@@ -77,15 +67,15 @@ exports.getUserById = async (req, res) => {
   const { user_id } = req.params;
 
   try {
-    const user = await User.findOne({ user_id }).select('user_id username email role_id');
+    const user = await userRepo.findByUserId(user_id);
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    const role = await Role.findOne({ id: user.role_id }).select('name');
+    const role = await roleRepo.findById(user.role_id);
 
     res.status(200).json({
-      id: user._id,
+      id: user.id,
       user_id: user.user_id,
       username: user.username,
       email: user.email,
@@ -125,11 +115,7 @@ exports.updateUser = async (req, res) => {
   }
 
   try {
-    const user = await User.findOneAndUpdate(
-      { user_id },
-      { $set: setDoc },
-      { new: true }
-    ).select('user_id username email role_id');
+    const user = await userRepo.updateByUserId(user_id, setDoc);
 
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -138,7 +124,7 @@ exports.updateUser = async (req, res) => {
     res.status(200).json({
       message: 'User updated successfully',
       user: {
-        id: user._id,
+        id: user.id,
         user_id: user.user_id,
         username: user.username,
         email: user.email,
@@ -158,7 +144,7 @@ exports.deleteUser = async (req, res) => {
   const { user_id } = req.params;
 
   try {
-    const deletedUser = await User.findOneAndDelete({ user_id });
+    const deletedUser = await userRepo.deleteByUserId(user_id);
     if (!deletedUser) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -166,7 +152,7 @@ exports.deleteUser = async (req, res) => {
     res.status(200).json({
       message: 'User deleted successfully',
       deletedUser: {
-        id: deletedUser._id,
+        id: deletedUser.id,
         user_id: deletedUser.user_id,
         username: deletedUser.username,
         email: deletedUser.email,

@@ -442,10 +442,13 @@ export default function EnvSettings() {
               </MetricCell>
               <MetricCell label="Database" icon={Database}>
                 {db?.ok ? (
-                  <span className="text-emerald-700 dark:text-emerald-400">Connected ({db.state})</span>
+                  <span className="text-emerald-700 dark:text-emerald-400">
+                    Connected ({db.engine || 'postgresql'} · {db.state})
+                  </span>
                 ) : (
                   <span className="text-amber-800 dark:text-amber-200">
                     {db?.state ?? 'Unavailable'}
+                    {db?.engine ? ` · ${db.engine}` : ''}
                   </span>
                 )}
               </MetricCell>
@@ -476,7 +479,7 @@ export default function EnvSettings() {
               <Database className="mt-0.5 h-4 w-4 shrink-0 text-[#0B4D99] dark:text-blue-400" aria-hidden />
               <span>
                 Confirm <strong className="font-medium">Database</strong> above shows connected after deploy; if it stays
-                in connecting, check Mongo connection strings and network access from the API host.
+                unavailable, check <code className="text-xs">DATABASE_URL</code> in server <code className="text-xs">.env</code> and network access from the API host.
               </span>
             </li>
             <li className="flex gap-2">

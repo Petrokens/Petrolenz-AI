@@ -6,8 +6,8 @@ const {
 const { extractTextFromFile } = require('../services/documentTextService');
 const { streamProcessReportPdf } = require('../services/processReportPdfService');
 const { generateProcessQcReport } = require('../services/openaiService');
-const ProcessReport = require('../models/ProcessReport');
-const User = require('../models/User');
+const processReportRepo = require('../db/repositories/processReportRepository');
+const userRepo = require('../db/repositories/userRepository');
 const {
   extractStructuredFromMarkdown,
   applyDocumentTypeToCoverSheet,
@@ -18,9 +18,6 @@ const { applyDocumentTextBudget, extractionModeForWorkflow } = require('../utils
 const {
   isTbeTqReport,
   isCrossDocReport,
-  TBE_TQ_REPORT_FILTER,
-  CROSS_DOC_REPORT_FILTER,
-  QA_QC_REPORT_FILTER,
 } = require('../utils/reportWorkspace');
 const {
   buildCrossDocDashboardFromReport,
@@ -339,7 +336,7 @@ async function buildProcessReport({
     created_at: createdAt,
   };
   processReports.set(id, record);
-  await ProcessReport.create(record);
+  await processReportRepo.create(record);
   emit(`Report persisted successfully. Report ID: ${id}`);
 
   return record;
@@ -517,7 +514,7 @@ exports.getProcessReportById = async (req, res) => {
   const id = String(req.params?.id || '');
   let record = processReports.get(id);
   if (!record) {
-    record = await ProcessReport.findOne({ id }).lean();
+    record = await processReportRepo.findById(id);
   }
   if (!record) return res.status(404).json({ error: 'Report not found' });
   return res.status(200).json({ report: record });
@@ -534,9 +531,9 @@ exports.getReportDashboardStats = async (req, res) => {
   try {
     const owner = ownerFilterForRequest(req);
     const [tbeTqTotal, crossDocTotal, qaqcTotal] = await Promise.all([
-      ProcessReport.countDocuments({ ...owner, ...TBE_TQ_REPORT_FILTER }),
-      ProcessReport.countDocuments({ ...owner, ...CROSS_DOC_REPORT_FILTER }),
-      ProcessReport.countDocuments({ ...owner, ...QA_QC_REPORT_FILTER }),
+      processReportRepo.countWithFilter(owner, processReportRepo.TBE_TQ_SQL_FILTER),
+      processReportRepo.countWithFilter(owner, processReportRepo.CROSS_DOC_SQL_FILTER),
+      processReportRepo.countWithFilter(owner, processReportRepo.QA_QC_SQL_FILTER),
     ]);
     return res.status(200).json({ qaqcTotal, tbeTqTotal, crossDocTotal });
   } catch (error) {
@@ -550,13 +547,13 @@ exports.getReportDashboardStats = async (req, res) => {
 exports.getCrossDocReportHistory = async (req, res) => {
   try {
     const reports = (
-      await ProcessReport.find(CROSS_DOC_REPORT_FILTER).sort({ created_at: -1 }).limit(150).lean()
+      await processReportRepo.findWithFilter({}, processReportRepo.CROSS_DOC_SQL_FILTER, { limit: 150 })
     )
       .filter(isCrossDocReport)
       .slice(0, 100);
 
     const userIds = [...new Set(reports.map((item) => item.checked_by_user_id).filter(Boolean))];
-    const users = userIds.length ? await User.find({ user_id: { $in: userIds } }).select('user_id username').lean() : [];
+    const users = userIds.length ? await userRepo.findByUserIds(userIds) : [];
     const userMap = new Map(users.map((user) => [user.user_id, user.username]));
 
     const history = reports.map((item) => ({
@@ -588,21 +585,19 @@ exports.getCrossDocDashboard = async (req, res) => {
 
     let latest = null;
     if (reportId) {
-      latest = await ProcessReport.findOne({ id: reportId, ...owner }).lean();
+      latest = await processReportRepo.findById(reportId);
+      if (latest && owner.checked_by_user_id && latest.checked_by_user_id !== owner.checked_by_user_id) {
+        latest = null;
+      }
       if (latest && !isCrossDocReport(latest)) latest = null;
     }
     if (!latest) {
-      latest = await ProcessReport.findOne({ ...owner, ...CROSS_DOC_REPORT_FILTER })
-        .sort({ created_at: -1 })
-        .lean();
+      latest = await processReportRepo.findOneWithFilter(owner, processReportRepo.CROSS_DOC_SQL_FILTER);
       if (latest && !isCrossDocReport(latest)) latest = null;
     }
 
     const historyRows = (
-      await ProcessReport.find({ ...owner, ...CROSS_DOC_REPORT_FILTER })
-        .sort({ created_at: -1 })
-        .limit(100)
-        .lean()
+      await processReportRepo.findWithFilter(owner, processReportRepo.CROSS_DOC_SQL_FILTER, { limit: 100 })
     ).filter(isCrossDocReport);
 
     const history = historyRows.map((item) => ({
@@ -632,13 +627,13 @@ exports.getCrossDocDashboard = async (req, res) => {
 exports.getTbeReportHistory = async (req, res) => {
   try {
     const reports = (
-      await ProcessReport.find(TBE_TQ_REPORT_FILTER).sort({ created_at: -1 }).limit(150).lean()
+      await processReportRepo.findWithFilter({}, processReportRepo.TBE_TQ_SQL_FILTER, { limit: 150 })
     )
       .filter(isTbeTqReport)
       .slice(0, 100);
 
     const userIds = [...new Set(reports.map((item) => item.checked_by_user_id).filter(Boolean))];
-    const users = userIds.length ? await User.find({ user_id: { $in: userIds } }).select('user_id username').lean() : [];
+    const users = userIds.length ? await userRepo.findByUserIds(userIds) : [];
     const userMap = new Map(users.map((user) => [user.user_id, user.username]));
 
     const history = reports.map((item) => ({
@@ -669,7 +664,7 @@ exports.updateProcessReport = async (req, res) => {
   const requesterRoleId = req.user?.role_id;
 
   try {
-    const record = await ProcessReport.findOne({ id }).lean();
+    const record = await processReportRepo.findById(id);
     if (!record) return res.status(404).json({ error: 'Report not found' });
 
     const ownerUserId = String(record.checked_by_user_id || '');
@@ -688,11 +683,7 @@ exports.updateProcessReport = async (req, res) => {
         ? `${report_structured.meta.project} — ${report_structured.meta.package}`
         : record.report_title;
 
-    const updated = await ProcessReport.findOneAndUpdate(
-      { id },
-      { report_structured, report_title, updated_at: new Date() },
-      { new: true },
-    ).lean();
+    const updated = await processReportRepo.update(id, { report_structured, report_title });
 
     processReports.set(id, { ...record, ...updated });
 
@@ -708,7 +699,7 @@ exports.updateProcessReport = async (req, res) => {
 const HISTORY_SCAN_LIMIT = 500;
 
 async function loadQaQcReportRows() {
-  const batch = await ProcessReport.find({}).sort({ created_at: -1 }).limit(HISTORY_SCAN_LIMIT).lean();
+  const batch = await processReportRepo.findRecent(HISTORY_SCAN_LIMIT);
   return batch.filter((item) => !isTbeTqReport(item) && !isCrossDocReport(item));
 }
 
@@ -768,7 +759,7 @@ exports.getProcessReportHistory = async (req, res) => {
     const pageRows = filtered.slice(start, start + limit);
 
     const userIds = [...new Set(pageRows.map((item) => item.checked_by_user_id).filter(Boolean))];
-    const users = userIds.length ? await User.find({ user_id: { $in: userIds } }).select('user_id username').lean() : [];
+    const users = userIds.length ? await userRepo.findByUserIds(userIds) : [];
     const userMap = new Map(users.map((user) => [user.user_id, user.username]));
 
     const history = mapHistoryRows(pageRows, userMap);
@@ -795,7 +786,7 @@ exports.deleteProcessReport = async (req, res) => {
   const requesterRoleId = req.user?.role_id;
 
   try {
-    const record = await ProcessReport.findOne({ id }).lean();
+    const record = await processReportRepo.findById(id);
     if (!record) return res.status(404).json({ error: 'Report not found' });
 
     const ownerUserId = String(record.checked_by_user_id || '');
@@ -805,7 +796,7 @@ exports.deleteProcessReport = async (req, res) => {
       return res.status(403).json({ error: 'Not allowed to delete this report' });
     }
 
-    await ProcessReport.deleteOne({ id });
+    await processReportRepo.deleteById(id);
     processReports.delete(id);
 
     return res.status(200).json({ message: 'Report deleted', id });
@@ -821,7 +812,7 @@ exports.downloadProcessReport = async (req, res) => {
   const id = String(req.params?.id || '');
   let record = processReports.get(id);
   if (!record) {
-    record = await ProcessReport.findOne({ id }).lean();
+    record = await processReportRepo.findById(id);
   }
   if (!record) return res.status(404).json({ error: 'Report not found' });
 
@@ -860,7 +851,7 @@ exports.downloadProcessReport = async (req, res) => {
   let userDisplayName = 'Authorized User';
   try {
     if (req.user?.user_id) {
-      const u = await User.findOne({ user_id: req.user.user_id }).lean();
+      const u = await userRepo.findByUserId(req.user.user_id);
       if (u) {
         userDisplayName = String(u.username || u.email || 'Authorized User').trim();
       }

@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { sendEmail } = require('../utils/sendEmail');
 const { generateAccessToken, generateRefreshToken } = require('../utils/generateTokens');
-const User = require('../models/User');
+const userRepo = require('../db/repositories/userRepository');
 const { refreshCookieOptions, REFRESH_MAX_AGE_MS } = require('../utils/refreshCookie');
 
 // Valid bcrypt hash (password "x") — used only to keep compare work when email is unknown
@@ -40,7 +40,7 @@ exports.register = async (req, res) => {
 
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
-    const user = await User.create({
+    const user = await userRepo.create({
       username: String(username).trim(),
       email: String(email).trim().toLowerCase(),
       password: hashedPassword,
@@ -50,7 +50,7 @@ exports.register = async (req, res) => {
     res.status(201).json({
       message: 'User registered successfully',
       user: {
-        id: user._id,
+        id: user.id,
         user_id: user.user_id,
         username: user.username,
         email: user.email,
@@ -58,6 +58,9 @@ exports.register = async (req, res) => {
       },
     });
   } catch (error) {
+    if (error.code === '23505') {
+      return res.status(409).json({ error: 'Email already registered.' });
+    }
     res.status(500).json({ error: 'Registration failed', details: error.message });
   }
 };
@@ -84,7 +87,7 @@ exports.login = async (req, res) => {
   }
 
   try {
-    const user = await User.findOne({ email: normalizedEmail });
+    const user = await userRepo.findByEmail(normalizedEmail);
 
     const hashToCompare = user ? user.password : DUMMY_PASSWORD_HASH;
     const isMatch = await bcrypt.compare(password, hashToCompare);
@@ -97,11 +100,11 @@ exports.login = async (req, res) => {
     const refreshToken = generateRefreshToken(user);
     const expiresAt = new Date(Date.now() + REFRESH_MAX_AGE_MS);
 
-    // Store refresh token in DB
-    user.refresh_token = refreshToken;
-    user.refresh_token_expires = expiresAt;
-    user.last_login_at = new Date();
-    await user.save();
+    await userRepo.updateByUserId(user.user_id, {
+      refresh_token: refreshToken,
+      refresh_token_expires: expiresAt,
+      last_login_at: new Date(),
+    });
 
     res.cookie(
       'refreshToken',
@@ -125,10 +128,7 @@ exports.logout = async (req, res) => {
     const token = req.cookies.refreshToken;
 
     if (token) {
-      await User.updateOne(
-        { refresh_token: token },
-        { $set: { refresh_token: null, refresh_token_expires: null } }
-      );
+      await userRepo.clearRefreshToken(token);
     }
 
     res.clearCookie('refreshToken', refreshCookieOptions());
@@ -146,10 +146,7 @@ exports.refresh = async (req, res) => {
     const token = req.cookies.refreshToken;
     if (!token) return res.status(401).json({ error: 'Refresh token missing' });
 
-    const user = await User.findOne({
-      refresh_token: token,
-      refresh_token_expires: { $gt: new Date() },
-    });
+    const user = await userRepo.findByRefreshToken(token);
     if (!user) return res.status(403).json({ error: 'Invalid or expired refresh token' });
 
     try {
@@ -179,7 +176,7 @@ exports.forgotPassword = async (req, res) => {
       return res.status(400).json({ error: 'A valid email is required.' });
     }
 
-    const user = await User.findOne({ email: String(email).trim().toLowerCase() });
+    const user = await userRepo.findByEmail(String(email).trim().toLowerCase());
     if (!user) {
       return res.json(genericResponse);
     }
@@ -187,9 +184,10 @@ exports.forgotPassword = async (req, res) => {
     const token = crypto.randomBytes(32).toString('hex');
     const expires = new Date(Date.now() + 3600000); // 1 hour
 
-    user.reset_token = token;
-    user.reset_token_expires = expires;
-    await user.save();
+    await userRepo.updateByUserId(user.user_id, {
+      reset_token: token,
+      reset_token_expires: expires,
+    });
 
     const resetLink = `${process.env.FRONTEND_URL}/reset-password/${token}`;
     await sendEmail(user.email, 'Reset Password', `Click the link to reset your password: ${resetLink}`);
@@ -211,22 +209,19 @@ exports.resetPassword = async (req, res) => {
   }
 
   try {
-    const user = await User.findOne({
-      reset_token: token,
-      reset_token_expires: { $gt: new Date() },
-    });
+    const user = await userRepo.findByResetToken(token);
     if (!user) return res.status(400).json({ error: 'Invalid or expired token' });
 
     const hashed = await bcrypt.hash(password, 10);
 
-    user.password = hashed;
-    user.reset_token = null;
-    user.reset_token_expires = null;
-    await user.save();
+    await userRepo.updateByUserId(user.user_id, {
+      password: hashed,
+      reset_token: null,
+      reset_token_expires: null,
+    });
 
     res.json({ message: 'Password reset successful' });
   } catch (error) {
     res.status(500).json({ error: 'Password reset failed', details: error.message });
   }
 };
-
