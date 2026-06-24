@@ -99,3 +99,128 @@ User Login → Select Discipline → Upload Document(s) → Content Extraction (
 - **Multi-discipline coverage** — one platform for all engineering disciplines
 - **Trend visibility** — history and score analytics show recurring quality gaps
 - **Audit-ready output** — structured report suitable for client submission and internal QA records
+
+---
+
+## Sample Project & Demo Input (Full 30-Page Document)
+
+Use this **realistic EPC project package** for demos, Synthesia video B-roll, sales recordings, and QA/QC engine testing. All data is **synthetic** (not a live client) but structured like a real IFR Process Design Basis.
+
+### Project metadata
+
+| Field | Value |
+|-------|-------|
+| **Project** | BC7-GCDU — Block 7 Gas Compression & Dehydration Upgrade |
+| **Client** | Gulf Coast Energy Partners (GCEP) |
+| **EPC Contractor** | Petrokens Engineering FZE |
+| **Facility** | Block 7 Central Processing Facility, Onshore UAE |
+| **Main document** | BC7-GCDU-PR-PROC-DB-0001 — Process Design Basis |
+| **Revision / Status** | Rev B — IFR (Issued for Review) |
+| **Discipline** | Process |
+| **Document type (in UI)** | Process Design Basis |
+| **Page count** | 30 pages |
+
+### Input files
+
+| Role | File | Location |
+|------|------|----------|
+| **Main document (30 pages)** | `BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md` | [`docs/samples/module-01/`](../samples/module-01/BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md) |
+| **Support document** | `BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md` | [`docs/samples/module-01/`](../samples/module-01/BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md) |
+| **Package README** | Upload instructions + built-in QA issues | [`docs/samples/module-01/README.md`](../samples/module-01/README.md) |
+
+### Upload in Petrolenz (Module 01)
+
+1. Login → open **QA/QC** → select **Process** workspace (`/dashboard/qa-qc/process`)
+2. **Document type:** `Process Design Basis`
+3. **Main upload:** `BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md`
+4. **Support upload (optional):** `BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md`
+5. Click **Start QA/QC Analysis** → review scored report → export PDF
+
+### Main document contents (30 pages)
+
+| Page | Section |
+|------|---------|
+| 1 | Document control, distribution, related documents |
+| 2 | Project scope, battery limits |
+| 3 | Codes, standards, deviations |
+| 4 | Design philosophy (safety, operability, environmental) |
+| 5 | Feed gas conditions & composition |
+| 6 | Product specifications (sales gas, fuel gas, flare) |
+| 7 | Process description & operating modes |
+| 8 | Major equipment list (V-7101, CT-7100, TEG unit) |
+| 9 | Design pressures & temperatures |
+| 10 | Heat & material balance summary |
+| 11 | Compression system design |
+| 12 | TEG dehydration system |
+| 13 | Pressure relief & blowdown (PSV table) |
+| 14 | Process control & SIS |
+| 15 | Piping & line list excerpt |
+| 16 | Utilities & consumables |
+| 17 | HAZOP summary & actions |
+| 18 | Materials of construction (NACE sour service) |
+| 19 | Process simulation (HYSYS) |
+| 20 | Constructability & commissioning |
+| 21 | Environmental & emissions |
+| 22 | Documentation & QA requirements |
+| 23 | Assumptions & dependencies |
+| 24–26 | Appendices — compressor, TEG, PSV calculations |
+| 27 | Preliminary vendor data (compressor TBE) |
+| 28 | Discipline interface matrix & open IDC comments |
+| 29 | Glossary & abbreviations |
+| 30 | References, checklist, confidentiality |
+
+### Client & contractor details (on title block)
+
+- **Client:** Gulf Coast Energy Partners (GCEP) — K. Al-Hassan, Engineering Manager
+- **EPC:** Petrokens Engineering FZE — A. Rahman (Lead Process), S. Menon (Process QA)
+- **Security:** Confidential — Client Property
+- **Related deliverables:** PFD-0001, P&ID-0001, HMB-0001, PSV-0001, Line List, Equipment List
+
+### Built-in QA issues (for demo findings)
+
+The sample is engineered so Petrolenz QA/QC surfaces realistic findings:
+
+| Issue | Where | Severity |
+|-------|-------|----------|
+| PSV-7102 set pressure 25 barg vs P&ID 28 barg | §13.1 / §26.5 | Major |
+| TEG purity 99.5% vs project spec 99.7% | §12.1 + support spec §4.1 | Major |
+| Referenced TEG calc BC7-GCDU-PR-CALC-TEG-0001 not issued | §25.4 | Major |
+| Export design pressure 95 barg vs 78 barg operating — open | §9.4 OI-PROC-012 | Minor / Major |
+| Unapproved vendor compressor data in IFR package | §27 | Minor |
+| Open HAZOP / IDC comments before IFR gate | §17, §28 | Minor |
+| DEV-PROC-003 TEG deviation pending client approval | §3.4 | Minor |
+
+### Expected QA/QC output (Module 01)
+
+When the main + support documents are uploaded, the report should include:
+
+| Output section | Expected content |
+|----------------|------------------|
+| **Report header** | Project BC7-GCDU, client GCEP, doc BC7-GCDU-PR-PROC-DB-0001 Rev B |
+| **CHECK-1** | Title block, revision history, scope, references, approval trail |
+| **CHECK-2** | PSV reconciliation, TEG spec compliance, HMB closure, relief conservatism |
+| **Rule engine** | Sour service, API 614/521, design pressure rules, spec cross-checks |
+| **Findings** | Critical/Major/Minor tables citing §13 PSV mismatch, §12 TEG deviation |
+| **QC score** | Typically 75–88% (intentional gaps prevent “perfect” demo) |
+| **Verdict** | Approve with comments / Needs revision before IFA |
+
+### Video / Synthesia demo settings
+
+| Setting | Value |
+|---------|-------|
+| **Filename on upload UI** | `BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md` |
+| **Page count shown** | 30 |
+| **Discipline chip** | Process |
+| **Document type dropdown** | Process Design Basis |
+| **Processing log lines** | “Extracting 30 pages…”, “Running Check-1…”, “Rule engine: 4,000 rules…” |
+| **Report headline** | BC7-GCDU Process Design Basis — QC score + PSV / TEG findings |
+
+### Regenerate sample document
+
+```bash
+python docs/samples/module-01/generate_sample_document.py
+```
+
+---
+
+**Full main document:** [BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md](../samples/module-01/BC7-GCDU-PR-PROC-DB-0001-Process-Design-Basis-Rev-B.md) (30 pages, ~33 KB)

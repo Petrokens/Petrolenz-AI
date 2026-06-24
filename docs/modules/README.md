@@ -20,7 +20,7 @@ This folder contains workflow documentation for all **8 Petrolenz AI dashboard m
 
 | # | Module | File | Route | Status |
 |---|--------|------|-------|--------|
-| 1 | **QA / QC** | [01-qa-qc.md](./01-qa-qc.md) | `/dashboard/qa-qc` | Production |
+| 1 | **QA / QC** | [01-qa-qc.md](./01-qa-qc.md) · [30-page demo input](../samples/module-01/) | `/dashboard/qa-qc` | Production |
 | 2 | **TBE & TQ** | [02-tbe-tq.md](./02-tbe-tq.md) | `/dashboard/tbe-tq` | Production |
 | 3 | **Cross-Document Intelligence** | [03-cross-doc.md](./03-cross-doc.md) | `/dashboard/cross-doc` | Production |
 | 4 | **Constructability Review** | [04-constructability.md](./04-constructability.md) | `/dashboard/constructability` | UI preview |
