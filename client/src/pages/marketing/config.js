@@ -6,6 +6,7 @@ export const MARKETING_PAGES = {
   whyPetrolenz: '/why-petrolenz',
   technology: '/technology',
   resources: '/resources',
+  caseStudies: '/resources/case-studies',
   aboutUs: '/about-us',
   contactUs: '/contact-us',
 };

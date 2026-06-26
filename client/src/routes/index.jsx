@@ -18,6 +18,8 @@ import Industries from '@/pages/marketing/Industries';
 import WhyPetrolenz from '@/pages/marketing/WhyPetrolenz';
 import Technology from '@/pages/marketing/Technology';
 import Resources from '@/pages/marketing/Resources';
+import CaseStudies from '@/pages/marketing/CaseStudies';
+import CaseStudyDetail from '@/pages/marketing/CaseStudyDetail';
 import AboutUs from '@/pages/marketing/AboutUs';
 import ContactUs from '@/pages/marketing/ContactUs';
 import ForgotPasswordPage from '../feature/auth/pages/ForgotPassword';
@@ -351,6 +353,8 @@ function AppRoutesInner() {
       <Route path="/why-petrolenz" element={<MarketingRoute><WhyPetrolenz /></MarketingRoute>} />
       <Route path="/technology" element={<MarketingRoute><Technology /></MarketingRoute>} />
       <Route path="/resources" element={<MarketingRoute><Resources /></MarketingRoute>} />
+      <Route path="/resources/case-studies" element={<MarketingRoute><CaseStudies /></MarketingRoute>} />
+      <Route path="/resources/case-studies/:slug" element={<MarketingRoute><CaseStudyDetail /></MarketingRoute>} />
       <Route path="/about-us" element={<MarketingRoute><AboutUs /></MarketingRoute>} />
       <Route path="/contact-us" element={<MarketingRoute><ContactUs /></MarketingRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />

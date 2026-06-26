@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { fadeUp } from '../motion';
 import { SectionLabel } from '../components/SectionLabel';
+import { MARKETING_PAGES } from '../config';
 
 const RESOURCE_TYPES = [
   {
@@ -30,6 +32,7 @@ const RESOURCE_TYPES = [
       'Real-world applications showing improvements in engineering review, procurement efficiency, and risk reduction.',
     topics: ['Engineering Review', 'Procurement Efficiency', 'Risk Reduction'],
     accent: '#0891b2',
+    to: MARKETING_PAGES.caseStudies,
   },
   {
     icon: Lightbulb,
@@ -103,15 +106,9 @@ const CTA_ACTIONS = [
   },
 ];
 
-function ResourceCard({ icon: Icon, title, description, topics, accent, index }) {
-  return (
-    <motion.article
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ delay: index * 0.06, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="landing-resources-card group flex h-full flex-col rounded-[1.35rem] border border-slate-200/90 bg-white p-6 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.1)] sm:p-7"
-    >
+function ResourceCard({ icon: Icon, title, description, topics, accent, index, to }) {
+  const cardBody = (
+    <>
       <div
         className="landing-resources-card-icon flex h-12 w-12 items-center justify-center rounded-xl"
         style={{ backgroundColor: `${accent}14`, color: accent }}
@@ -134,6 +131,30 @@ function ResourceCard({ icon: Icon, title, description, topics, accent, index })
           ))}
         </ul>
       ) : null}
+      {to ? (
+        <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#0b4d99] transition group-hover:gap-2.5">
+          View 8 module case studies
+          <ChevronRight className="h-4 w-4" aria-hidden />
+        </span>
+      ) : null}
+    </>
+  );
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ delay: index * 0.06, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      className="landing-resources-card group flex h-full flex-col rounded-[1.35rem] border border-slate-200/90 bg-white p-6 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.1)] sm:p-7"
+    >
+      {to ? (
+        <Link to={to} className="flex h-full flex-col">
+          {cardBody}
+        </Link>
+      ) : (
+        cardBody
+      )}
     </motion.article>
   );
 }
