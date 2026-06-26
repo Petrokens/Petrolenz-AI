@@ -1,35 +1,115 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, CheckCircle2, Quote } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  FileStack,
+  Quote,
+  TrendingUp,
+  Zap,
+} from 'lucide-react';
 import MarketingLayout from './MarketingLayout';
 import { ResourcesSubNav } from './components/ResourcesSubNav';
 import { SectionLabel } from './components/SectionLabel';
 import { fadeUp } from './motion';
 import { MARKETING_PAGES } from './config';
-import { MODULE_ACCENTS } from './data';
+import { intelligenceModules, MODULE_ACCENTS } from './data';
 import { caseStudies, getCaseStudyBySlug } from './caseStudiesData';
 
-function DetailSection({ title, children, className = '' }) {
+const previewBySlug = Object.fromEntries(
+  intelligenceModules.flatMap((mod) => {
+    const abbr = mod.title.match(/\(([A-Z]+)\)/)?.[1]?.toLowerCase();
+    if (!abbr || !mod.previewImage) return [];
+    return [[abbr, { image: mod.previewImage, alt: mod.previewAlt }]];
+  }),
+);
+
+function parseCount(value) {
+  const n = parseInt(String(value).replace(/,/g, ''), 10);
+  return Number.isNaN(n) ? 0 : n;
+}
+
+function getHeroStats(study) {
+  const stats = [];
+
+  if (study.findings?.total) {
+    stats.push({
+      icon: Zap,
+      label: 'Issues identified',
+      value: String(study.findings.total),
+    });
+  }
+
+  if (study.implementation?.deliverables?.length) {
+    const total = study.implementation.deliverables.reduce(
+      (sum, item) => sum + parseCount(item.count),
+      0,
+    );
+    if (total > 0) {
+      stats.push({
+        icon: FileStack,
+        label: 'Deliverables reviewed',
+        value: `${total.toLocaleString()}+`,
+      });
+    }
+  }
+
+  if (study.businessImpact?.reviewEffort?.reduction) {
+    stats.push({
+      icon: Clock,
+      label: 'Review effort saved',
+      value: study.businessImpact.reviewEffort.reduction,
+    });
+  }
+
+  if (study.businessImpact?.totalValue) {
+    stats.push({
+      icon: TrendingUp,
+      label: 'Total value generated',
+      value: study.businessImpact.totalValue,
+    });
+  }
+
+  return stats.slice(0, 4);
+}
+
+function DetailSection({ title, children, className = '', accent, id, num }) {
   return (
     <section
-      className={`rounded-[1.35rem] border border-slate-200/90 bg-white p-6 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.1)] sm:p-8 ${className}`}
+      id={id}
+      className={`landing-case-study-detail-section ${className}`}
+      style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
     >
-      <h2 className="text-xl font-bold tracking-tight text-slate-900">{title}</h2>
-      <div className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-[0.9375rem]">{children}</div>
+      <span className="landing-case-study-detail-section__bar" aria-hidden />
+      <h2 className="landing-case-study-detail-section__title">
+        {num ? (
+          <span className="landing-case-study-detail-section__num" aria-hidden>
+            {num}
+          </span>
+        ) : null}
+        {title}
+      </h2>
+      <div className="landing-case-study-detail-section__body">{children}</div>
     </section>
   );
 }
 
-function BulletList({ items }) {
+function BulletList({ items, professional = false }) {
   return (
-    <ul className="space-y-2.5">
+    <ul className={professional ? 'landing-case-study-detail-list' : 'space-y-2.5'}>
       {items.map((item) => (
-        <li key={item} className="flex items-start gap-2.5">
-          <CheckCircle2
-            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
-            strokeWidth={2.25}
-            aria-hidden
-          />
+        <li key={item} className={professional ? 'landing-case-study-detail-list__item' : 'flex items-start gap-2.5'}>
+          {professional ? (
+            <span className="landing-case-study-detail-list__dot" aria-hidden />
+          ) : (
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+              strokeWidth={2.25}
+              aria-hidden
+            />
+          )}
           <span>{item}</span>
         </li>
       ))}
@@ -39,7 +119,7 @@ function BulletList({ items }) {
 
 function DataTable({ headers, rows, footer }) {
   return (
-    <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+    <div className="landing-case-study-detail-table mt-4 overflow-x-auto rounded-xl border border-slate-200">
       <table className="w-full min-w-[280px] text-left text-sm">
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50">
@@ -83,14 +163,222 @@ function DataTable({ headers, rows, footer }) {
   );
 }
 
+function FindingsBarChart({ rows, accent }) {
+  const max = Math.max(...rows.map((row) => row.count));
+
+  return (
+    <div className="landing-case-study-findings-chart space-y-3.5">
+      {rows.map((row, i) => (
+        <motion.div
+          key={row.category}
+          initial={{ opacity: 0, x: -12 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: i * 0.04, duration: 0.4 }}
+        >
+          <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
+            <span className="font-medium text-slate-700">{row.category}</span>
+            <span className="font-bold tabular-nums text-slate-900">{row.count}</span>
+          </div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+            <motion.div
+              className="landing-case-study-findings-chart__bar h-full rounded-full"
+              style={{ backgroundColor: accent.bar }}
+              initial={{ width: 0 }}
+              whileInView={{ width: `${(row.count / max) * 100}%` }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.1 + i * 0.04, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            />
+          </div>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+function DeliverableGrid({ items, accent }) {
+  return (
+    <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+      {items.map((item, i) => (
+        <motion.li
+          key={item.label}
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: i * 0.04, duration: 0.4 }}
+          className="landing-case-study-deliverable-card flex items-center justify-between gap-4 rounded-xl px-4 py-3"
+          style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
+        >
+          <span className="text-sm font-medium text-slate-700">{item.label}</span>
+          {item.count != null ? (
+            <span
+              className="text-lg font-extrabold tabular-nums tracking-tight"
+              style={{ color: accent.bar }}
+            >
+              {item.count}
+            </span>
+          ) : null}
+        </motion.li>
+      ))}
+    </ul>
+  );
+}
+
+function EffortComparison({ reviewEffort, enabledLabel, accent }) {
+  const conventional = parseCount(reviewEffort.conventional);
+  const enabled = parseCount(reviewEffort.enabled ?? reviewEffort.dqi);
+  const max = Math.max(conventional, enabled, 1);
+
+  return (
+    <div className="mt-4 space-y-4">
+      <div className="landing-case-study-effort-row">
+        <div className="mb-2 flex items-center justify-between text-sm">
+          <span className="font-medium text-slate-600">Conventional</span>
+          <span className="font-bold tabular-nums text-slate-900">{reviewEffort.conventional}</span>
+        </div>
+        <div className="h-3 overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full bg-slate-400"
+            style={{ width: `${(conventional / max) * 100}%` }}
+          />
+        </div>
+      </div>
+      <div className="landing-case-study-effort-row">
+        <div className="mb-2 flex items-center justify-between text-sm">
+          <span className="font-medium" style={{ color: accent.bar }}>
+            {enabledLabel}
+          </span>
+          <span className="font-bold tabular-nums" style={{ color: accent.bar }}>
+            {reviewEffort.enabled ?? reviewEffort.dqi}
+          </span>
+        </div>
+        <div className="h-3 overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="landing-case-study-effort-row__enabled h-full rounded-full"
+            style={{
+              width: `${(enabled / max) * 100}%`,
+              backgroundColor: accent.bar,
+            }}
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <span
+          className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold"
+          style={{ backgroundColor: accent.soft, color: accent.bar }}
+        >
+          {reviewEffort.reduction} reduction
+        </span>
+        {reviewEffort.costSaving ? (
+          <span className="text-sm text-slate-600">
+            <span className="font-semibold text-slate-900">
+              {reviewEffort.savingsLabel ?? 'Savings'}:{' '}
+            </span>
+            {reviewEffort.costSaving}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function ValueImpactCards({ valueTable, totalValue, accent }) {
+  return (
+    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      {valueTable.map((row, i) => (
+        <motion.div
+          key={row.area}
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: i * 0.05, duration: 0.45 }}
+          className="landing-case-study-value-card rounded-xl p-4"
+          style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
+        >
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+            {row.area}
+          </p>
+          <p className="mt-1.5 text-xl font-extrabold tracking-tight" style={{ color: accent.bar }}>
+            {row.value}
+          </p>
+        </motion.div>
+      ))}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ delay: valueTable.length * 0.05, duration: 0.45 }}
+        className="landing-case-study-value-card landing-case-study-value-card--total rounded-xl p-4 sm:col-span-2"
+        style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
+      >
+        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+          Total value generated
+        </p>
+        <p className="mt-1.5 text-2xl font-extrabold tracking-tight" style={{ color: accent.bar }}>
+          {totalValue}
+        </p>
+      </motion.div>
+    </div>
+  );
+}
+
+function ModulePreview({ slug, accent, Icon }) {
+  const preview = previewBySlug[slug];
+  const moduleCode = slug.toUpperCase();
+
+  if (!preview) {
+    return (
+      <div
+        className="landing-case-study-detail-preview-fallback flex h-full min-h-[220px] items-center justify-center rounded-[1.25rem]"
+        style={{ backgroundColor: accent.soft, color: accent.bar }}
+      >
+        <Icon className="h-16 w-16 opacity-40" aria-hidden />
+      </div>
+    );
+  }
+
+  return (
+    <div className="landing-case-study-detail-preview relative">
+      <span className="landing-case-study-card__grid" aria-hidden />
+      <div className="relative z-[1]">
+        <div className="landing-case-study-card__browser overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-lg">
+          <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/90 px-3 py-2">
+            <div className="landing-module-featured__preview-chrome !mb-0 !pl-0" aria-hidden>
+              <span />
+              <span />
+              <span />
+            </div>
+            <span className="ml-1 truncate rounded-md border border-slate-200/80 bg-white px-2.5 py-0.5 font-mono text-[10px] text-slate-400">
+              petrolenz.app/{moduleCode.toLowerCase()}
+            </span>
+          </div>
+          <div className="overflow-hidden bg-slate-50">
+            <img
+              src={preview.image}
+              alt={preview.alt}
+              className="block h-52 w-full object-cover object-left-top sm:h-60"
+              loading="eager"
+              decoding="async"
+            />
+          </div>
+        </div>
+      </div>
+      <span
+        className="absolute left-4 top-4 z-[2] inline-flex items-center gap-1.5 rounded-lg border border-white/80 bg-white/95 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider shadow-md backdrop-blur-sm"
+        style={{ color: accent.bar }}
+      >
+        <Icon className="h-3.5 w-3.5" aria-hidden />
+        {moduleCode}
+      </span>
+    </div>
+  );
+}
+
 function ProjectCaseStudyContent({ study, accent }) {
   const { projectMeta, projectBackground, challenge, implementation, findings, businessImpact, clientOutcome, marketingQuote } =
     study;
   const implementationTitle = implementation.title ?? `${study.moduleKind} implementation`;
-  const reviewEffortTitle = businessImpact.reviewEffort.title ?? 'Engineering review effort';
-  const reviewUnit = businessImpact.reviewEffort.unit ?? 'MH';
-  const reviewRowLabel =
-    businessImpact.reviewEffort.rowLabel ?? `Review manhours (${reviewUnit})`;
+  const reviewEffortTitle = businessImpact.reviewEffort?.title ?? 'Engineering review effort';
   const enabledLabel = `${study.moduleKind} enabled`;
   const hasReviewScope = implementation.reviews?.length > 0;
   const hasDeliverableCounts = implementation.deliverables.some((item) => item.count != null);
@@ -103,10 +391,6 @@ function ProjectCaseStudyContent({ study, accent }) {
   const hasForecastAccuracy = Boolean(businessImpact.forecastAccuracy);
   const hasResourceOptimization = Boolean(businessImpact.resourceOptimization);
   const hasSafetyBenefits = businessImpact.safetyBenefits?.length > 0;
-  const hasExtendedBenefits =
-    businessImpact.costAvoidance ||
-    businessImpact.procurementBenefits ||
-    businessImpact.constructionBenefits;
   const impactGridCount = [
     hasReviewEffort,
     hasForecastAccuracy,
@@ -119,98 +403,103 @@ function ProjectCaseStudyContent({ study, accent }) {
   const impactGridClass = impactGridCount > 1 ? 'lg:grid-cols-2' : '';
 
   return (
-    <div className="space-y-6">
-      <DetailSection title="Project background">
-        <p>{projectBackground.intro}</p>
-        {projectBackground.disciplines?.length > 0 ? (
-          <div className="mt-4">
-            <BulletList items={projectBackground.disciplines} />
-          </div>
-        ) : null}
-        {projectBackground.deliverablesNote ? (
-          <p className="mt-4">{projectBackground.deliverablesNote}</p>
-        ) : null}
-        {projectBackground.closure ? <p className="mt-4">{projectBackground.closure}</p> : null}
-      </DetailSection>
+    <div className="space-y-8">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <DetailSection title="Project background" accent={accent} id="background" num="01">
+          <p>{projectBackground.intro}</p>
+          {projectBackground.disciplines?.length > 0 ? (
+            <div className="mt-4">
+              <BulletList items={projectBackground.disciplines} professional />
+            </div>
+          ) : null}
+          {projectBackground.deliverablesNote ? (
+            <p className="mt-4">{projectBackground.deliverablesNote}</p>
+          ) : null}
+          {projectBackground.closure ? <p className="mt-4">{projectBackground.closure}</p> : null}
+        </DetailSection>
 
-      <DetailSection title="Challenge">
-        <p>{challenge.intro}</p>
-        {challenge.bullets?.length > 0 ? (
-          <div className="mt-4">
-            <BulletList items={challenge.bullets} />
-          </div>
-        ) : null}
-        {challenge.footnote ? (
-          <p className="mt-4 font-medium text-slate-800">{challenge.footnote}</p>
-        ) : null}
-      </DetailSection>
+        <DetailSection title="Challenge" accent={accent} id="challenge" num="02">
+          <p>{challenge.intro}</p>
+          {challenge.bullets?.length > 0 ? (
+            <div className="mt-4">
+              <BulletList items={challenge.bullets} professional />
+            </div>
+          ) : null}
+          {challenge.footnote ? (
+            <p className="landing-case-study-detail-callout mt-4 font-medium text-slate-800">
+              {challenge.footnote}
+            </p>
+          ) : null}
+        </DetailSection>
+      </div>
 
-      <div className={`grid gap-6 ${hasReviewScope ? 'lg:grid-cols-2' : ''}`}>
-        <DetailSection title={implementationTitle}>
+      <div className={`grid gap-6 ${hasReviewScope ? 'lg:grid-cols-2' : ''}`} id="implementation">
+        <DetailSection title={implementationTitle} accent={accent} num="03">
           <p>{implementation.intro}</p>
           {hasDeliverableCounts ? (
-            <ul className="mt-4 space-y-2">
-              {implementation.deliverables.map((item) => (
-                <li key={item.label} className="flex items-center justify-between gap-4 rounded-lg bg-slate-50 px-4 py-2.5">
-                  <span>{item.label}</span>
-                  <span className="font-bold text-slate-900" style={{ color: accent.bar }}>
-                    {item.count}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <DeliverableGrid items={implementation.deliverables} accent={accent} />
           ) : (
             <div className="mt-4">
-              <BulletList items={implementation.deliverables.map((item) => item.label)} />
+              <BulletList items={implementation.deliverables.map((item) => item.label)} professional />
             </div>
           )}
         </DetailSection>
 
         {hasReviewScope ? (
-          <DetailSection title="Review scope">
+          <DetailSection title="Review scope" accent={accent}>
             <p className="mb-4">The system conducted:</p>
-            <BulletList items={implementation.reviews} />
+            <BulletList items={implementation.reviews} professional />
           </DetailSection>
         ) : null}
       </div>
 
-      <DetailSection title={findings.title ?? 'Findings identified'}>
-        <DataTable
-          headers={['Category', 'Quantity']}
-          rows={findings.rows.map((row) => [row.category, String(row.count)])}
-          footer={[findingsFooterLabel, String(findings.total)]}
-        />
+      <DetailSection
+        title={findings.title ?? 'Findings identified'}
+        accent={accent}
+        id="findings"
+        num="04"
+      >
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start">
+          <FindingsBarChart rows={findings.rows} accent={accent} />
+          <div>
+            <div
+              className="landing-case-study-findings-total mb-4 rounded-xl p-5 text-center sm:p-6"
+              style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
+            >
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                {findingsFooterLabel}
+              </p>
+              <p
+                className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl"
+                style={{ color: accent.bar }}
+              >
+                {findings.total}
+              </p>
+            </div>
+            <DataTable
+              headers={['Category', 'Quantity']}
+              rows={findings.rows.map((row) => [row.category, String(row.count)])}
+              footer={[findingsFooterLabel, String(findings.total)]}
+            />
+          </div>
+        </div>
       </DetailSection>
 
-      <div className={`grid gap-6 ${impactGridClass}`}>
+      <div className={`grid gap-6 ${impactGridClass}`} id="impact">
         {hasReviewEffort ? (
-          <DetailSection title={reviewEffortTitle}>
-            <DataTable
-              headers={['Item', 'Conventional', enabledLabel]}
-              rows={[
-                [
-                  reviewRowLabel,
-                  businessImpact.reviewEffort.conventional,
-                  businessImpact.reviewEffort.enabled ?? businessImpact.reviewEffort.dqi,
-                ],
-                ['Reduction', '—', businessImpact.reviewEffort.reduction],
-              ]}
+          <DetailSection title={reviewEffortTitle} accent={accent}>
+            <EffortComparison
+              reviewEffort={businessImpact.reviewEffort}
+              enabledLabel={enabledLabel}
+              accent={accent}
             />
-            {businessImpact.reviewEffort.costSaving ? (
-              <p className="mt-4">
-                <span className="font-semibold text-slate-900">
-                  {businessImpact.reviewEffort.savingsLabel ?? 'Savings'}:{' '}
-                </span>
-                {businessImpact.reviewEffort.costSaving}
-              </p>
-            ) : null}
           </DetailSection>
         ) : null}
 
         {hasForecastAccuracy ? (
-          <DetailSection title={businessImpact.forecastAccuracy.title ?? 'Forecast accuracy'}>
+          <DetailSection title={businessImpact.forecastAccuracy.title ?? 'Forecast accuracy'} accent={accent}>
             <p>{businessImpact.forecastAccuracy.summary}</p>
-            <p className="mt-4 text-lg font-bold text-slate-900">
+            <p className="landing-case-study-detail-shift mt-4 text-lg font-bold text-slate-900">
               {businessImpact.forecastAccuracy.from}
               <span className="mx-2 font-normal text-slate-400">→</span>
               {businessImpact.forecastAccuracy.to}
@@ -219,7 +508,7 @@ function ProjectCaseStudyContent({ study, accent }) {
         ) : null}
 
         {hasResourceOptimization ? (
-          <DetailSection title={businessImpact.resourceOptimization.title ?? 'Resource optimization'}>
+          <DetailSection title={businessImpact.resourceOptimization.title ?? 'Resource optimization'} accent={accent}>
             <p>{businessImpact.resourceOptimization.summary}</p>
             <p className="mt-4">
               <span className="font-semibold text-slate-900">Reduction: </span>
@@ -235,7 +524,7 @@ function ProjectCaseStudyContent({ study, accent }) {
         ) : null}
 
         {hasReworkAvoidance ? (
-          <DetailSection title={businessImpact.reworkAvoidance.title ?? 'Rework avoidance'}>
+          <DetailSection title={businessImpact.reworkAvoidance.title ?? 'Rework avoidance'} accent={accent}>
             {businessImpact.reworkAvoidance.summary ? (
               <p>
                 {businessImpact.reworkAvoidance.summary}
@@ -251,9 +540,13 @@ function ProjectCaseStudyContent({ study, accent }) {
             ) : (
               <p>
                 Of the {findings.total} findings,{' '}
-                <span className="font-semibold text-slate-900">{businessImpact.reworkAvoidance.highImpact}</span>{' '}
+                <span className="font-semibold text-slate-900">
+                  {businessImpact.reworkAvoidance.highImpact}
+                </span>{' '}
                 classified as High Impact and{' '}
-                <span className="font-semibold text-slate-900">{businessImpact.reworkAvoidance.mediumImpact}</span>{' '}
+                <span className="font-semibold text-slate-900">
+                  {businessImpact.reworkAvoidance.mediumImpact}
+                </span>{' '}
                 classified as Medium Impact.
               </p>
             )}
@@ -272,7 +565,10 @@ function ProjectCaseStudyContent({ study, accent }) {
         ) : null}
 
         {hasProductivityImprovement ? (
-          <DetailSection title={businessImpact.productivityImprovement.title ?? 'Productivity improvement'}>
+          <DetailSection
+            title={businessImpact.productivityImprovement.title ?? 'Productivity improvement'}
+            accent={accent}
+          >
             <p>{businessImpact.productivityImprovement.summary}</p>
             <p className="mt-4">
               <span className="font-semibold text-slate-900">Reduction: </span>
@@ -288,7 +584,7 @@ function ProjectCaseStudyContent({ study, accent }) {
         ) : null}
 
         {hasScheduleImpact ? (
-          <DetailSection title={businessImpact.scheduleImpact.title ?? 'Schedule impact'}>
+          <DetailSection title={businessImpact.scheduleImpact.title ?? 'Schedule impact'} accent={accent}>
             <p>{businessImpact.scheduleImpact.summary}</p>
             <p className="mt-4">
               <span className="font-semibold text-slate-900">Delay avoided: </span>
@@ -304,7 +600,7 @@ function ProjectCaseStudyContent({ study, accent }) {
         ) : null}
 
         {businessImpact.costAvoidance ? (
-          <DetailSection title={businessImpact.costAvoidance.title ?? 'Cost avoidance'}>
+          <DetailSection title={businessImpact.costAvoidance.title ?? 'Cost avoidance'} accent={accent}>
             <p>{businessImpact.costAvoidance.summary}</p>
             <p className="mt-4">
               <span className="font-semibold text-slate-900">Value: </span>
@@ -317,7 +613,7 @@ function ProjectCaseStudyContent({ study, accent }) {
       {businessImpact.procurementBenefits || businessImpact.constructionBenefits ? (
         <div className="grid gap-6 lg:grid-cols-2">
           {businessImpact.procurementBenefits ? (
-            <DetailSection title="Procurement benefits">
+            <DetailSection title="Procurement benefits" accent={accent}>
               <p>{businessImpact.procurementBenefits.summary}</p>
               <p className="mt-4">
                 <span className="font-semibold text-slate-900">Value: </span>
@@ -326,7 +622,7 @@ function ProjectCaseStudyContent({ study, accent }) {
             </DetailSection>
           ) : null}
           {businessImpact.constructionBenefits ? (
-            <DetailSection title="Construction benefits">
+            <DetailSection title="Construction benefits" accent={accent}>
               <p>{businessImpact.constructionBenefits.summary}</p>
               <p className="mt-4">
                 <span className="font-semibold text-slate-900">Value: </span>
@@ -338,38 +634,43 @@ function ProjectCaseStudyContent({ study, accent }) {
       ) : null}
 
       {hasScheduleBenefits ? (
-        <DetailSection title="Schedule benefit">
-          <BulletList items={businessImpact.scheduleBenefits} />
+        <DetailSection title="Schedule benefit" accent={accent}>
+          <BulletList items={businessImpact.scheduleBenefits} professional />
         </DetailSection>
       ) : null}
 
       {hasSafetyBenefits ? (
-        <DetailSection title="Safety improvement">
-          <BulletList items={businessImpact.safetyBenefits} />
+        <DetailSection title="Safety improvement" accent={accent}>
+          <BulletList items={businessImpact.safetyBenefits} professional />
         </DetailSection>
       ) : null}
 
-      <DetailSection title="Overall value delivered">
-        <DataTable
-          headers={['Benefit Area', 'Value']}
-          rows={businessImpact.valueTable.map((row) => [row.area, row.value])}
-          footer={['Total Value Generated', businessImpact.totalValue]}
+      <DetailSection title="Overall value delivered" accent={accent} id="value" num="05">
+        <ValueImpactCards
+          valueTable={businessImpact.valueTable}
+          totalValue={businessImpact.totalValue}
+          accent={accent}
         />
       </DetailSection>
 
-      <DetailSection title="Client outcome">
+      <DetailSection title="Client outcome" accent={accent} id="outcome" num="06">
         <p>{clientOutcome}</p>
       </DetailSection>
 
       <blockquote
-        className="rounded-[1.35rem] border border-slate-200/90 p-6 sm:p-8"
-        style={{ backgroundColor: accent.soft }}
+        className="landing-case-study-detail-quote"
+        style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
       >
-        <div className="flex gap-4">
-          <Quote className="h-8 w-8 shrink-0 opacity-40" style={{ color: accent.bar }} aria-hidden />
+        <div className="flex gap-4 sm:gap-5">
+          <Quote
+            className="landing-case-study-detail-quote__icon h-8 w-8 shrink-0 sm:h-10 sm:w-10"
+            aria-hidden
+          />
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Marketing statement</p>
-            <p className="mt-3 text-lg font-semibold leading-relaxed text-slate-900 sm:text-xl">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+              Marketing statement
+            </p>
+            <p className="mt-3 text-lg font-semibold leading-relaxed text-slate-900 sm:text-xl lg:text-[1.35rem]">
               &ldquo;{marketingQuote}&rdquo;
             </p>
           </div>
@@ -385,18 +686,18 @@ function ProjectCaseStudyContent({ study, accent }) {
 
 function ModuleCaseStudyContent({ study, accent }) {
   return (
-    <>
+    <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-2">
-        <DetailSection title="Challenge">
+        <DetailSection title="Challenge" accent={accent}>
           <p>{study.challenge}</p>
         </DetailSection>
-        <DetailSection title="Solution">
+        <DetailSection title="Solution" accent={accent}>
           <p>{study.solution}</p>
         </DetailSection>
       </div>
 
-      <DetailSection title="Key features">
-        <ul className="space-y-3">
+      <DetailSection title="Key features" accent={accent}>
+        <ul className="space-y-3.5">
           {study.features.map((feature) => (
             <li key={feature} className="flex items-start gap-2.5">
               <CheckCircle2
@@ -411,7 +712,7 @@ function ModuleCaseStudyContent({ study, accent }) {
       </DetailSection>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <DetailSection title="Workflow">
+        <DetailSection title="Workflow" accent={accent}>
           <ol className="space-y-3">
             {study.workflow.map((step, i) => (
               <li key={step} className="flex items-start gap-3">
@@ -427,7 +728,7 @@ function ModuleCaseStudyContent({ study, accent }) {
           </ol>
         </DetailSection>
 
-        <DetailSection title="Business benefits">
+        <DetailSection title="Business benefits" accent={accent}>
           <ul className="space-y-3">
             {study.benefits.map((benefit) => (
               <li key={benefit} className="flex items-start gap-2.5">
@@ -442,7 +743,7 @@ function ModuleCaseStudyContent({ study, accent }) {
           </ul>
         </DetailSection>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -460,13 +761,18 @@ export default function CaseStudyDetail() {
   const prevStudy = currentIndex > 0 ? caseStudies[currentIndex - 1] : null;
   const nextStudy = currentIndex < caseStudies.length - 1 ? caseStudies[currentIndex + 1] : null;
   const isProjectCaseStudy = Boolean(study.projectCaseStudy);
+  const heroStats = isProjectCaseStudy ? getHeroStats(study) : [];
 
   return (
     <MarketingLayout showBanner={false}>
       <ResourcesSubNav />
 
-      <section className="scroll-mt-28 pt-16 pb-10">
-        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+      <section
+        className="landing-case-study-detail-hero scroll-mt-28 pt-28 pb-10 sm:pb-12"
+        style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
+      >
+        <div className="landing-case-study-detail-hero__mesh" aria-hidden />
+        <div className="relative mx-auto max-w-[1280px] px-5 lg:px-10">
           <Link
             to={MARKETING_PAGES.caseStudies}
             className="inline-flex items-center gap-2 text-sm font-semibold text-[#0b4d99] transition hover:gap-2.5"
@@ -475,60 +781,97 @@ export default function CaseStudyDetail() {
             All case studies
           </Link>
 
-          <motion.div {...fadeUp} className="mt-8">
-            <div className="flex flex-wrap items-center gap-3">
-              <span
-                className="flex h-14 w-14 items-center justify-center rounded-2xl"
-                style={{ backgroundColor: accent.soft, color: accent.bar }}
-              >
-                <Icon className="h-7 w-7" aria-hidden />
-              </span>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                  Case study {study.num} · {study.moduleKind}
-                </p>
-                <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-                  {study.title}
-                </h1>
-                {isProjectCaseStudy && study.projectMeta ? (
-                  <p className="mt-2 text-sm font-medium text-slate-600 sm:text-base">
-                    {study.projectMeta.client} – {study.projectMeta.project}
-                    <span className="mx-2 text-slate-300" aria-hidden>
-                      |
-                    </span>
-                    {study.projectMeta.location} · {study.projectMeta.phase}
+          <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-14">
+            <motion.div {...fadeUp}>
+              <div className="flex flex-wrap items-center gap-3">
+                <span
+                  className="landing-case-study-detail-hero__icon flex h-14 w-14 items-center justify-center rounded-2xl"
+                  style={{ backgroundColor: accent.soft, color: accent.bar }}
+                >
+                  <Icon className="h-7 w-7" aria-hidden />
+                </span>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
+                    Case study {study.num} · {study.moduleKind}
                   </p>
-                ) : null}
+                  <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl lg:text-[2.35rem] lg:leading-[1.12]">
+                    {study.title}
+                  </h1>
+                  {isProjectCaseStudy && study.projectMeta ? (
+                    <p className="mt-2 text-sm font-medium text-slate-600 sm:text-base">
+                      {study.projectMeta.client} – {study.projectMeta.project}
+                      <span className="mx-2 text-slate-300" aria-hidden>
+                        |
+                      </span>
+                      {study.projectMeta.location} · {study.projectMeta.phase}
+                    </p>
+                  ) : null}
+                </div>
               </div>
-            </div>
 
-            <div className="mt-5 flex flex-wrap gap-2">
-              <span
-                className="rounded-full px-3 py-1 text-xs font-semibold"
-                style={{ backgroundColor: accent.soft, color: accent.bar }}
-              >
-                {study.metric}
-              </span>
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  study.status === 'Production'
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'bg-amber-50 text-amber-700'
-                }`}
-              >
-                {study.status}
-              </span>
-            </div>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <span
+                  className="landing-case-study-detail-badge rounded-full px-3 py-1.5 text-xs font-semibold"
+                  style={{ backgroundColor: accent.soft, color: accent.bar }}
+                >
+                  {study.metric}
+                </span>
+                <span
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                    study.status === 'Production'
+                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80'
+                      : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/80'
+                  }`}
+                >
+                  {study.status}
+                </span>
+              </div>
 
-            <p className="mt-6 max-w-3xl text-base leading-relaxed text-slate-600 sm:text-lg">
-              {study.purpose}
-            </p>
-          </motion.div>
+              <p className="mt-6 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+                {study.purpose}
+              </p>
+            </motion.div>
+
+            <motion.div
+              {...fadeUp}
+              transition={{ ...fadeUp.transition, delay: 0.08 }}
+              className="landing-case-study-detail-hero__panel"
+            >
+              <ModulePreview slug={study.slug} accent={accent} Icon={Icon} />
+            </motion.div>
+          </div>
         </div>
       </section>
 
-      <section className="border-t border-slate-200/80 bg-slate-50/60 py-12 sm:py-16">
-        <div className="mx-auto max-w-[1280px] space-y-6 px-5 lg:px-10">
+      {heroStats.length > 0 ? (
+        <section className="landing-case-study-detail-kpi border-y border-slate-200/80 bg-[#0c2340] py-0">
+          <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+            <div className="landing-case-study-detail-kpi-bar">
+              {heroStats.map((stat, i) => {
+                const StatIcon = stat.icon;
+                return (
+                  <motion.div
+                    key={stat.label}
+                    initial={{ opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.05, duration: 0.4 }}
+                    className="landing-case-study-detail-kpi-bar__item"
+                  >
+                    <StatIcon className="landing-case-study-detail-kpi-bar__icon h-5 w-5" aria-hidden />
+                    <span className="landing-case-study-detail-kpi-bar__value">{stat.value}</span>
+                    <span className="landing-case-study-detail-kpi-bar__label">{stat.label}</span>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="landing-case-study-detail-body scroll-mt-28 py-12 sm:py-16">
+        <div className="landing-case-study-detail-body__bg" aria-hidden />
+        <div className="relative mx-auto max-w-[1280px] space-y-8 px-5 lg:px-10">
           <motion.div {...fadeUp}>
             <SectionLabel>{isProjectCaseStudy ? 'Project case study' : 'Case study'}</SectionLabel>
           </motion.div>
@@ -541,12 +884,12 @@ export default function CaseStudyDetail() {
         </div>
       </section>
 
-      <section className="border-t border-slate-200/80 bg-white py-10">
+      <section className="landing-case-study-detail-footer border-t border-slate-200/80 bg-white py-10">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-5 sm:flex-row sm:items-center sm:justify-between lg:px-10">
           {prevStudy ? (
             <Link
               to={`${MARKETING_PAGES.caseStudies}/${prevStudy.slug}`}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+              className="landing-case-study-detail-nav inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
               {prevStudy.shortTitle}
@@ -566,7 +909,7 @@ export default function CaseStudyDetail() {
           {nextStudy ? (
             <Link
               to={`${MARKETING_PAGES.caseStudies}/${nextStudy.slug}`}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:ml-auto"
+              className="landing-case-study-detail-nav inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:ml-auto"
             >
               {nextStudy.shortTitle}
               <ArrowRight className="h-4 w-4" aria-hidden />

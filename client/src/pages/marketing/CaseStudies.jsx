@@ -1,68 +1,171 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  Globe2,
+  HardHat,
+  MapPin,
+  TrendingUp,
+} from 'lucide-react';
 import MarketingLayout from './MarketingLayout';
 import { ResourcesSubNav } from './components/ResourcesSubNav';
 import { SectionLabel } from './components/SectionLabel';
 import { fadeUp } from './motion';
 import { MARKETING_PAGES } from './config';
-import { MODULE_ACCENTS } from './data';
+import { intelligenceModules, MODULE_ACCENTS } from './data';
 import { caseStudies } from './caseStudiesData';
+
+const HERO_STATS = [
+  { icon: Globe2, label: 'Global EPC projects', value: '8' },
+  { icon: TrendingUp, label: 'Modules in production', value: '8' },
+  { icon: Building2, label: 'Engineering disciplines', value: 'Multi' },
+];
+
+const previewBySlug = Object.fromEntries(
+  intelligenceModules.flatMap((mod) => {
+    const abbr = mod.title.match(/\(([A-Z]+)\)/)?.[1]?.toLowerCase();
+    if (!abbr || !mod.previewImage) return [];
+    return [[abbr, { image: mod.previewImage, alt: mod.previewAlt }]];
+  }),
+);
 
 function CaseStudyModuleCard({ study, index }) {
   const accent = MODULE_ACCENTS[study.accent] ?? MODULE_ACCENTS.blue;
   const Icon = study.icon;
+  const meta = study.projectMeta;
+  const preview = previewBySlug[study.slug];
+  const moduleCode = study.slug.toUpperCase();
+  const detailUrl = `${MARKETING_PAGES.caseStudies}/${study.slug}`;
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
-      transition={{ delay: index * 0.06, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="landing-resources-card group flex h-full flex-col"
+      transition={{ delay: index * 0.05, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className="h-full"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div
-          className="landing-resources-card-icon flex h-12 w-12 items-center justify-center rounded-xl"
-          style={{ backgroundColor: accent.soft, color: accent.bar }}
-        >
-          <Icon className="h-6 w-6" aria-hidden />
-        </div>
-        <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-          {study.num}
-        </span>
-      </div>
-
-      <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
-        {study.moduleKind}
-      </p>
-      <h3 className="mt-2 text-lg font-bold tracking-tight text-slate-900">{study.shortTitle}</h3>
-      <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-600">{study.purpose}</p>
-
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <span
-          className="rounded-full px-3 py-1 text-xs font-semibold"
-          style={{ backgroundColor: accent.soft, color: accent.bar }}
-        >
-          {study.metric}
-        </span>
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            study.status === 'Production'
-              ? 'bg-emerald-50 text-emerald-700'
-              : 'bg-amber-50 text-amber-700'
-          }`}
-        >
-          {study.status}
-        </span>
-      </div>
-
       <Link
-        to={`${MARKETING_PAGES.caseStudies}/${study.slug}`}
-        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0c2340] to-[#1e4d73] px-4 py-3 text-sm font-bold text-white shadow-md transition hover:gap-2.5 hover:brightness-110"
+        to={detailUrl}
+        className="landing-case-study-card group relative flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-slate-200/90 bg-white"
+        style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
       >
-        Read case study
-        <ChevronRight className="h-4 w-4" aria-hidden />
+        <span className="landing-case-study-card__topbar" aria-hidden />
+
+        {preview ? (
+          <div className="landing-case-study-card__preview relative">
+            <span className="landing-case-study-card__grid" aria-hidden />
+            <div className="relative z-[1] px-4 pt-4 sm:px-5 sm:pt-5">
+              <div className="landing-case-study-card__browser overflow-hidden rounded-t-xl border border-b-0 border-slate-200/90 bg-white shadow-sm">
+                <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/90 px-3 py-2">
+                  <div className="landing-module-featured__preview-chrome !mb-0 !pl-0" aria-hidden>
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                  <span className="ml-1 truncate rounded-md border border-slate-200/80 bg-white px-2.5 py-0.5 font-mono text-[10px] text-slate-400">
+                    petrolenz.app/{moduleCode.toLowerCase()}
+                  </span>
+                </div>
+                <div className="landing-case-study-card__preview-frame overflow-hidden bg-slate-50">
+                  <img
+                    src={preview.image}
+                    alt={preview.alt}
+                    className="block h-44 w-full object-cover object-left-top transition duration-700 ease-out group-hover:scale-[1.03] sm:h-48"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="absolute left-4 top-4 z-[2] sm:left-5 sm:top-5">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/80 bg-white/95 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider shadow-md backdrop-blur-sm"
+                style={{ color: accent.bar }}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden />
+                {moduleCode}
+              </span>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="relative flex flex-1 flex-col px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                {study.moduleKind} · Module {study.num}
+              </p>
+              <h3 className="mt-1.5 text-lg font-bold leading-snug tracking-tight text-slate-900">
+                {study.shortTitle}
+              </h3>
+            </div>
+            <span className="shrink-0 rounded-full border border-emerald-200/90 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+              {study.status}
+            </span>
+          </div>
+
+          {meta ? (
+            <div className="landing-case-study-card__meta mt-4 grid gap-2 sm:grid-cols-2">
+              <div className="landing-case-study-card__meta-item">
+                <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Client</p>
+                  <p className="truncate text-sm font-semibold text-slate-800">{meta.client}</p>
+                </div>
+              </div>
+              <div className="landing-case-study-card__meta-item">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Location</p>
+                  <p className="truncate text-sm font-semibold text-slate-800">{meta.location}</p>
+                </div>
+              </div>
+              {meta.phase ? (
+                <div className="landing-case-study-card__meta-item sm:col-span-2">
+                  <HardHat className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Phase</p>
+                    <p className="text-sm font-semibold text-slate-800">{meta.phase}</p>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="landing-case-study-card__metric mt-auto pt-5">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                  Value delivered
+                </p>
+                <p
+                  className="mt-1 text-base font-bold leading-snug tracking-tight"
+                  style={{ color: accent.bar }}
+                >
+                  {study.metric}
+                </p>
+              </div>
+              <span
+                className="landing-case-study-card__metric-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                style={{ backgroundColor: accent.soft, color: accent.bar }}
+              >
+                <TrendingUp className="h-4 w-4" aria-hidden />
+              </span>
+            </div>
+          </div>
+
+          <span className="landing-case-study-card__cta mt-4 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-semibold">
+            View EPC case study
+            <ArrowUpRight
+              className="h-4 w-4 shrink-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              aria-hidden
+            />
+          </span>
+        </div>
       </Link>
     </motion.article>
   );
@@ -73,41 +176,79 @@ export default function CaseStudies() {
     <MarketingLayout showBanner={false}>
       <ResourcesSubNav />
 
-      <section className="landing-resources-hero scroll-mt-28 pt-16 pb-12 sm:pb-16">
-        <div className="landing-resources-hero__mesh" aria-hidden />
+      <section className="landing-case-studies-hero scroll-mt-28 pt-28 pb-12 sm:pb-14">
+        <div className="landing-case-studies-hero__mesh" aria-hidden />
         <div className="relative mx-auto max-w-[1280px] px-5 lg:px-10">
-          <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
-            <SectionLabel tone="hero">Case studies</SectionLabel>
-            <h1 className="mt-5 text-[1.75rem] font-extrabold leading-[1.12] tracking-tight text-slate-900 sm:text-4xl lg:text-[2.65rem]">
-              Eight Intelligence Modules,{' '}
-              <span className="landing-resources-hero-accent">Real Project Impact</span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-              Explore how each Petrolenz intelligence module addresses a specific EPC challenge —
-              from deliverable quality and technical bid evaluation to cross-document coordination,
-              constructability, revision impact, decision support, controls, and risk.
-            </p>
-            <Link
-              to={MARKETING_PAGES.resources}
-              className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-[#0b4d99] transition hover:gap-2.5"
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-14">
+            <motion.div {...fadeUp} className="text-center lg:text-left">
+              <SectionLabel tone="hero">EPC case studies</SectionLabel>
+              <h1 className="mt-5 text-[1.75rem] font-extrabold leading-[1.12] tracking-tight text-slate-900 sm:text-4xl lg:text-[2.65rem]">
+                Engineering Intelligence for{' '}
+                <span className="landing-resources-hero-accent">Real EPC Projects</span>
+              </h1>
+              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg lg:mx-0">
+                Petrolenz modules deployed across oil &amp; gas, refining, offshore, and industrial
+                EPC programs — from deliverable quality through construction readiness.
+              </p>
+              <Link
+                to={MARKETING_PAGES.resources}
+                className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#0b4d99] transition hover:gap-2.5"
+              >
+                <ArrowRight className="h-4 w-4 rotate-180" aria-hidden />
+                Back to all resources
+              </Link>
+            </motion.div>
+
+            <motion.div
+              {...fadeUp}
+              transition={{ ...fadeUp.transition, delay: 0.08 }}
+              className="landing-case-studies-hero-panel"
             >
-              <ArrowRight className="h-4 w-4 rotate-180" aria-hidden />
-              Back to all resources
-            </Link>
-          </motion.div>
+              {HERO_STATS.map((stat) => {
+                const StatIcon = stat.icon;
+                return (
+                  <div key={stat.label} className="landing-case-studies-hero-stat">
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b4d99]/10 text-[#0b4d99]"
+                    >
+                      <StatIcon className="h-5 w-5" aria-hidden />
+                    </span>
+                    <span>
+                      <span className="block text-xl font-extrabold tracking-tight text-slate-900">
+                        {stat.value}
+                      </span>
+                      <span className="mt-0.5 block text-xs font-medium text-slate-500">
+                        {stat.label}
+                      </span>
+                    </span>
+                  </div>
+                );
+              })}
+            </motion.div>
+          </div>
         </div>
       </section>
 
-      <section className="border-t border-slate-200/80 bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
-          <motion.div {...fadeUp} className="mb-10 text-center">
-            <SectionLabel>Module case studies</SectionLabel>
-            <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Select a module to read its case study
-            </h2>
+      <section className="landing-case-studies-grid scroll-mt-28 border-t border-slate-200/80 py-14 sm:py-16">
+        <div className="landing-case-studies-grid__bg" aria-hidden />
+        <div className="relative mx-auto max-w-[1280px] px-5 lg:px-10">
+          <motion.div
+            {...fadeUp}
+            className="mb-10 flex flex-col gap-4 border-b border-slate-200/80 pb-8 sm:flex-row sm:items-end sm:justify-between"
+          >
+            <div>
+              <SectionLabel>Intelligence modules</SectionLabel>
+              <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                EPC Project Deployments
+              </h2>
+            </div>
+            <span className="landing-case-studies-count inline-flex w-fit items-center gap-2 rounded-full border border-slate-200/90 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm">
+              <span className="flex h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
+              {caseStudies.length} live case studies
+            </span>
           </motion.div>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 xl:grid-cols-4">
+          <div className="grid gap-7 sm:grid-cols-2 lg:gap-8">
             {caseStudies.map((study, i) => (
               <CaseStudyModuleCard key={study.slug} study={study} index={i} />
             ))}
