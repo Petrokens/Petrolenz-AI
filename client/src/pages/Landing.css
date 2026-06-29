@@ -2916,6 +2916,18 @@
   transform: scale(1.05);
 }
 
+.landing-resources-card--case-studies {
+  border-color: color-mix(in srgb, #0891b2 22%, #e2e8f0);
+  background: linear-gradient(165deg, #ffffff 0%, #f0fdfa 55%, #ffffff 100%);
+}
+
+.landing-resources-card--case-studies:hover {
+  border-color: color-mix(in srgb, #0891b2 38%, transparent);
+  box-shadow:
+    0 20px 48px -24px rgba(8, 145, 178, 0.22),
+    0 12px 32px -20px rgba(15, 23, 42, 0.1);
+}
+
 .landing-resources-cta {
   background: #f4f7fc;
 }
@@ -3677,4 +3689,155 @@
 
 .landing-case-study-detail-nav:hover {
   background: #f8fafc;
+}
+
+/* Case studies — enhanced visual layer */
+.landing-case-studies-hero-accent {
+  background: linear-gradient(135deg, #0b4d99 0%, #0891b2 48%, #2563eb 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.landing-case-studies-hero__orb {
+  pointer-events: none;
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  opacity: 0.45;
+}
+
+.landing-case-studies-hero__orb--a {
+  width: 280px;
+  height: 280px;
+  top: 8%;
+  right: 6%;
+  background: rgba(8, 145, 178, 0.22);
+}
+
+.landing-case-studies-hero__orb--b {
+  width: 220px;
+  height: 220px;
+  bottom: 12%;
+  left: 4%;
+  background: rgba(11, 77, 153, 0.16);
+}
+
+.landing-case-study-card__glow {
+  pointer-events: none;
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 55%;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 70% 80% at 50% 0%,
+    color-mix(in srgb, var(--case-study-accent) 28%, transparent) 0%,
+    transparent 70%
+  );
+  transition: opacity 0.35s ease;
+}
+
+.landing-case-study-card:hover .landing-case-study-card__glow {
+  opacity: 1;
+}
+
+.landing-case-study-card__num-watermark {
+  pointer-events: none;
+  position: absolute;
+  right: 0.75rem;
+  top: 2.75rem;
+  z-index: 1;
+  font-size: 4.5rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: color-mix(in srgb, var(--case-study-accent) 7%, transparent);
+  user-select: none;
+}
+
+.landing-case-study-card--featured .landing-case-study-card__num-watermark {
+  font-size: 5.5rem;
+  top: 1.5rem;
+}
+
+.landing-case-studies-cta {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f7fc 100%);
+}
+
+.landing-case-studies-cta__inner {
+  background: linear-gradient(145deg, #0c2340 0%, #0b4d99 42%, #0891b2 100%);
+  box-shadow:
+    0 32px 64px -24px rgba(11, 77, 153, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.landing-case-studies-cta__glow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 55% 45% at 15% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
+    radial-gradient(ellipse 45% 40% at 88% 100%, rgba(37, 99, 235, 0.22) 0%, transparent 50%);
+}
+
+.landing-case-study-detail-hero__panel {
+  border-radius: 1.35rem;
+  padding: 0.35rem;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--case-study-accent) 35%, #ffffff) 0%,
+    #ffffff 45%,
+    color-mix(in srgb, var(--case-study-soft) 80%, #ffffff) 100%
+  );
+  box-shadow:
+    0 28px 56px -24px color-mix(in srgb, var(--case-study-accent) 28%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--case-study-accent) 12%, #e2e8f0);
+}
+
+.landing-case-study-detail-hero__title-accent {
+  display: block;
+  background: linear-gradient(
+    135deg,
+    var(--case-study-accent) 0%,
+    color-mix(in srgb, var(--case-study-accent) 55%, #0b4d99) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.landing-case-study-detail-kpi {
+  background: linear-gradient(
+    125deg,
+    #0c2340 0%,
+    color-mix(in srgb, var(--case-study-accent) 35%, #0c2340) 55%,
+    #0b4d99 100%
+  );
+}
+
+.landing-case-study-detail-footer__inner {
+  box-shadow: 0 16px 40px -28px rgba(15, 23, 42, 0.12);
+}
+
+.landing-case-study-detail-quote {
+  border: 1px solid color-mix(in srgb, var(--case-study-accent) 16%, #e2e8f0);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--case-study-soft) 55%, #ffffff) 0%,
+    #ffffff 55%
+  );
+}
+
+.landing-case-study-detail-section {
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 12px 32px -20px rgba(15, 23, 42, 0.08);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.landing-case-study-detail-section:hover {
+  border-color: color-mix(in srgb, var(--case-study-accent) 18%, #e2e8f0);
+  box-shadow:
+    0 4px 8px rgba(15, 23, 42, 0.04),
+    0 20px 44px -22px color-mix(in srgb, var(--case-study-accent) 14%, transparent);
 }

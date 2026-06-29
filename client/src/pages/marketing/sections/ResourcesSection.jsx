@@ -146,7 +146,9 @@ function ResourceCard({ icon: Icon, title, description, topics, accent, index, t
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
       transition={{ delay: index * 0.06, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="landing-resources-card group flex h-full flex-col rounded-[1.35rem] border border-slate-200/90 bg-white p-6 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.1)] sm:p-7"
+      className={`landing-resources-card group flex h-full flex-col rounded-[1.35rem] border border-slate-200/90 bg-white p-6 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.1)] sm:p-7 ${
+        to === MARKETING_PAGES.caseStudies ? 'landing-resources-card--case-studies' : ''
+      }`}
     >
       {to ? (
         <Link to={to} className="flex h-full flex-col">

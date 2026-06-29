@@ -792,7 +792,12 @@ export default function CaseStudyDetail() {
                     Case study {study.num} · {study.moduleKind}
                   </p>
                   <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl lg:text-[2.35rem] lg:leading-[1.12]">
-                    {study.title}
+                    <span className="landing-case-study-detail-hero__title-accent">{study.shortTitle}</span>
+                    <span className="mt-1 block text-[0.92em] font-bold text-slate-800">
+                      {isProjectCaseStudy && study.projectMeta
+                        ? study.projectMeta.project
+                        : study.title}
+                    </span>
                   </h1>
                   {isProjectCaseStudy && study.projectMeta ? (
                     <p className="mt-2 text-sm font-medium text-slate-600 sm:text-base">
@@ -837,11 +842,28 @@ export default function CaseStudyDetail() {
               <ModulePreview slug={study.slug} accent={accent} Icon={Icon} />
             </motion.div>
           </div>
+
+          {isProjectCaseStudy && study.marketingQuote ? (
+            <motion.div
+              {...fadeUp}
+              transition={{ ...fadeUp.transition, delay: 0.12 }}
+              className="landing-case-study-detail-exec mt-8 max-w-4xl"
+              style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
+            >
+              <p className="landing-case-study-detail-exec__label">Executive highlight</p>
+              <p className="landing-case-study-detail-exec__text">
+                &ldquo;{study.marketingQuote}&rdquo;
+              </p>
+            </motion.div>
+          ) : null}
         </div>
       </section>
 
       {heroStats.length > 0 ? (
-        <section className="landing-case-study-detail-kpi border-y border-slate-200/80 bg-[#0c2340] py-0">
+        <section
+          className="landing-case-study-detail-kpi border-y border-slate-200/80 py-0"
+          style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
+        >
           <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
             <div className="landing-case-study-detail-kpi-bar">
               {heroStats.map((stat, i) => {
@@ -881,8 +903,9 @@ export default function CaseStudyDetail() {
         </div>
       </section>
 
-      <section className="landing-case-study-detail-footer border-t border-slate-200/80 bg-white py-10">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-5 sm:flex-row sm:items-center sm:justify-between lg:px-10">
+      <section className="landing-case-study-detail-footer border-t border-slate-200/80 py-10">
+        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+          <div className="landing-case-study-detail-footer__inner flex flex-col gap-4 rounded-[1.25rem] border border-slate-200/90 bg-gradient-to-br from-slate-50 via-white to-slate-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           {prevStudy ? (
             <Link
               to={`${MARKETING_PAGES.caseStudies}/${prevStudy.slug}`}
@@ -912,6 +935,7 @@ export default function CaseStudyDetail() {
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           ) : null}
+          </div>
         </div>
       </section>
     </MarketingLayout>

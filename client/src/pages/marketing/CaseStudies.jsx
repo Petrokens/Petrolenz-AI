@@ -30,7 +30,7 @@ const previewBySlug = Object.fromEntries(
   }),
 );
 
-function CaseStudyModuleCard({ study, index }) {
+function CaseStudyModuleCard({ study, index, featured = false }) {
   const accent = MODULE_ACCENTS[study.accent] ?? MODULE_ACCENTS.blue;
   const Icon = study.icon;
   const meta = study.projectMeta;
@@ -44,17 +44,27 @@ function CaseStudyModuleCard({ study, index }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
       transition={{ delay: index * 0.05, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className="h-full"
+      className={featured ? 'h-full sm:col-span-2' : 'h-full'}
     >
       <Link
         to={detailUrl}
-        className="landing-case-study-card group relative flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-slate-200/90 bg-white"
+        className={`landing-case-study-card group relative flex h-full flex-col overflow-hidden rounded-[1.35rem] border border-slate-200/90 bg-white ${
+          featured ? 'landing-case-study-card--featured lg:min-h-[22rem] lg:flex-row' : ''
+        }`}
         style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
       >
+        <span className="landing-case-study-card__glow" aria-hidden />
         <span className="landing-case-study-card__topbar" aria-hidden />
+        <span className="landing-case-study-card__num-watermark" aria-hidden>
+          {study.num}
+        </span>
 
         {preview ? (
-          <div className="landing-case-study-card__preview relative">
+          <div
+            className={`landing-case-study-card__preview relative ${
+              featured ? 'lg:w-[46%] lg:shrink-0 lg:border-r lg:border-slate-100' : ''
+            }`}
+          >
             <span className="landing-case-study-card__grid" aria-hidden />
             <div className="relative z-[1] px-4 pt-4 sm:px-5 sm:pt-5">
               <div className="landing-case-study-card__browser overflow-hidden rounded-t-xl border border-b-0 border-slate-200/90 bg-white shadow-sm">
@@ -72,7 +82,7 @@ function CaseStudyModuleCard({ study, index }) {
                   <img
                     src={preview.image}
                     alt={preview.alt}
-                    className="block h-44 w-full object-cover object-left-top transition duration-700 ease-out group-hover:scale-[1.03] sm:h-48"
+                    className="block h-44 w-full object-cover object-left-top transition duration-700 ease-out group-hover:scale-[1.04] sm:h-48 lg:h-full lg:min-h-[14rem]"
                     loading="lazy"
                     decoding="async"
                   />
@@ -92,7 +102,11 @@ function CaseStudyModuleCard({ study, index }) {
           </div>
         ) : null}
 
-        <div className="relative flex flex-1 flex-col px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+        <div
+          className={`relative flex flex-1 flex-col px-5 pb-5 pt-4 sm:px-6 sm:pb-6 ${
+            featured ? 'lg:justify-center lg:py-8 lg:pr-8' : ''
+          }`}
+        >
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
@@ -175,13 +189,15 @@ export default function CaseStudies() {
     <MarketingLayout showBanner={false}>
       <section className="landing-case-studies-hero scroll-mt-28 pt-28 pb-12 sm:pb-14">
         <div className="landing-case-studies-hero__mesh" aria-hidden />
+        <div className="landing-case-studies-hero__orb landing-case-studies-hero__orb--a" aria-hidden />
+        <div className="landing-case-studies-hero__orb landing-case-studies-hero__orb--b" aria-hidden />
         <div className="relative mx-auto max-w-[1280px] px-5 lg:px-10">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-14">
             <motion.div {...fadeUp} className="text-center lg:text-left">
               <SectionLabel tone="hero">EPC case studies</SectionLabel>
               <h1 className="mt-5 text-[1.75rem] font-extrabold leading-[1.12] tracking-tight text-slate-900 sm:text-4xl lg:text-[2.65rem]">
                 Engineering Intelligence for{' '}
-                <span className="landing-resources-hero-accent">Real EPC Projects</span>
+                <span className="landing-case-studies-hero-accent">Real EPC Projects</span>
               </h1>
               <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg lg:mx-0">
                 Petrolenz modules deployed across oil &amp; gas, refining, offshore, and industrial
@@ -247,9 +263,45 @@ export default function CaseStudies() {
 
           <div className="grid gap-7 sm:grid-cols-2 lg:gap-8">
             {caseStudies.map((study, i) => (
-              <CaseStudyModuleCard key={study.slug} study={study} index={i} />
+              <CaseStudyModuleCard key={study.slug} study={study} index={i} featured={i === 0} />
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="landing-case-studies-cta scroll-mt-28 py-14 sm:py-16">
+        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+          <motion.div
+            {...fadeUp}
+            className="landing-case-studies-cta__inner relative overflow-hidden rounded-[1.75rem] px-6 py-10 text-center sm:px-10 sm:py-12"
+          >
+            <div className="landing-case-studies-cta__glow" aria-hidden />
+            <p className="relative text-xs font-bold uppercase tracking-[0.2em] text-white/70">
+              Ready to explore
+            </p>
+            <h2 className="relative mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              See Petrolenz on your project data
+            </h2>
+            <p className="relative mx-auto mt-3 max-w-xl text-base text-white/80">
+              Request a demonstration tailored to your engineering, procurement, and construction
+              workflows.
+            </p>
+            <div className="relative mt-7 flex flex-wrap justify-center gap-3">
+              <Link
+                to={MARKETING_PAGES.contactUs}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#0b4d99] shadow-lg transition hover:gap-2.5"
+              >
+                Request demonstration
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+              <Link
+                to={MARKETING_PAGES.solutions}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/15"
+              >
+                Explore modules
+              </Link>
+            </div>
+          </motion.div>
         </div>
       </section>
     </MarketingLayout>
