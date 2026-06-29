@@ -10,7 +10,6 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import MarketingLayout from './MarketingLayout';
-import { ResourcesSubNav } from './components/ResourcesSubNav';
 import { SectionLabel } from './components/SectionLabel';
 import { fadeUp } from './motion';
 import { MARKETING_PAGES } from './config';
@@ -174,8 +173,6 @@ function CaseStudyModuleCard({ study, index }) {
 export default function CaseStudies() {
   return (
     <MarketingLayout showBanner={false}>
-      <ResourcesSubNav />
-
       <section className="landing-case-studies-hero scroll-mt-28 pt-28 pb-12 sm:pb-14">
         <div className="landing-case-studies-hero__mesh" aria-hidden />
         <div className="relative mx-auto max-w-[1280px] px-5 lg:px-10">

@@ -11,7 +11,6 @@ import {
   Zap,
 } from 'lucide-react';
 import MarketingLayout from './MarketingLayout';
-import { ResourcesSubNav } from './components/ResourcesSubNav';
 import { SectionLabel } from './components/SectionLabel';
 import { fadeUp } from './motion';
 import { MARKETING_PAGES } from './config';
@@ -765,8 +764,6 @@ export default function CaseStudyDetail() {
 
   return (
     <MarketingLayout showBanner={false}>
-      <ResourcesSubNav />
-
       <section
         className="landing-case-study-detail-hero scroll-mt-28 pt-28 pb-10 sm:pb-12"
         style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}

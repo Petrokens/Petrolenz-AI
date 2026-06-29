@@ -1,12 +1,14 @@
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, ChevronRight, Menu, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import logo from '@/assets/logo.png';
 import '@/pages/Landing.css';
 import { MARKETING_PAGES, navLinks } from './config';
 import { MarketingFooter } from './components/MarketingFooter';
 import { PageBanner } from './components/PageBanner';
+import { DemoRequestModal } from './components/DemoRequestModal';
+
 
 function NavWords({ label }) {
   const words = label.split(' ');
@@ -19,7 +21,23 @@ function NavWords({ label }) {
   );
 }
 
-function NavLink({ to, label, subtitle, onClick, dark, accent, isActive }) {
+function isChildActive(child, pathname, parentTo) {
+  if (child.to === parentTo) {
+    return pathname === child.to;
+  }
+  return pathname === child.to || pathname.startsWith(`${child.to}/`);
+}
+
+function isNavLinkActive(link, pathname) {
+  if (link.children?.length) {
+    return pathname === link.to || pathname.startsWith(`${link.to}/`);
+  }
+  return pathname === link.to;
+}
+
+function NavLink({ to, label, subtitle, children, onClick, dark, accent, isActive, pathname }) {
+  const hasChildren = Boolean(children?.length);
+
   return (
     <div className="landing-nav-item group relative min-w-0">
       <Link
@@ -27,6 +45,7 @@ function NavLink({ to, label, subtitle, onClick, dark, accent, isActive }) {
         onClick={onClick}
         style={{ '--nav-accent': accent }}
         aria-current={isActive ? 'page' : undefined}
+        aria-haspopup={hasChildren ? 'menu' : undefined}
         className={`landing-nav-link relative block min-w-0 rounded-xl px-2 py-1.5 text-[10px] transition-all duration-300 xl:px-2.5 xl:text-[11px] 2xl:px-3 2xl:text-xs ${
           isActive
             ? dark
@@ -39,7 +58,12 @@ function NavLink({ to, label, subtitle, onClick, dark, accent, isActive }) {
             : 'font-black uppercase tracking-[0.05em] text-slate-800 hover:bg-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4d99]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white 2xl:tracking-[0.07em]'
         }`}
       >
-        <NavWords label={label} />
+        <span className="inline-flex items-center gap-0.5">
+          <NavWords label={label} />
+          {hasChildren ? (
+            <ChevronDown className="h-3 w-3 shrink-0 opacity-70" strokeWidth={2.5} aria-hidden />
+          ) : null}
+        </span>
         <span
           className={`absolute bottom-0 left-1/2 h-[2px] w-0 -translate-x-1/2 rounded-full transition-all duration-300 group-hover:w-[70%] ${
             dark ? 'opacity-90' : ''
@@ -48,7 +72,52 @@ function NavLink({ to, label, subtitle, onClick, dark, accent, isActive }) {
           aria-hidden
         />
       </Link>
-      {subtitle ? (
+      {hasChildren ? (
+        <div
+          className={`landing-nav-dropdown pointer-events-none absolute left-1/2 top-[calc(100%+0.35rem)] z-50 w-[15.5rem] -translate-x-1/2 rounded-xl border px-3.5 py-2.5 opacity-0 shadow-xl transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 ${
+            dark
+              ? 'border-white/15 bg-[#1a2233]/95 text-white backdrop-blur-md'
+              : 'border-slate-200/90 bg-white/98 text-slate-700 backdrop-blur-sm'
+          }`}
+          role="menu"
+        >
+          {subtitle ? (
+            <p
+              className={`mb-2 border-b pb-2 text-[11px] font-bold leading-snug ${
+                dark ? 'border-white/10 text-white/85' : 'border-slate-100 text-slate-600'
+              }`}
+            >
+              {subtitle}
+            </p>
+          ) : null}
+          <ul className="flex flex-col gap-0.5">
+            {children.map((child) => {
+              const childActive = isChildActive(child, pathname, to);
+              return (
+                <li key={child.to} role="none">
+                  <Link
+                    to={child.to}
+                    onClick={onClick}
+                    role="menuitem"
+                    aria-current={childActive ? 'page' : undefined}
+                    className={`block rounded-lg px-2.5 py-2 text-xs font-bold transition ${
+                      childActive
+                        ? dark
+                          ? 'bg-white/12 text-white'
+                          : 'bg-[#eef2f7] text-[#0b4d99]'
+                        : dark
+                          ? 'text-white/85 hover:bg-white/10 hover:text-white'
+                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                    }`}
+                  >
+                    {child.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : subtitle ? (
         <div
           className={`landing-nav-dropdown pointer-events-none absolute left-1/2 top-[calc(100%+0.35rem)] z-50 w-[15.5rem] -translate-x-1/2 rounded-xl border px-3.5 py-2.5 opacity-0 shadow-xl transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 ${
             dark
@@ -73,9 +142,10 @@ function NavLink({ to, label, subtitle, onClick, dark, accent, isActive }) {
 export default function MarketingLayout({ children, showBanner = true }) {
   const { pathname } = useLocation();
   const isHome = pathname === MARKETING_PAGES.home;
-  const activeNav = navLinks.find((link) => link.to === pathname) ?? null;
+  const activeNav = navLinks.find((link) => isNavLinkActive(link, pathname)) ?? null;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
   const headerScrolled = scrolled || !isHome;
 
   useEffect(() => {
@@ -128,7 +198,8 @@ export default function MarketingLayout({ children, showBanner = true }) {
                     key={link.to}
                     {...link}
                     dark={!headerScrolled}
-                    isActive={pathname === link.to}
+                    pathname={pathname}
+                    isActive={isNavLinkActive(link, pathname)}
                   />
                 ))}
               </nav>
@@ -138,6 +209,20 @@ export default function MarketingLayout({ children, showBanner = true }) {
               className="flex shrink-0 items-center justify-end justify-self-end gap-2 sm:gap-3"
               whileHover={{ scale: 1 }}
             >
+              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="hidden sm:block">
+                <button
+                  type="button"
+                  onClick={() => setDemoModalOpen(true)}
+                  className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-black transition ${
+                    headerScrolled
+                      ? 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                      : 'border-white/30 bg-white/10 text-white backdrop-blur-sm hover:bg-white/15'
+                  }`}
+                >
+                  Get Demo
+                </button>
+              </motion.div>
+
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="hidden sm:block">
                 <Link
                   to="/login"
@@ -170,34 +255,97 @@ export default function MarketingLayout({ children, showBanner = true }) {
         {mobileMenuOpen && (
           <div className="landing-header-mobile border-t border-slate-200/80 bg-gradient-to-b from-white to-slate-50 px-5 py-5 shadow-xl xl:hidden">
             <nav className="flex flex-col gap-2">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  onClick={() => setMobileMenuOpen(false)}
-                  style={{ '--nav-accent': link.accent }}
-                  aria-current={pathname === link.to ? 'page' : undefined}
-                  className={`landing-nav-link-mobile flex flex-col gap-1 rounded-xl px-4 py-3.5 ${
-                    pathname === link.to ? 'bg-slate-100/90' : ''
-                  }`}
-                >
-                  <span className="flex items-center gap-3">
-                    <span
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: link.accent }}
-                      aria-hidden
-                    />
-                    <span className="text-sm font-black uppercase tracking-[0.07em] text-slate-900">
-                      <NavWords label={link.label} />
+              {navLinks.map((link) =>
+                link.children?.length ? (
+                  <div
+                    key={link.to}
+                    className={`rounded-xl px-4 py-3.5 ${
+                      isNavLinkActive(link, pathname) ? 'bg-slate-100/90' : ''
+                    }`}
+                  >
+                    <Link
+                      to={link.to}
+                      onClick={() => setMobileMenuOpen(false)}
+                      style={{ '--nav-accent': link.accent }}
+                      aria-current={pathname === link.to ? 'page' : undefined}
+                      className="landing-nav-link-mobile flex flex-col gap-1"
+                    >
+                      <span className="flex items-center gap-3">
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: link.accent }}
+                          aria-hidden
+                        />
+                        <span className="text-sm font-black uppercase tracking-[0.07em] text-slate-900">
+                          <NavWords label={link.label} />
+                        </span>
+                      </span>
+                      {link.subtitle ? (
+                        <span className="pl-5 text-xs font-bold leading-snug text-slate-600">
+                          {link.subtitle}
+                        </span>
+                      ) : null}
+                    </Link>
+                    <div className="mt-2 flex flex-col gap-1 pl-5">
+                      {link.children.map((child) => {
+                        const childActive = isChildActive(child, pathname, link.to);
+                        return (
+                          <Link
+                            key={child.to}
+                            to={child.to}
+                            onClick={() => setMobileMenuOpen(false)}
+                            aria-current={childActive ? 'page' : undefined}
+                            className={`rounded-lg px-3 py-2 text-sm font-bold transition ${
+                              childActive
+                                ? 'bg-white text-[#0b4d99] shadow-sm'
+                                : 'text-slate-600 hover:bg-white/80 hover:text-slate-900'
+                            }`}
+                          >
+                            {child.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    style={{ '--nav-accent': link.accent }}
+                    aria-current={pathname === link.to ? 'page' : undefined}
+                    className={`landing-nav-link-mobile flex flex-col gap-1 rounded-xl px-4 py-3.5 ${
+                      pathname === link.to ? 'bg-slate-100/90' : ''
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: link.accent }}
+                        aria-hidden
+                      />
+                      <span className="text-sm font-black uppercase tracking-[0.07em] text-slate-900">
+                        <NavWords label={link.label} />
+                      </span>
                     </span>
-                  </span>
-                  {link.subtitle ? (
-                    <span className="pl-5 text-xs font-bold leading-snug text-slate-600">
-                      {link.subtitle}
-                    </span>
-                  ) : null}
-                </Link>
-              ))}
+                    {link.subtitle ? (
+                      <span className="pl-5 text-xs font-bold leading-snug text-slate-600">
+                        {link.subtitle}
+                      </span>
+                    ) : null}
+                  </Link>
+                ),
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setDemoModalOpen(true);
+                }}
+                className="mt-2 inline-flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3.5 text-sm font-black text-slate-800"
+              >
+                Get Demo
+              </button>
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
@@ -218,6 +366,12 @@ export default function MarketingLayout({ children, showBanner = true }) {
       {children}
 
       <MarketingFooter />
+
+      <DemoRequestModal
+        open={demoModalOpen}
+        onClose={() => setDemoModalOpen(false)}
+        source="header-get-demo"
+      />
     </motion.div>
   );
 }

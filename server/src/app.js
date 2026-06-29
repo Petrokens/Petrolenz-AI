@@ -13,6 +13,7 @@ const userRoutes = require('./routes/userRoutes');
 const sidebarRoutes = require('./routes/content/sidebarRoutes');
 const healthRoutes = require('./routes/healthRoutes');
 const aiRoutes = require('./routes/aiRoutes');
+const demoRequestRoutes = require('./routes/demoRequestRoutes');
 
 const app = express();
 
@@ -53,6 +54,7 @@ try {
 }
 
 app.use('/api/health', healthRoutes);
+app.use('/api/demo-requests', demoRequestRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/auth',authRoutes );
 app.use('/api/documents', documentRoutes);
