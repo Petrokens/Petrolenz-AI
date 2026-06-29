@@ -47,6 +47,10 @@ export const navLinks = [
     label: 'Resources',
     subtitle: 'Insights and Knowledge for the Future of Project Delivery',
     accent: '#0891b2',
+    children: [
+      { to: MARKETING_PAGES.resources, label: 'All resources' },
+      { to: MARKETING_PAGES.caseStudies, label: 'Case studies' },
+    ],
   },
   {
     to: MARKETING_PAGES.aboutUs,
