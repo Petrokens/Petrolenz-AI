@@ -34,6 +34,13 @@ const corsOrigin =
         if (!origin) return callback(null, true);
         const normalized = origin.replace(/\/$/, '');
         if (allowedOrigins.includes(normalized)) return callback(null, origin);
+        // Allow local Vite dev server when API runs on the same machine (not on Render).
+        if (
+          !process.env.RENDER &&
+          /^https?:\/\/localhost(:\d+)?$/.test(normalized)
+        ) {
+          return callback(null, origin);
+        }
         return callback(null, false);
       };
 
