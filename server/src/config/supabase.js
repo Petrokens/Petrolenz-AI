@@ -73,6 +73,31 @@ function getSupabasePublic() {
   return publicClient;
 }
 
+function isLocalDatabaseHost(connectionString) {
+  if (!connectionString) return false;
+  try {
+    const host = new URL(connectionString).hostname.toLowerCase();
+    return (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host === '0.0.0.0'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isCloudRuntime() {
+  return Boolean(
+    process.env.NODE_ENV === 'production' ||
+      process.env.RENDER ||
+      process.env.RENDER_SERVICE_ID ||
+      process.env.VERCEL ||
+      process.env.RAILWAY_ENVIRONMENT
+  );
+}
+
 function buildSupabaseDatabaseUrl() {
   const direct =
     process.env.SUPABASE_DATABASE_URL?.trim() || process.env.SUPABASE_DB_URL?.trim();
@@ -86,19 +111,28 @@ function buildSupabaseDatabaseUrl() {
     process.env.SUPABASE_DB_HOST?.trim() ||
     process.env.SUPABASE_POOLER_HOST?.trim() ||
     `db.${ref}.supabase.co`;
-  const port = process.env.SUPABASE_DB_PORT?.trim() || '5432';
-  const user = process.env.SUPABASE_DB_USER?.trim() || 'postgres';
+  const isPooler = host.includes('pooler.supabase.com');
+  const port = process.env.SUPABASE_DB_PORT?.trim() || (isPooler ? '6543' : '5432');
+  const user =
+    process.env.SUPABASE_DB_USER?.trim() || (isPooler ? `postgres.${ref}` : 'postgres');
   const database = process.env.SUPABASE_DB_NAME?.trim() || 'postgres';
 
   return `postgresql://${user}:${encodeURIComponent(password)}@${host}:${port}/${database}`;
 }
 
+function pickUsablePostgresUrl(url) {
+  const trimmed = url?.trim();
+  if (!trimmed) return '';
+  if (isCloudRuntime() && isLocalDatabaseHost(trimmed)) return '';
+  return trimmed;
+}
+
 function resolveDatabaseUrl() {
-  const databaseUrl = process.env.DATABASE_URL?.trim();
-  const postgresUrl = process.env.POSTGRES_URL?.trim();
+  const databaseUrl = pickUsablePostgresUrl(process.env.DATABASE_URL);
+  const postgresUrl = pickUsablePostgresUrl(process.env.POSTGRES_URL);
   const supabaseUrl = buildSupabaseDatabaseUrl();
 
-  if (process.env.NODE_ENV === 'production') {
+  if (isCloudRuntime()) {
     return supabaseUrl || databaseUrl || postgresUrl || '';
   }
 
@@ -159,6 +193,8 @@ module.exports = {
   buildSupabaseDatabaseUrl,
   isSupabaseConfigured,
   isSupabaseDatabaseUrl,
+  isCloudRuntime,
+  isLocalDatabaseHost,
   getSupabaseAdmin,
   getSupabasePublic,
   checkSupabaseApi,

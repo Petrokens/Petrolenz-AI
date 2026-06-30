@@ -2,7 +2,17 @@ const { Pool } = require('pg');
 const {
   resolveDatabaseUrl,
   isSupabaseDatabaseUrl,
+  isCloudRuntime,
 } = require('./supabase');
+
+function logDatabaseTarget(connectionString) {
+  try {
+    const { hostname, port } = new URL(connectionString);
+    console.log(`Database target: ${hostname}:${port || '5432'}`);
+  } catch {
+    /* ignore */
+  }
+}
 
 function resolveSsl(connectionString) {
   if (process.env.PG_SSL === 'true') {
@@ -34,10 +44,15 @@ function resolveSsl(connectionString) {
 const connectionString = resolveDatabaseUrl();
 
 if (!connectionString) {
+  const hint = isCloudRuntime()
+    ? 'On Render, set SUPABASE_DATABASE_URL (Supabase → Database → Connection string) or SUPABASE_DB_PASSWORD + SUPABASE_URL. Do not use localhost DATABASE_URL.'
+    : 'Set DATABASE_URL in server/.env for local PostgreSQL.';
   throw new Error(
-    'DATABASE_URL (or POSTGRES_URL / SUPABASE_DATABASE_URL / SUPABASE_DB_PASSWORD) is missing in server/.env or host environment'
+    `Database URL missing. ${hint}`
   );
 }
+
+logDatabaseTarget(connectionString);
 
 if (/^mongodb(\+srv)?:\/\//i.test(connectionString)) {
   throw new Error(
