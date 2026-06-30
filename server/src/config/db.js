@@ -3,12 +3,21 @@ const {
   resolveDatabaseUrl,
   isSupabaseDatabaseUrl,
   isCloudRuntime,
+  getSupabaseProjectRef,
 } = require('./supabase');
 
 function logDatabaseTarget(connectionString) {
   try {
     const { hostname, port } = new URL(connectionString);
     console.log(`Database target: ${hostname}:${port || '5432'}`);
+    if (
+      isCloudRuntime() &&
+      hostname === `db.${getSupabaseProjectRef()}.supabase.co`
+    ) {
+      console.warn(
+        'Warning: db.*.supabase.co is IPv6-only. On Render use the pooler URL (port 6543) from Supabase Dashboard.'
+      );
+    }
   } catch {
     /* ignore */
   }

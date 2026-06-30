@@ -3,7 +3,7 @@ services:
     name: petrolenz-ai
     runtime: node
     rootDir: server
-    buildCommand: npm install
+    buildCommand: npm install --omit=dev
     startCommand: npm start
     envVars:
       - key: NODE_ENV

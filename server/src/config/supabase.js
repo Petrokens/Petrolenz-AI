@@ -98,19 +98,62 @@ function isCloudRuntime() {
   );
 }
 
+function resolvePoolerHost() {
+  const explicit = process.env.SUPABASE_POOLER_HOST?.trim();
+  if (explicit) return explicit;
+
+  const region = process.env.SUPABASE_REGION?.trim();
+  if (!region) return '';
+
+  const prefix = process.env.SUPABASE_POOLER_PREFIX?.trim() || 'aws-0';
+  return `${prefix}-${region}.pooler.supabase.com`;
+}
+
+function rewriteDirectSupabaseUrlForCloud(url) {
+  if (!url || !isCloudRuntime()) return url;
+
+  try {
+    const ref = getSupabaseProjectRef();
+    if (!ref) return url;
+
+    const parsed = new URL(url);
+    if (parsed.hostname !== `db.${ref}.supabase.co`) return url;
+
+    const poolerHost = resolvePoolerHost();
+    if (!poolerHost) return url;
+
+    parsed.hostname = poolerHost;
+    parsed.port = process.env.SUPABASE_DB_PORT?.trim() || '6543';
+    if (!parsed.username.includes('.')) {
+      parsed.username = `postgres.${ref}`;
+    }
+
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+function finalizeDatabaseUrl(url) {
+  return rewriteDirectSupabaseUrlForCloud(url?.trim() || '');
+}
+
 function buildSupabaseDatabaseUrl() {
   const direct =
     process.env.SUPABASE_DATABASE_URL?.trim() || process.env.SUPABASE_DB_URL?.trim();
-  if (direct) return direct;
+  if (direct) return finalizeDatabaseUrl(direct);
 
   const password = process.env.SUPABASE_DB_PASSWORD?.trim();
   const ref = getSupabaseProjectRef();
   if (!password || !ref) return '';
 
+  const poolerHost = resolvePoolerHost();
   const host =
     process.env.SUPABASE_DB_HOST?.trim() ||
-    process.env.SUPABASE_POOLER_HOST?.trim() ||
-    `db.${ref}.supabase.co`;
+    poolerHost ||
+    (isCloudRuntime() ? '' : `db.${ref}.supabase.co`);
+  if (!host) return '';
+
   const isPooler = host.includes('pooler.supabase.com');
   const port = process.env.SUPABASE_DB_PORT?.trim() || (isPooler ? '6543' : '5432');
   const user =
@@ -124,7 +167,7 @@ function pickUsablePostgresUrl(url) {
   const trimmed = url?.trim();
   if (!trimmed) return '';
   if (isCloudRuntime() && isLocalDatabaseHost(trimmed)) return '';
-  return trimmed;
+  return finalizeDatabaseUrl(trimmed);
 }
 
 function resolveDatabaseUrl() {
@@ -191,6 +234,7 @@ module.exports = {
   resolveSupabaseJwksUrl,
   resolveDatabaseUrl,
   buildSupabaseDatabaseUrl,
+  rewriteDirectSupabaseUrlForCloud,
   isSupabaseConfigured,
   isSupabaseDatabaseUrl,
   isCloudRuntime,
