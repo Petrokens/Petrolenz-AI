@@ -461,7 +461,15 @@ export default function EnvSettings() {
               </MetricCell>
               <MetricCell label="Supabase configured" icon={Shield}>
                 {health.integrations?.supabase ? (
-                  <span className="text-emerald-700 dark:text-emerald-400">Yes (boolean flag)</span>
+                  <span className="text-emerald-700 dark:text-emerald-400">
+                    Yes
+                    {health.services?.supabase?.ok
+                      ? ` · API ${health.services.supabase.state}`
+                      : health.services?.supabase?.state
+                        ? ` · API ${health.services.supabase.state}`
+                        : ''}
+                    {health.integrations?.supabaseDatabase ? ' · DB URI set' : ''}
+                  </span>
                 ) : (
                   <span className="text-gray-600 dark:text-gray-400">No</span>
                 )}

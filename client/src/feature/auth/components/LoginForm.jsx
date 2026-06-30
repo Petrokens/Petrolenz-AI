@@ -30,7 +30,11 @@ export default function LoginForm() {
         : localStorage.removeItem('savedEmail');
       navigate('/dashboard');
     } catch (err) {
-      toast.error(err?.response?.data?.error || 'Login failed');
+      const message =
+        err?.code === 'ECONNABORTED' || err?.message === 'Network Error'
+          ? 'Cannot reach the API server. Start the backend (server) and check VITE_API_BASE_URL in client/.env.'
+          : err?.response?.data?.error || 'Login failed';
+      toast.error(message);
     } finally {
       setLoading(false);
     }

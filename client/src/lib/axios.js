@@ -7,6 +7,7 @@ let accessToken = null;
 const api = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true, // Ensures cookies (refresh token) are sent
+  timeout: 20000,
 });
 
 // ============================

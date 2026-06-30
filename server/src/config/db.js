@@ -1,12 +1,42 @@
 const { Pool } = require('pg');
-require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env'), quiet: true });
+const {
+  resolveDatabaseUrl,
+  isSupabaseDatabaseUrl,
+} = require('./supabase');
 
-const connectionString = String(
-  process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
-).trim();
+function resolveSsl(connectionString) {
+  if (process.env.PG_SSL === 'true') {
+    return { rejectUnauthorized: false };
+  }
+  if (process.env.PG_SSL === 'false') {
+    return undefined;
+  }
+
+  try {
+    const host = new URL(connectionString).hostname.toLowerCase();
+    const remoteHost =
+      isSupabaseDatabaseUrl(connectionString) ||
+      host.includes('render.com') ||
+      host.includes('neon.tech') ||
+      host.includes('amazonaws.com') ||
+      host.includes('linode.com');
+
+    if (remoteHost || process.env.NODE_ENV === 'production') {
+      return { rejectUnauthorized: false };
+    }
+  } catch {
+    /* ignore malformed URL */
+  }
+
+  return undefined;
+}
+
+const connectionString = resolveDatabaseUrl();
 
 if (!connectionString) {
-  throw new Error('DATABASE_URL (or POSTGRES_URL) is missing in server/.env');
+  throw new Error(
+    'DATABASE_URL (or POSTGRES_URL / SUPABASE_DATABASE_URL / SUPABASE_DB_PASSWORD) is missing in server/.env or host environment'
+  );
 }
 
 if (/^mongodb(\+srv)?:\/\//i.test(connectionString)) {
@@ -21,7 +51,7 @@ if (!/^postgres(ql)?:\/\//i.test(connectionString)) {
 
 const pool = new Pool({
   connectionString,
-  ssl: process.env.PG_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+  ssl: resolveSsl(connectionString),
 });
 
 pool.on('error', (err) => {
@@ -33,7 +63,8 @@ async function connectDB() {
     const client = await pool.connect();
     await client.query('SELECT 1');
     client.release();
-    console.log('PostgreSQL connected successfully');
+    const label = isSupabaseDatabaseUrl(connectionString) ? 'Supabase PostgreSQL' : 'PostgreSQL';
+    console.log(`${label} connected successfully`);
   } catch (error) {
     console.error('PostgreSQL connection error', error);
     throw error;

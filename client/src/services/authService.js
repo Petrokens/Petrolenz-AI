@@ -47,7 +47,7 @@ export const registerUser = async (userData) => {
 // ----------------------
 export const logoutUser = async () => {
   try {
-    await api.post('/auth/logout');
+    await api.post('/auth/logout', {});
   } catch {
     // Still sign out locally if the API is unreachable or the session is already invalid
   } finally {
@@ -62,7 +62,7 @@ export const logoutUser = async () => {
 // Refresh Access Token
 // ----------------------
 export const refreshAccessToken = async () => {
-  const response = await api.post('/auth/refresh');
+  const response = await api.post('/auth/refresh', {});
   const newAccessToken = response.data.accessToken;
   localStorage.setItem('accessToken', newAccessToken);
   setAccessToken(newAccessToken);

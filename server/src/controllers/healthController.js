@@ -1,4 +1,10 @@
 const { pool } = require('../config/db');
+const {
+  isSupabaseConfigured,
+  isSupabaseDatabaseUrl,
+  resolveDatabaseUrl,
+  checkSupabaseApi,
+} = require('../config/supabase');
 
 /**
  * Lightweight health payload for the dashboard system-status page.
@@ -17,10 +23,11 @@ async function getHealth(req, res) {
     dbLabel = 'error';
   }
 
+  const supabaseApi = await checkSupabaseApi();
   const mem = process.memoryUsage();
 
   const payload = {
-    status: dbOk ? 'ok' : 'degraded',
+    status: dbOk && (!isSupabaseConfigured() || supabaseApi.ok) ? 'ok' : 'degraded',
     timestamp: new Date().toISOString(),
     uptimeSeconds: Math.floor(process.uptime()),
     environment: process.env.NODE_ENV || 'development',
@@ -37,10 +44,8 @@ async function getHealth(req, res) {
     /** Flags only — never expose secret values. */
     integrations: {
       openai: Boolean(process.env.OPENAI_API_KEY?.trim()),
-      supabase: Boolean(
-        process.env.SUPABASE_URL?.trim() &&
-          (process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_PUBLISHABLE_KEY?.trim())
-      ),
+      supabase: isSupabaseConfigured(),
+      supabaseDatabase: isSupabaseDatabaseUrl(resolveDatabaseUrl()),
     },
     services: {
       api: { ok: true },
@@ -48,6 +53,10 @@ async function getHealth(req, res) {
         ok: dbOk,
         state: dbLabel,
         engine: 'postgresql',
+      },
+      supabase: {
+        ok: supabaseApi.ok,
+        state: supabaseApi.state,
       },
     },
   };

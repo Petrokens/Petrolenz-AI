@@ -38,7 +38,12 @@ const corsOrigin =
       };
 
 app.use(cors({ origin: corsOrigin, credentials: true }));
-app.use(express.json());
+app.use(
+  express.json({
+    limit: '10mb',
+    strict: true,
+  })
+);
 app.use(cookieParser());
 
 // Optional Swagger (server should run even if docs missing)
@@ -67,5 +72,12 @@ app.use('/api/content/sidebar', sidebarRoutes);
 
 const path = require('path');
 app.use('/reports', express.static(path.join(__dirname, 'reports')));
+
+app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'Invalid JSON in request body' });
+  }
+  return next(err);
+});
 
 module.exports = app;
