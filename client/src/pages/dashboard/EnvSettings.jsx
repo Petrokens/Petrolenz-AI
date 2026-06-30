@@ -343,10 +343,11 @@ export default function EnvSettings() {
               </table>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Set <code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">VITE_API_BASE_URL</code> or{' '}
-              <code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">VITE_API_URL</code>, then run{' '}
-              <code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">npm run build</code> for hosted
-              environments.
+              API URL is set in{' '}
+              <code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">src/config.js</code>{' '}
+              (<code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">API_URLS</code>) — development
+              for <code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">npm run dev</code>, production
+              for <code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">npm run build</code>.
             </p>
           </div>
         </EnvSection>

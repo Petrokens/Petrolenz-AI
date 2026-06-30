@@ -32,7 +32,7 @@ export default function LoginForm() {
     } catch (err) {
       const message =
         err?.code === 'ECONNABORTED' || err?.message === 'Network Error'
-          ? 'Cannot reach the API server. Start the backend (server) and check VITE_API_BASE_URL in client/.env.'
+          ? 'Cannot reach the API server. Start the backend (server) and check API_URLS in src/config.js.'
           : err?.response?.data?.error || 'Login failed';
       toast.error(message);
     } finally {
