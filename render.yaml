@@ -10,7 +10,21 @@ services:
         value: production
       - key: PG_SSL
         value: true
-      # Required — add in Render dashboard (do not use localhost):
-      # DATABASE_URL or SUPABASE_DATABASE_URL
-      # SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY
-      # ACCESS_TOKEN_SECRET, REFRESH_TOKEN_SECRET, FRONTEND_URL, OPENAI_API_KEY
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: ACCESS_TOKEN_SECRET
+        sync: false
+      - key: REFRESH_TOKEN_SECRET
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
