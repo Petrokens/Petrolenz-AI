@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /register
+Disallow: /admin
+
+Sitemap: https://petrolenz-ai.onrender.com/sitemap.xml

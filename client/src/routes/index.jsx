@@ -78,6 +78,7 @@ import AuditLog from '@/pages/dashboard/AuditLog';
 import ForgotPasswordDash from '@/pages/dashboard/ForgotPassword';
 import CreateUserDash from '@/pages/dashboard/CreateUser';
 import DepartmentChecklist from '@/pages/dashboard/DepartmentChecklist';
+import SeoManager from '@/components/seo/SeoManager';
 
 function LegacyDeptChecklistRedirect() {
   const { department, id } = useParams();
@@ -145,7 +146,9 @@ function MarketingRoute({ children }) {
 
 function AppRoutesInner() {
   return (
-    <Routes>
+    <>
+      <SeoManager />
+      <Routes>
       <Route
         path="/login"
         element={
@@ -359,6 +362,7 @@ function AppRoutesInner() {
       <Route path="/contact-us" element={<MarketingRoute><ContactUs /></MarketingRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }
 
