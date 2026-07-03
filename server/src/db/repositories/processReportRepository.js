@@ -2,8 +2,12 @@ const { pool } = require('../../config/db');
 const {
   TBE_TQ_SQL_FILTER,
   CROSS_DOC_SQL_FILTER,
+  CONSTRUCTABILITY_SQL_FILTER,
+  REVISION_IMPACT_SQL_FILTER,
   QA_QC_SQL_FILTER,
   buildOwnerClause,
+  isConstructabilityReport,
+  isRevisionImpactReport,
 } = require('../../utils/reportWorkspace');
 
 function mapReport(row) {
@@ -137,5 +141,7 @@ module.exports = {
   findRecent,
   TBE_TQ_SQL_FILTER,
   CROSS_DOC_SQL_FILTER,
+  CONSTRUCTABILITY_SQL_FILTER,
+  REVISION_IMPACT_SQL_FILTER,
   QA_QC_SQL_FILTER,
 };

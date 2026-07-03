@@ -59,12 +59,28 @@ function buildProcessReportFormData({
   reportCategory,
   workflow,
   tbePriorMarkdown,
+  constructabilityStage,
+  constructabilityProjectRef,
+  constructabilityDocGroup,
+  constructabilityChecks,
+  revisionImpactStage,
+  revisionImpactProjectRef,
+  revisionImpactComparisonMode,
+  revisionImpactDisciplines,
 }) {
   const formData = new FormData();
   formData.append('documentType', documentType);
   if (reportCategory) formData.append('reportCategory', reportCategory);
   if (workflow) formData.append('workflow', workflow);
   if (tbePriorMarkdown) formData.append('tbePriorMarkdown', tbePriorMarkdown);
+  if (constructabilityStage) formData.append('constructabilityStage', constructabilityStage);
+  if (constructabilityProjectRef) formData.append('constructabilityProjectRef', constructabilityProjectRef);
+  if (constructabilityDocGroup) formData.append('constructabilityDocGroup', constructabilityDocGroup);
+  if (constructabilityChecks) formData.append('constructabilityChecks', constructabilityChecks);
+  if (revisionImpactStage) formData.append('revisionImpactStage', revisionImpactStage);
+  if (revisionImpactProjectRef) formData.append('revisionImpactProjectRef', revisionImpactProjectRef);
+  if (revisionImpactComparisonMode) formData.append('revisionImpactComparisonMode', revisionImpactComparisonMode);
+  if (revisionImpactDisciplines) formData.append('revisionImpactDisciplines', revisionImpactDisciplines);
   const mainFiles = Array.isArray(mainDocument) ? mainDocument : mainDocument ? [mainDocument] : [];
   mainFiles.forEach((f) => {
     if (f) formData.append('mainDocument', f);
@@ -239,6 +255,16 @@ export async function fetchTbeReportHistory() {
 
 export async function fetchCrossDocReportHistory() {
   const response = await api.get('/qc/cross-doc-reports');
+  return response.data?.history || [];
+}
+
+export async function fetchConstructabilityReportHistory() {
+  const response = await api.get('/qc/constructability-reports');
+  return response.data?.history || [];
+}
+
+export async function fetchRevisionImpactReportHistory() {
+  const response = await api.get('/qc/revision-impact-reports');
   return response.data?.history || [];
 }
 

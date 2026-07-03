@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -7,18 +8,27 @@ import {
   FileDiff,
   FileUp,
   Loader2,
+  Printer,
   Sparkles,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ReportMarkdownView from '@/components/Common/ReportMarkdownView';
 import {
   REVISION_COMPARISON_MODES,
   REVISION_DISCIPLINES,
-  REVISION_IMPACT_DEMO_CHANGES,
-  REVISION_IMPACT_DEMO_DELIVERABLES,
   REVISION_IMPACT_WORKFLOW_STEPS,
   REVISION_PROJECT_STAGES,
 } from '@/config/revisionImpactConfig';
+import { REVISION_IMPACT_REPORTS } from '@/lib/dashboardPaths';
+import {
+  generateProcessReportStream,
+  printProcessReportPdf,
+} from '@/services/processReportService';
+import {
+  parseRevisionImpactChanges,
+  parseRevisionImpactDeliverables,
+} from '@/utils/revisionImpactReportParser';
 
 const STEP_COLOR = {
   amber: 'from-amber-500 to-amber-600 ring-amber-500/30',
@@ -172,7 +182,7 @@ function ImpactReportPanel({ changes, deliverables, onClose }) {
             onClick={onClose}
             className="w-full rounded-xl bg-gradient-to-r from-amber-600 to-indigo-600 py-3 text-sm font-bold text-white hover:brightness-105"
           >
-            Close preview
+            Close report
           </button>
         </div>
       </div>
@@ -226,6 +236,21 @@ export default function RevisionImpactWorkspace() {
   const [activeStep, setActiveStep] = useState(-1);
   const [completedSteps, setCompletedSteps] = useState(0);
   const [showReport, setShowReport] = useState(false);
+  const [report, setReport] = useState(null);
+  const [changes, setChanges] = useState([]);
+  const [deliverables, setDeliverables] = useState([]);
+  const [logs, setLogs] = useState([]);
+  const logsEndRef = useRef(null);
+
+  const pushLog = useCallback((line) => {
+    if (!line) return;
+    setLogs((prev) => [...prev.slice(-120), line]);
+    const stepIndex = REVISION_IMPACT_WORKFLOW_STEPS.findIndex((step) => step.re?.test(line));
+    if (stepIndex >= 0) {
+      setActiveStep(stepIndex);
+      setCompletedSteps((prev) => Math.max(prev, stepIndex));
+    }
+  }, []);
 
   const enabledDisciplines = useMemo(() => REVISION_DISCIPLINES.filter((d) => disciplines[d.id]), [disciplines]);
   const progressPct = useMemo(() => {
@@ -245,18 +270,74 @@ export default function RevisionImpactWorkspace() {
     if (!canRun) return;
     setRunning(true);
     setCompletedSteps(0);
+    setActiveStep(0);
     setShowReport(false);
-    const n = REVISION_IMPACT_WORKFLOW_STEPS.length;
-    for (let i = 0; i < n; i += 1) {
-      setActiveStep(i);
-      // eslint-disable-next-line no-await-in-loop
-      await new Promise((r) => setTimeout(r, 600 + i * 110));
-      setCompletedSteps(i + 1);
+    setReport(null);
+    setChanges([]);
+    setDeliverables([]);
+    setLogs(['Initializing revision impact analysis…']);
+
+    const stageLabel =
+      REVISION_PROJECT_STAGES.find((s) => s.id === projectStage)?.label || projectStage;
+    const modeLabel =
+      REVISION_COMPARISON_MODES.find((m) => m.id === comparisonMode)?.label || comparisonMode;
+    const disciplineLabels = enabledDisciplines.map((d) => d.label).join(', ');
+
+    try {
+      const receivedReport = await generateProcessReportStream(
+        {
+          documentType: `Revision Impact — ${modeLabel}`,
+          mainDocument: baselineFile,
+          supportDocument: revisedFile,
+          reportCategory: 'Revision Impact',
+          workflow: 'revision_impact',
+          revisionImpactStage: stageLabel,
+          revisionImpactProjectRef: projectRef || 'Unnamed project',
+          revisionImpactComparisonMode: modeLabel,
+          revisionImpactDisciplines: disciplineLabels,
+        },
+        {
+          onLog: pushLog,
+          onReport: (nextReport) => {
+            setReport(nextReport);
+            const md = nextReport?.report_markdown || '';
+            setChanges(parseRevisionImpactChanges(md));
+            setDeliverables(parseRevisionImpactDeliverables(md));
+          },
+          onError: (message) => {
+            throw new Error(message || 'Revision impact analysis failed.');
+          },
+        },
+      );
+
+      setCompletedSteps(REVISION_IMPACT_WORKFLOW_STEPS.length);
+      setActiveStep(-1);
+      const md = receivedReport?.report_markdown || '';
+      const parsedChanges = parseRevisionImpactChanges(md);
+      const parsedDeliverables = parseRevisionImpactDeliverables(md);
+      setChanges(parsedChanges);
+      setDeliverables(parsedDeliverables);
+      setShowReport(true);
+      toast.success(
+        parsedChanges.length || parsedDeliverables.length
+          ? `Analysis complete — ${parsedChanges.length} changes, ${parsedDeliverables.length} deliverables.`
+          : 'Revision impact analysis complete.',
+      );
+    } catch (err) {
+      toast.error(err?.message || 'Revision impact analysis failed.');
+    } finally {
+      setRunning(false);
+      setActiveStep(-1);
     }
-    setRunning(false);
-    setActiveStep(-1);
-    setShowReport(true);
-    toast.success('Revision impact analysis complete (UI preview).');
+  };
+
+  const handlePrintPdf = async () => {
+    if (!report?.id) return;
+    try {
+      await printProcessReportPdf(report.id);
+    } catch (err) {
+      toast.error(err?.response?.data?.error || err?.message || 'Could not open print dialog');
+    }
   };
 
   const pickBaseline = useCallback((f) => {
@@ -468,25 +549,67 @@ export default function RevisionImpactWorkspace() {
               )}
             </button>
 
-            {completedSteps === REVISION_IMPACT_WORKFLOW_STEPS.length && !running ? (
-              <button
-                type="button"
-                onClick={() => setShowReport(true)}
-                className="w-full rounded-lg border-2 border-emerald-600/50 bg-emerald-50 py-2.5 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
-              >
-                View last impact report
-              </button>
+            {completedSteps === REVISION_IMPACT_WORKFLOW_STEPS.length && !running && report ? (
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowReport(true)}
+                  className="w-full rounded-lg border-2 border-emerald-600/50 bg-emerald-50 py-2.5 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+                >
+                  View impact report ({changes.length} changes)
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrintPdf}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white py-2.5 text-sm font-semibold text-amber-900 dark:border-amber-700 dark:bg-zinc-900 dark:text-amber-200"
+                >
+                  <Printer className="h-4 w-4" aria-hidden />
+                  Export PDF
+                </button>
+                <Link
+                  to={REVISION_IMPACT_REPORTS}
+                  className="text-center text-xs font-semibold text-indigo-700 hover:underline dark:text-indigo-300"
+                >
+                  Open stored analyses
+                </Link>
+              </div>
+            ) : null}
+
+            {running && logs.length > 0 ? (
+              <div className="max-h-36 overflow-y-auto rounded-lg border border-neutral-200 bg-neutral-50 p-3 font-mono text-[10px] leading-relaxed text-neutral-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
+                {logs.map((line, i) => (
+                  <p key={`${i}-${line.slice(0, 24)}`}>{line}</p>
+                ))}
+                <span ref={logsEndRef} />
+              </div>
             ) : null}
           </div>
         </div>
       </section>
 
-      {showReport ? (
+      {showReport && (changes.length > 0 || deliverables.length > 0) ? (
         <ImpactReportPanel
-          changes={REVISION_IMPACT_DEMO_CHANGES}
-          deliverables={REVISION_IMPACT_DEMO_DELIVERABLES}
+          changes={changes}
+          deliverables={deliverables}
           onClose={() => setShowReport(false)}
         />
+      ) : null}
+
+      {report?.report_markdown ? (
+        <section className="rounded-2xl border border-amber-200/70 bg-white p-5 shadow-lg dark:border-amber-900/50 dark:bg-zinc-950 sm:p-7">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-neutral-900 dark:text-zinc-50">Full revision impact report</h2>
+            <button
+              type="button"
+              onClick={handlePrintPdf}
+              className="inline-flex items-center gap-2 rounded-lg border border-amber-300 px-3 py-2 text-sm font-semibold text-amber-900 dark:border-amber-700 dark:text-amber-200"
+            >
+              <Printer className="h-4 w-4" aria-hidden />
+              Print / PDF
+            </button>
+          </div>
+          <ReportMarkdownView markdown={report.report_markdown} />
+        </section>
       ) : null}
     </div>
   );

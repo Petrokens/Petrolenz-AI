@@ -1,12 +1,12 @@
 /** Constructability review — document buckets, check modules, stages (UI config). */
 
 export const CONSTRUCTABILITY_WORKFLOW_STEPS = [
-  { key: 'upload', label: 'Upload package', detail: 'Layouts, models, vendor GAs', color: 'teal' },
-  { key: 'classify', label: 'Classify', detail: 'Discipline & doc type', color: 'sky' },
-  { key: 'spatial', label: 'Spatial review', detail: 'Clearances & access space', color: 'violet' },
-  { key: 'rules', label: 'Rule engine', detail: 'Welding, valve, crane rules', color: 'amber' },
-  { key: 'reason', label: 'AI reasoning', detail: 'Site practicality & sequence', color: 'rose' },
-  { key: 'report', label: 'Report', detail: 'Findings & recommendations', color: 'emerald' },
+  { key: 'upload', label: 'Upload package', detail: 'Layouts, models, vendor GAs', color: 'teal', re: /upload|pars|extract|ingest|document/i },
+  { key: 'classify', label: 'Classify', detail: 'Discipline & doc type', color: 'sky', re: /classif|discipline|document type|package/i },
+  { key: 'spatial', label: 'Spatial review', detail: 'Clearances & access space', color: 'violet', re: /spatial|clearance|access|layout/i },
+  { key: 'rules', label: 'Rule engine', detail: 'Welding, valve, crane rules', color: 'amber', re: /rule|welding|crane|valve|lift/i },
+  { key: 'reason', label: 'AI reasoning', detail: 'Site practicality & sequence', color: 'rose', re: /AI engine|reason|constructability|reviewing/i },
+  { key: 'report', label: 'Report', detail: 'Findings & recommendations', color: 'emerald', re: /report|persist|SECTION|complete|saved/i },
 ];
 
 export const CONSTRUCTABILITY_DOC_GROUPS = [

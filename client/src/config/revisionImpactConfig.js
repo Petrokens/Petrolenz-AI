@@ -1,12 +1,12 @@
 /** Revision Impact Analyzer — comparison modes, disciplines, workflow (UI config). */
 
 export const REVISION_IMPACT_WORKFLOW_STEPS = [
-  { key: 'upload', label: 'Upload revisions', detail: 'Baseline & updated package', color: 'amber' },
-  { key: 'extract', label: 'Extract data', detail: 'Tags, symbols, attributes', color: 'orange' },
-  { key: 'compare', label: 'Detect changes', detail: 'Geometry, spec, tag deltas', color: 'indigo' },
-  { key: 'graph', label: 'Propagate impact', detail: 'Engineering knowledge graph', color: 'violet' },
-  { key: 'discipline', label: 'Discipline map', detail: 'Cross-discipline deliverables', color: 'sky' },
-  { key: 'report', label: 'Impact report', detail: 'Actions, priority, owners', color: 'emerald' },
+  { key: 'upload', label: 'Upload revisions', detail: 'Baseline & updated package', color: 'amber', re: /upload|pars|extract|ingest|document|baseline|updated/i },
+  { key: 'extract', label: 'Extract data', detail: 'Tags, symbols, attributes', color: 'orange', re: /extract|text|tag|symbol|attribute/i },
+  { key: 'compare', label: 'Detect changes', detail: 'Geometry, spec, tag deltas', color: 'indigo', re: /compar|delta|change|detect|revision impact/i },
+  { key: 'graph', label: 'Propagate impact', detail: 'Engineering knowledge graph', color: 'violet', re: /propagat|cross-discipline|graph|impact/i },
+  { key: 'discipline', label: 'Discipline map', detail: 'Cross-discipline deliverables', color: 'sky', re: /discipline|deliverable|SECTION/i },
+  { key: 'report', label: 'Impact report', detail: 'Actions, priority, owners', color: 'emerald', re: /report|persist|complete|saved|building structured/i },
 ];
 
 export const REVISION_COMPARISON_MODES = [

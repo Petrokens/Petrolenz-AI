@@ -18,6 +18,8 @@ const { applyDocumentTextBudget, extractionModeForWorkflow } = require('../utils
 const {
   isTbeTqReport,
   isCrossDocReport,
+  isConstructabilityReport,
+  isRevisionImpactReport,
 } = require('../utils/reportWorkspace');
 const {
   buildCrossDocDashboardFromReport,
@@ -53,6 +55,16 @@ const REPORT_ENGINE_BANNER_CROSS_DOC = [
   'ENGINEERING COORDINATION INTELLIGENCE',
   'ONE ENGINEERING TRUTH ACROSS ALL PROJECT DOCUMENTS',
 ];
+const REPORT_ENGINE_BANNER_CONSTRUCTABILITY = [
+  'PETROLENS CONSTRUCTABILITY REVIEW ENGINE',
+  'CONSTRUCTION REVIEW INTELLIGENCE (CRI)',
+  'SITE BUILDABILITY & EXECUTION READINESS',
+];
+const REPORT_ENGINE_BANNER_REVISION_IMPACT = [
+  'PETROLENS REVISION IMPACT ANALYZER',
+  'REVISION IMPACT INTELLIGENCE (RII)',
+  'BASELINE VS UPDATED ENGINEERING COMPARISON',
+];
 const REPORT_FOOTER_BLOCK = (generatedAtIso, workflow) => {
   const engineLine =
     workflow === 'tbe'
@@ -63,7 +75,11 @@ const REPORT_FOOTER_BLOCK = (generatedAtIso, workflow) => {
           ? '**Report Engine:** Petrolenz TBE & TQ Report Engine v1.0 | Workflow: Technical bid evaluation & technical query resolution'
           : workflow === 'cross_doc'
             ? '**Report Engine:** Petrolenz Cross-Document Intelligence Engine v1.0 | Workflow: Interdisciplinary coordination & consistency'
-            : '**Report Engine:** Petrolens QA/QC Report Engine v4.2 | Rule Library: 4,000 Rules | Batch Execution: 40/40';
+            : workflow === 'constructability'
+              ? '**Report Engine:** Petrolenz Constructability Review Engine v1.0 | Workflow: Site buildability & construction readiness'
+              : workflow === 'revision_impact'
+                ? '**Report Engine:** Petrolenz Revision Impact Analyzer v1.0 | Workflow: Baseline vs updated revision comparison'
+                : '**Report Engine:** Petrolens QA/QC Report Engine v4.2 | Rule Library: 4,000 Rules | Batch Execution: 40/40';
   return [
     '---',
     '',
@@ -80,6 +96,8 @@ function normalizeWorkflow(value) {
   if (v === 'tbe_tq' || v === 'tbetq') return 'tbe_tq';
   if (v === 'tgi_tbr' || v === 'tgitbr') return 'tbe_tq';
   if (v === 'cross_doc' || v === 'crossdoc' || v === 'cross_document') return 'cross_doc';
+  if (v === 'constructability' || v === 'cri' || v === 'constructability_review') return 'constructability';
+  if (v === 'revision_impact' || v === 'rii' || v === 'revision_impact_analyzer') return 'revision_impact';
   if (v === 'tbe' || v === 'tbe_only') return 'tbe';
   if (v === 'tq' || v === 'tq_only') return 'tq';
   return 'qaqc';
@@ -110,7 +128,27 @@ function normalizeProvidedReportCategory(reportCategoryOverride) {
   if (v === 'hse') return 'HSE';
   if (v === 'civil-structural' || v === 'civil' || v === 'structural') return 'Civil & Structural';
   if (/tbe|procurement|tq/i.test(v)) return String(reportCategoryOverride || '').trim();
+  if (/constructability|cri/i.test(v)) return 'Constructability Review';
+  if (/revision.?impact|rii/i.test(v)) return 'Revision Impact';
   return String(reportCategoryOverride || '').trim();
+}
+
+function parseConstructabilityContext(body = {}) {
+  return {
+    projectStage: String(body.constructabilityStage || body.projectStage || '').trim(),
+    projectRef: String(body.constructabilityProjectRef || body.projectRef || '').trim(),
+    docGroup: String(body.constructabilityDocGroup || body.docGroup || '').trim(),
+    enabledChecks: String(body.constructabilityChecks || body.enabledChecks || '').trim(),
+  };
+}
+
+function parseRevisionImpactContext(body = {}) {
+  return {
+    projectStage: String(body.revisionImpactStage || body.projectStage || '').trim(),
+    projectRef: String(body.revisionImpactProjectRef || body.projectRef || '').trim(),
+    comparisonMode: String(body.revisionImpactComparisonMode || body.comparisonMode || '').trim(),
+    disciplines: String(body.revisionImpactDisciplines || body.disciplines || '').trim(),
+  };
 }
 
 function newId() {
@@ -145,9 +183,13 @@ async function buildProcessReport({
   onProgress,
   workflow: workflowInput,
   tbePriorMarkdown: tbePriorMarkdownInput,
+  constructabilityContext: constructabilityContextInput,
+  revisionImpactContext: revisionImpactContextInput,
 }) {
   const workflow = normalizeWorkflow(workflowInput);
   const tbePriorMarkdown = String(tbePriorMarkdownInput || '').trim();
+  const constructabilityContext = constructabilityContextInput || {};
+  const revisionImpactContext = revisionImpactContextInput || {};
   const emit = (line) => {
     if (typeof onProgress === 'function') onProgress(line);
   };
@@ -250,6 +292,8 @@ async function buildProcessReport({
       onProgress: emit,
       workflow,
       tbePriorMarkdown,
+      constructabilityContext,
+      revisionImpactContext,
     });
   } finally {
     clearInterval(aiPulseTimer);
@@ -268,17 +312,25 @@ async function buildProcessReport({
   const bannerLines =
     workflow === 'cross_doc'
       ? REPORT_ENGINE_BANNER_CROSS_DOC
-      : workflow === 'tbe_tq'
-        ? REPORT_ENGINE_BANNER_TBE_TQ
-        : workflow === 'tbe'
-          ? REPORT_ENGINE_BANNER_TBE
-          : workflow === 'tq'
-            ? REPORT_ENGINE_BANNER_TQ
-            : REPORT_ENGINE_BANNER;
+      : workflow === 'constructability'
+        ? REPORT_ENGINE_BANNER_CONSTRUCTABILITY
+        : workflow === 'revision_impact'
+          ? REPORT_ENGINE_BANNER_REVISION_IMPACT
+          : workflow === 'tbe_tq'
+          ? REPORT_ENGINE_BANNER_TBE_TQ
+          : workflow === 'tbe'
+            ? REPORT_ENGINE_BANNER_TBE
+            : workflow === 'tq'
+              ? REPORT_ENGINE_BANNER_TQ
+              : REPORT_ENGINE_BANNER;
   const reportTitleSuffix =
     workflow === 'cross_doc'
       ? 'Cross-Document Intelligence Report'
-      : workflow === 'tq'
+      : workflow === 'constructability'
+        ? 'Constructability Review Report'
+        : workflow === 'revision_impact'
+          ? 'Revision Impact Report'
+          : workflow === 'tq'
         ? 'TQ Report'
         : workflow === 'tbe'
           ? 'TBE Report'
@@ -287,7 +339,7 @@ async function buildProcessReport({
             : 'QA/QC Report';
 
   const reportHeading =
-    workflow === 'tbe_tq' || workflow === 'tbe' || workflow === 'tq' || workflow === 'cross_doc'
+    workflow === 'tbe_tq' || workflow === 'tbe' || workflow === 'tq' || workflow === 'cross_doc' || workflow === 'constructability' || workflow === 'revision_impact'
       ? `# ${reportTitleSuffix}`
       : `# ${reportCategory} ${reportTitleSuffix}`;
 
@@ -320,9 +372,15 @@ async function buildProcessReport({
   const report_title =
     report_structured?.meta?.project && report_structured?.meta?.package
       ? `${report_structured.meta.project} — ${report_structured.meta.package}`
-      : workflow === 'tbe_tq' || workflow === 'tbe' || workflow === 'tq'
-        ? reportTitleSuffix
-        : `${reportCategory} ${reportTitleSuffix}`;
+      : workflow === 'constructability' && constructabilityContext.projectRef
+        ? `${constructabilityContext.projectRef} — Constructability Review`
+        : workflow === 'revision_impact' && revisionImpactContext.projectRef
+          ? `${revisionImpactContext.projectRef} — Revision Impact`
+          : workflow === 'tbe_tq' || workflow === 'tbe' || workflow === 'tq'
+            ? reportTitleSuffix
+            : workflow === 'cross_doc' || workflow === 'constructability' || workflow === 'revision_impact'
+            ? reportTitleSuffix
+            : `${reportCategory} ${reportTitleSuffix}`;
   const record = {
     id,
     document_type: documentType,
@@ -387,6 +445,8 @@ exports.generateProcessReport = async (req, res) => {
     const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
     const workflow = normalizeWorkflow(req.body?.workflow);
     const tbePriorMarkdown = String(req.body?.tbePriorMarkdown || '');
+    const constructabilityContext = parseConstructabilityContext(req.body);
+    const revisionImpactContext = parseRevisionImpactContext(req.body);
     const mainFiles = req.files?.mainDocument || [];
     const supportFiles = req.files?.supportDocument || [];
     const documentType = resolveProcessDocumentType(
@@ -399,6 +459,9 @@ exports.generateProcessReport = async (req, res) => {
     if (!mainFiles.length) {
       return res.status(400).json({ error: 'Main project document is required.' });
     }
+    if (workflow === 'revision_impact' && !supportFiles.length) {
+      return res.status(400).json({ error: 'Updated revision document is required for revision impact analysis.' });
+    }
 
     const checkedByUserId = String(req.user?.user_id || '').trim();
     const record = await buildProcessReport({
@@ -409,6 +472,8 @@ exports.generateProcessReport = async (req, res) => {
       checkedByUserId,
       workflow,
       tbePriorMarkdown,
+      constructabilityContext,
+      revisionImpactContext,
     });
 
     return res.status(200).json({ report: record });
@@ -437,6 +502,8 @@ exports.generateProcessReportStream = async (req, res) => {
     const reportCategoryOverride = String(req.body?.reportCategory || '').trim();
     const workflow = normalizeWorkflow(req.body?.workflow);
     const tbePriorMarkdown = String(req.body?.tbePriorMarkdown || '');
+    const constructabilityContext = parseConstructabilityContext(req.body);
+    const revisionImpactContext = parseRevisionImpactContext(req.body);
     const mainFiles = req.files?.mainDocument || [];
     const supportFiles = req.files?.supportDocument || [];
     const checkedByUserId = String(req.user?.user_id || '').trim();
@@ -449,6 +516,11 @@ exports.generateProcessReportStream = async (req, res) => {
 
     if (!mainFiles.length) {
       sendEvent('error', { message: 'Main project document is required.' });
+      sendEvent('done', { ok: false });
+      return res.end();
+    }
+    if (workflow === 'revision_impact' && !supportFiles.length) {
+      sendEvent('error', { message: 'Updated revision document is required for revision impact analysis.' });
       sendEvent('done', { ok: false });
       return res.end();
     }
@@ -472,7 +544,13 @@ exports.generateProcessReportStream = async (req, res) => {
             ? 'Submitting request to TBE engine (phase 1)...'
             : workflow === 'tbe_tq'
               ? 'Submitting request to TBE & TQ engine...'
-              : 'Submitting request to QA/QC engine...',
+              : workflow === 'cross_doc'
+                ? 'Submitting request to Cross-Document Intelligence engine...'
+                : workflow === 'constructability'
+                  ? 'Submitting request to Constructability Review engine...'
+                  : workflow === 'revision_impact'
+                    ? 'Submitting request to Revision Impact Analyzer...'
+                    : 'Submitting request to QA/QC engine...',
     });
 
     const record = await buildProcessReport({
@@ -484,9 +562,11 @@ exports.generateProcessReportStream = async (req, res) => {
       onProgress: (line) => sendEvent('log', { line }),
       workflow,
       tbePriorMarkdown,
+      constructabilityContext,
+      revisionImpactContext,
     });
 
-    // Send ID only over SSE — full report is large; client fetches via GET (avoids SSE parse/size limits)
+    // Send ID only over SSE
     sendEvent('report', {
       reportId: record.id,
       report: {
@@ -573,6 +653,76 @@ exports.getCrossDocReportHistory = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       error: 'Failed to fetch Cross-Document Intelligence report history.',
+      details: error.message,
+    });
+  }
+};
+
+exports.getConstructabilityReportHistory = async (req, res) => {
+  try {
+    const owner = ownerFilterForRequest(req);
+    const reports = (
+      await processReportRepo.findWithFilter(owner, processReportRepo.CONSTRUCTABILITY_SQL_FILTER, { limit: 150 })
+    )
+      .filter(isConstructabilityReport)
+      .slice(0, 100);
+
+    const userIds = [...new Set(reports.map((item) => item.checked_by_user_id).filter(Boolean))];
+    const users = userIds.length ? await userRepo.findByUserIds(userIds) : [];
+    const userMap = new Map(users.map((user) => [user.user_id, user.username]));
+
+    const history = reports.map((item) => ({
+      id: item.id,
+      document_type:
+        item.document_type && !/^document upload$/i.test(item.document_type)
+          ? item.document_type
+          : 'Constructability Review',
+      file_name: item.main_document_name || 'Unknown',
+      report_title: item.report_title || item.main_document_name || 'Constructability Review Report',
+      checked_by: userMap.get(item.checked_by_user_id) || item.checked_by_user_id || 'Unknown',
+      created_at: item.created_at,
+      updated_at: item.updated_at,
+    }));
+
+    return res.status(200).json({ history });
+  } catch (error) {
+    return res.status(500).json({
+      error: 'Failed to fetch Constructability Review report history.',
+      details: error.message,
+    });
+  }
+};
+
+exports.getRevisionImpactReportHistory = async (req, res) => {
+  try {
+    const owner = ownerFilterForRequest(req);
+    const reports = (
+      await processReportRepo.findWithFilter(owner, processReportRepo.REVISION_IMPACT_SQL_FILTER, { limit: 150 })
+    )
+      .filter(isRevisionImpactReport)
+      .slice(0, 100);
+
+    const userIds = [...new Set(reports.map((item) => item.checked_by_user_id).filter(Boolean))];
+    const users = userIds.length ? await userRepo.findByUserIds(userIds) : [];
+    const userMap = new Map(users.map((user) => [user.user_id, user.username]));
+
+    const history = reports.map((item) => ({
+      id: item.id,
+      document_type:
+        item.document_type && !/^document upload$/i.test(item.document_type)
+          ? item.document_type
+          : 'Revision Impact',
+      file_name: item.main_document_name || 'Unknown',
+      report_title: item.report_title || item.main_document_name || 'Revision Impact Report',
+      checked_by: userMap.get(item.checked_by_user_id) || item.checked_by_user_id || 'Unknown',
+      created_at: item.created_at,
+      updated_at: item.updated_at,
+    }));
+
+    return res.status(200).json({ history });
+  } catch (error) {
+    return res.status(500).json({
+      error: 'Failed to fetch Revision Impact report history.',
       details: error.message,
     });
   }

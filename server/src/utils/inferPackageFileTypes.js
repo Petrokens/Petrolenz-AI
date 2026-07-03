@@ -44,6 +44,8 @@ function inferPackageFileTypesLabel(files) {
 
 const TBE_WORKFLOWS = new Set(['tbe_tq', 'tbe', 'tq', 'tgi_tbr']);
 const CROSS_DOC_WORKFLOWS = new Set(['cross_doc', 'crossdoc', 'cross_document']);
+const CONSTRUCTABILITY_WORKFLOWS = new Set(['constructability', 'cri', 'constructability_review']);
+const REVISION_IMPACT_WORKFLOWS = new Set(['revision_impact', 'rii', 'revision_impact_analyzer']);
 
 /**
  * Stored document_type: file formats (PDF, Excel, …), not a generic "Document Upload".
@@ -68,6 +70,18 @@ function resolveProcessDocumentType(bodyDocumentType, mainFiles, supportFiles, w
     if (fromFiles) return fromFiles;
     if (raw && !isLegacyUpload) return raw;
     return 'Cross-Document Intelligence';
+  }
+
+  if (CONSTRUCTABILITY_WORKFLOWS.has(wf)) {
+    if (fromFiles) return fromFiles;
+    if (raw && !isLegacyUpload) return raw;
+    return 'Constructability Review';
+  }
+
+  if (REVISION_IMPACT_WORKFLOWS.has(wf)) {
+    if (fromFiles) return fromFiles;
+    if (raw && !isLegacyUpload) return raw;
+    return 'Revision Impact';
   }
 
   if (TBE_WORKFLOWS.has(wf)) {

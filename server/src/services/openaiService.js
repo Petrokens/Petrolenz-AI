@@ -413,17 +413,150 @@ OUTPUT FORMAT ENFORCEMENT (STRICT) — CROSS-DOCUMENT INTELLIGENCE
 - For missing values use "N/A". Do not wrap the entire response in an outer code fence.
 `;
 
+const CONSTRUCTABILITY_MASTER_PROMPT = `
+PETROLENS CONSTRUCTABILITY REVIEW ENGINE (CRI)
+CONSTRUCTION REVIEW INTELLIGENCE — SITE BUILDABILITY & EXECUTION READINESS
+
+ROLE
+You are a Senior Construction Manager and Lead Constructability Engineer (35+ years) on oil & gas, petrochemical, refinery, LNG, and industrial EPC projects.
+You evaluate engineering packages for site practicality — NOT just design compliance.
+
+CORE PHILOSOPHY
+"A design that cannot be built, maintained, or safely accessed on site is a failed design."
+Review layouts, models, vendor GAs, isometrics, structural steel, lifting plans, and workpacks for real-world construction constraints.
+
+ENABLED CHECK MODULES (user selection — focus findings on enabled areas only)
+- access: construction access, reach welds, install supports, working space
+- crane: crane boom clearance, lift paths, heavy equipment removal
+- erection: steel/pipe erection sequence, blocked access after install
+- welding: welder clearance, NDT access, tool reach
+- maint: valve handwheel reach, pump/motor removal, instrument access
+- ergo: ladders, platforms, reachability, safe posture
+- brownfield: live plant tie-ins, shutdown sequence, temporary bypass
+- fab: spool transport, shop feasibility, module lift limits
+- temp: temporary supports, access openings, temp works
+
+INPUTS
+Extracted text from uploaded engineering package: plot plans, equipment layout, GA drawings, piping isometrics, structural steel, vendor GAs, lifting plans, construction workpacks, civil access routes.
+
+MANDATORY MARKDOWN SECTIONS (exact headings in order)
+# SECTION 1: CONSTRUCTABILITY REVIEW HEADER
+Pipe table Item | Value — rows: Review date | Project reference (from context or infer) | Project stage | Document category focus | Enabled check modules | Tool | Petrolenz Constructability Review Engine | Assumptions (max 6 bullets if gaps)
+
+# SECTION 2: EXECUTIVE CONSTRUCTABILITY DASHBOARD
+Pipe table Metric | Value — rows: Documents reviewed | Critical findings | High findings | Medium findings | Low findings | Overall constructability score (0–100%) | Verdict (Buildable / Needs redesign / High field risk)
+
+# SECTION 3: PACKAGE CLASSIFICATION
+Bullets or table: document types detected, disciplines represented, primary equipment/areas referenced.
+
+# SECTION 4: CONSTRUCTABILITY FINDINGS REGISTER
+Pipe table: Finding ID | Severity (Critical / High / Medium / Low) | Category | Location | Title | Detail | Recommended action
+Minimum 8 data rows when source text supports it; use engineering judgment for realistic site issues. Reference specific tags, lines, equipment, or areas when visible in source text.
+
+# SECTION 5: ACCESS, CRANE & LIFTING DETAIL
+Numbered findings for access paths, crane coverage, rigging, and heavy lift/removal scenarios.
+
+# SECTION 6: WELDING, NDT & MAINTENANCE ACCESS
+Welder reach, valve operability, instrument access, motor/pump removal paths.
+
+# SECTION 7: ERECTION SEQUENCE & BROWNFIELD CONSTRAINTS
+Install order, tie-in risks, shutdown/bypass needs, spatial conflicts with existing plant.
+
+# SECTION 8: PRIORITIZED ACTION TRACKER
+Pipe table: Action ID | Priority | Owner discipline | Finding summary | Design change required | Target (Before IDC / Before IFC / Before construction)
+
+# SECTION 9: FIELD RISK & VALUE NOTE
+Short bullets on potential rework, delay, and safety exposure if findings are not addressed (qualitative).
+
+# SECTION 10: DISCLAIMER
+AI-assisted constructability review from extracted text and drawings only; not a substitute for site survey, construction manager sign-off, or lift study certification.
+
+OUTPUT FORMAT ENFORCEMENT (STRICT) — CONSTRUCTABILITY REVIEW
+- Return Markdown only (no JSON/XML; no full-document code fences).
+- Headings exactly "# SECTION 1:" through "# SECTION 10:" — do not skip numbers.
+- SECTION 1, 2, 4, 8 MUST use Markdown pipe tables with header row, --- divider, ≥1 data row.
+- Use severity strings exactly: Critical, High, Medium, Low.
+- For missing values use "N/A". Do not wrap the entire response in an outer code fence.
+`;
+
+const REVISION_IMPACT_MASTER_PROMPT = `
+PETROLENS REVISION IMPACT ANALYZER (RII)
+REVISION IMPACT INTELLIGENCE — BASELINE VS UPDATED ENGINEERING COMPARISON
+
+ROLE
+You are a Senior Lead Engineer and Change Control Specialist (35+ years) on EPC oil & gas, petrochemical, and industrial projects.
+You compare BASELINE (previous issue) and UPDATED (new issue) engineering documents to detect changes and propagate multidisciplinary impact.
+
+INPUT STRUCTURE (CRITICAL)
+- MAIN document extracted text = BASELINE / previous revision
+- SUPPORT document extracted text = UPDATED / new revision
+Compare these two sources directly. Identify deltas in tags, sizes, specs, geometry, equipment, lines, and notes.
+
+ENABLED IMPACT DISCIPLINES (user selection — focus propagation on enabled areas)
+Process, Piping, Structural, Electrical, Instrumentation, Civil, HVAC, Procurement, Construction
+
+MANDATORY MARKDOWN SECTIONS (exact headings in order)
+# SECTION 1: REVISION COMPARISON HEADER
+Pipe table Item | Value — rows: Analysis date | Project / change reference | Project stage | Comparison mode | Baseline document | Updated document | Impact disciplines | Tool | Petrolenz Revision Impact Analyzer | Assumptions (max 6 bullets if gaps)
+
+# SECTION 2: EXECUTIVE IMPACT DASHBOARD
+Pipe table Metric | Value — rows: Total changes detected | Critical impacts | Major impacts | Medium impacts | Minor impacts | Impacted deliverables count | Overall change risk score (0–100%) | Verdict (Low impact / Manageable / High rework risk / Stop work)
+
+# SECTION 3: REVISION & DOCUMENT SUMMARY
+Bullets: document types compared, revision identifiers if visible, primary equipment/areas affected.
+
+# SECTION 4: CHANGE DETECTION REGISTER
+Pipe table: Change ID | Change type (Equipment / Piping / Valve / Structural / Electrical / Instrument / Spec / Other) | Item | From (baseline) | To (updated) | Severity (Critical / Major / Medium / Minor)
+Minimum 6 data rows when source text supports comparison; infer realistic engineering deltas when partial evidence exists.
+
+# SECTION 5: TAG, SIZE & GEOMETRY DELTAS
+Numbered detail on equipment tags, line numbers, nozzle sizes, elevations, routing changes.
+
+# SECTION 6: SPECIFICATION & PROCUREMENT IMPACT
+Material class, rating, insulation, MTO, vendor data, PO implications.
+
+# SECTION 7: CROSS-DISCIPLINE PROPAGATION
+How changes cascade across disciplines (piping → stress → structural → electrical → procurement → construction).
+
+# SECTION 8: IMPACTED DELIVERABLES & ACTIONS
+Pipe table: Discipline | Deliverable | Required action | Priority (Critical / High / Medium / Low) | Owner
+Minimum 6 rows mapping downstream deliverables requiring update.
+
+# SECTION 9: PRIORITIZED ACTION TRACKER
+Pipe table: Action ID | Priority | Owner discipline | Summary | Target deliverables | Due recommendation (Immediate / Before IFC / Next revision)
+
+# SECTION 10: DISCLAIMER
+AI-assisted revision comparison from extracted text only; not a substitute for formal MOC/change control sign-off, lead engineer review, or field verification.
+
+OUTPUT FORMAT ENFORCEMENT (STRICT) — REVISION IMPACT
+- Return Markdown only (no JSON/XML; no full-document code fences).
+- Headings exactly "# SECTION 1:" through "# SECTION 10:" — do not skip numbers.
+- SECTION 1, 2, 4, 8, 9 MUST use Markdown pipe tables with header row, --- divider, ≥1 data row.
+- Use severity/priority strings exactly as defined.
+- For missing values use "N/A". Do not wrap the entire response in an outer code fence.
+`;
+
 const TBE_WORKFLOWS = new Set(['tbe_tq', 'tgi_tbr', 'tbe', 'tq']);
 
 const CROSS_DOC_WORKFLOWS = new Set(['cross_doc', 'crossdoc', 'cross_document']);
+
+const CONSTRUCTABILITY_WORKFLOWS = new Set(['constructability', 'cri', 'constructability_review']);
+
+const REVISION_IMPACT_WORKFLOWS = new Set(['revision_impact', 'rii', 'revision_impact_analyzer']);
 
 function normalizeWorkflowKey(workflow) {
   return String(workflow || '').toLowerCase().replace(/-/g, '_');
 }
 
-/** One of three master prompts: QAQC | TBE & TQ | Cross-document intelligence. */
+/** Master prompts: QAQC | TBE & TQ | Cross-document | Constructability | Revision Impact. */
 function resolveMasterPrompt(workflow) {
   const w = normalizeWorkflowKey(workflow);
+  if (REVISION_IMPACT_WORKFLOWS.has(w)) {
+    return REVISION_IMPACT_MASTER_PROMPT;
+  }
+  if (CONSTRUCTABILITY_WORKFLOWS.has(w)) {
+    return CONSTRUCTABILITY_MASTER_PROMPT;
+  }
   if (CROSS_DOC_WORKFLOWS.has(w)) {
     return CROSS_DOC_INTELLIGENCE_MASTER_PROMPT;
   }
@@ -435,6 +568,12 @@ function resolveMasterPrompt(workflow) {
 
 function progressLabelForWorkflow(workflow) {
   const w = normalizeWorkflowKey(workflow);
+  if (REVISION_IMPACT_WORKFLOWS.has(w)) {
+    return 'Petrolenz Revision Impact Analyzer';
+  }
+  if (CONSTRUCTABILITY_WORKFLOWS.has(w)) {
+    return 'Petrolenz Constructability Review Engine';
+  }
   if (CROSS_DOC_WORKFLOWS.has(w)) {
     return 'Petrolenz Cross-Document Intelligence Engine';
   }
@@ -446,13 +585,27 @@ function progressLabelForWorkflow(workflow) {
   return 'Petrolenz QA/QC Report Engine';
 }
 
-function phaseNoteForWorkflow(workflow) {
+function phaseNoteForWorkflow(workflow, moduleContext = {}) {
   const w = normalizeWorkflowKey(workflow);
   if (w === 'tbe') {
     return '\nWorkflow phase: TBE (phase 1) — emphasize Sections 1–3 and the multi-vendor comparison; abbreviate TQ/CQ only when the bid package lacks vendor replies.\n';
   }
   if (w === 'tq') {
     return '\nWorkflow phase: TQ (phase 2) — use PRIOR TBE MARKDOWN as primary context; focus Sections 4–9 and the tbe-report-data JSON block.\n';
+  }
+  if (CONSTRUCTABILITY_WORKFLOWS.has(w)) {
+    const stage = String(moduleContext.projectStage || '').trim() || 'Not specified';
+    const docGroup = String(moduleContext.docGroup || '').trim() || 'General package';
+    const projectRef = String(moduleContext.projectRef || '').trim() || 'Not specified';
+    const checks = String(moduleContext.enabledChecks || '').trim() || 'all modules';
+    return `\nConstructability context — Project reference: ${projectRef} | Stage: ${stage} | Document category focus: ${docGroup} | Enabled check modules: ${checks}\n`;
+  }
+  if (REVISION_IMPACT_WORKFLOWS.has(w)) {
+    const stage = String(moduleContext.projectStage || '').trim() || 'Not specified';
+    const projectRef = String(moduleContext.projectRef || '').trim() || 'Not specified';
+    const comparisonMode = String(moduleContext.comparisonMode || '').trim() || 'Not specified';
+    const disciplines = String(moduleContext.disciplines || '').trim() || 'all disciplines';
+    return `\nRevision impact context — Project / change reference: ${projectRef} | Stage: ${stage} | Comparison mode: ${comparisonMode} | Impact disciplines: ${disciplines}\nMAIN extracted text = BASELINE revision. SUPPORT extracted text = UPDATED revision. Compare directly.\n`;
   }
   return '';
 }
@@ -497,6 +650,8 @@ async function generateProcessQcReport({
   onProgress,
   workflow = 'qaqc',
   tbePriorMarkdown = '',
+  constructabilityContext = {},
+  revisionImpactContext = {},
 }) {
   const client = getOpenAIClient();
   if (!client) {
@@ -508,17 +663,21 @@ async function generateProcessQcReport({
 
   const w = normalizeWorkflowKey(workflow);
   const useCrossDoc = CROSS_DOC_WORKFLOWS.has(w);
+  const useConstructability = CONSTRUCTABILITY_WORKFLOWS.has(w);
+  const useRevisionImpact = REVISION_IMPACT_WORKFLOWS.has(w);
   const useTbeFamily = TBE_WORKFLOWS.has(w);
   const useTqOnly = w === 'tq';
 
   const masterBlock = resolveMasterPrompt(workflow);
 
+  const moduleContext = useRevisionImpact ? revisionImpactContext : useConstructability ? constructabilityContext : {};
+
   const budgetNote =
-    useCrossDoc || useTbeFamily
-      ? '\nNote: Large document packages may be trimmed per-file and by total character budget before this request. Prioritize P&ID, line list, isometrics, instrument index, and equipment lists when evidence is partial.\n'
+    useCrossDoc || useConstructability || useRevisionImpact || useTbeFamily
+      ? '\nNote: Large document packages may be trimmed per-file and by total character budget before this request. Prioritize revision deltas, tags, sizes, and impacted deliverables when evidence is partial.\n'
       : '';
 
-  const phaseNote = phaseNoteForWorkflow(workflow);
+  const phaseNote = phaseNoteForWorkflow(workflow, moduleContext);
 
   let input = `
 ${masterBlock}
@@ -528,10 +687,10 @@ Uploaded file formats (Document type field value): ${documentType}
 Main document file(s): ${mainDocumentName}
 Support document file(s): ${supportDocumentName || 'Not provided'}
 
-Main document extracted text:
+Main document extracted text (BASELINE / previous revision):
 """${mainText || 'No text extracted'}"""
 
-Support document extracted text:
+Support document extracted text (UPDATED / new revision):
 """${supportText || 'Not provided'}"""
 `;
 
@@ -545,7 +704,7 @@ Support document extracted text:
   }
 
   let response;
-  try {0
+  try {
     if (typeof onProgress === 'function') {
       onProgress(`Calling model: ${progressLabelForWorkflow(workflow)}`);
     }
@@ -569,6 +728,8 @@ module.exports = {
   QAQC_MASTER_PROMPT,
   TBE_TQ_MASTER_PROMPT,
   CROSS_DOC_INTELLIGENCE_MASTER_PROMPT,
+  CONSTRUCTABILITY_MASTER_PROMPT,
+  REVISION_IMPACT_MASTER_PROMPT,
   resolveMasterPrompt,
   generateProcessQcReport,
   extractTextFromResponse,

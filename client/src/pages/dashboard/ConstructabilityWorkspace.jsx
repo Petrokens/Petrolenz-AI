@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   Check,
@@ -8,17 +9,25 @@ import {
   Loader2,
   MapPin,
   Paperclip,
+  Printer,
   Sparkles,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ReportMarkdownView from '@/components/Common/ReportMarkdownView';
 import {
   CONSTRUCTABILITY_CHECK_MODULES,
-  CONSTRUCTABILITY_DEMO_FINDINGS,
   CONSTRUCTABILITY_DOC_GROUPS,
   CONSTRUCTABILITY_PROJECT_STAGES,
   CONSTRUCTABILITY_WORKFLOW_STEPS,
 } from '@/config/constructabilityConfig';
+import { CONSTRUCTABILITY_REPORTS } from '@/lib/dashboardPaths';
+import {
+  generateProcessReportStream,
+  printProcessReportPdf,
+} from '@/services/processReportService';
+import { partitionPackageUpload } from '@/utils/partitionPackageUpload';
+import { parseConstructabilityFindings } from '@/utils/constructabilityReportParser';
 
 const STEP_COLOR = {
   teal: 'from-teal-500 to-teal-600 ring-teal-500/30',
@@ -165,6 +174,20 @@ export default function ConstructabilityWorkspace() {
   const [completedSteps, setCompletedSteps] = useState(0);
   const [showFindings, setShowFindings] = useState(false);
   const [projectRef, setProjectRef] = useState('');
+  const [report, setReport] = useState(null);
+  const [findings, setFindings] = useState([]);
+  const [logs, setLogs] = useState([]);
+  const logsEndRef = useRef(null);
+
+  const pushLog = useCallback((line) => {
+    if (!line) return;
+    setLogs((prev) => [...prev.slice(-120), line]);
+    const stepIndex = CONSTRUCTABILITY_WORKFLOW_STEPS.findIndex((step) => step.re?.test(line));
+    if (stepIndex >= 0) {
+      setActiveStep(stepIndex);
+      setCompletedSteps((prev) => Math.max(prev, stepIndex));
+    }
+  }, []);
 
   const totalBytes = useMemo(() => files.reduce((s, f) => s + (f.size || 0), 0), [files]);
   const enabledChecks = useMemo(() => CONSTRUCTABILITY_CHECK_MODULES.filter((m) => checks[m.id]), [checks]);
@@ -207,18 +230,70 @@ export default function ConstructabilityWorkspace() {
     if (!canRun) return;
     setRunning(true);
     setCompletedSteps(0);
+    setActiveStep(0);
     setShowFindings(false);
-    const n = CONSTRUCTABILITY_WORKFLOW_STEPS.length;
-    for (let i = 0; i < n; i += 1) {
-      setActiveStep(i);
-      // eslint-disable-next-line no-await-in-loop
-      await new Promise((r) => setTimeout(r, 650 + i * 120));
-      setCompletedSteps(i + 1);
+    setReport(null);
+    setFindings([]);
+    setLogs(['Initializing constructability review…']);
+
+    const stageLabel =
+      CONSTRUCTABILITY_PROJECT_STAGES.find((s) => s.id === projectStage)?.label || projectStage;
+    const docGroupLabel =
+      CONSTRUCTABILITY_DOC_GROUPS.find((g) => g.id === activeDocGroup)?.label || activeDocGroup;
+    const checkLabels = enabledChecks.map((m) => m.label).join(', ');
+    const uploadParts = partitionPackageUpload(files);
+
+    try {
+      const receivedReport = await generateProcessReportStream(
+        {
+          documentType: `Constructability Review — ${docGroupLabel}`,
+          mainDocument: uploadParts.mainDocument,
+          supportDocuments: uploadParts.supportDocuments,
+          reportCategory: 'Constructability Review',
+          workflow: 'constructability',
+          constructabilityStage: stageLabel,
+          constructabilityProjectRef: projectRef || 'Unnamed project',
+          constructabilityDocGroup: docGroupLabel,
+          constructabilityChecks: checkLabels,
+        },
+        {
+          onLog: pushLog,
+          onReport: (nextReport) => {
+            setReport(nextReport);
+            const parsed = parseConstructabilityFindings(nextReport?.report_markdown || '');
+            setFindings(parsed);
+          },
+          onError: (message) => {
+            throw new Error(message || 'Constructability review failed.');
+          },
+        },
+      );
+
+      setCompletedSteps(CONSTRUCTABILITY_WORKFLOW_STEPS.length);
+      setActiveStep(-1);
+      const parsed = parseConstructabilityFindings(receivedReport?.report_markdown || '');
+      setFindings(parsed.length ? parsed : []);
+      setShowFindings(true);
+      toast.success(
+        parsed.length
+          ? `Constructability review complete — ${parsed.length} findings.`
+          : 'Constructability review complete.',
+      );
+    } catch (err) {
+      toast.error(err?.message || 'Constructability review failed.');
+    } finally {
+      setRunning(false);
+      setActiveStep(-1);
     }
-    setRunning(false);
-    setActiveStep(-1);
-    setShowFindings(true);
-    toast.success('Constructability review complete (UI preview).');
+  };
+
+  const handlePrintPdf = async () => {
+    if (!report?.id) return;
+    try {
+      await printProcessReportPdf(report.id);
+    } catch (err) {
+      toast.error(err?.response?.data?.error || err?.message || 'Could not open print dialog');
+    }
   };
 
   const clearFiles = () => setFiles([]);
@@ -499,21 +574,63 @@ export default function ConstructabilityWorkspace() {
               )}
             </button>
 
-            {completedSteps === CONSTRUCTABILITY_WORKFLOW_STEPS.length && !running ? (
-              <button
-                type="button"
-                onClick={() => setShowFindings(true)}
-                className="w-full rounded-lg border-2 border-emerald-600/50 bg-emerald-50 py-2.5 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
-              >
-                View last findings preview
-              </button>
+            {completedSteps === CONSTRUCTABILITY_WORKFLOW_STEPS.length && !running && report ? (
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowFindings(true)}
+                  className="w-full rounded-lg border-2 border-emerald-600/50 bg-emerald-50 py-2.5 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+                >
+                  View findings ({findings.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrintPdf}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-teal-300 bg-white py-2.5 text-sm font-semibold text-teal-800 dark:border-teal-700 dark:bg-zinc-900 dark:text-teal-200"
+                >
+                  <Printer className="h-4 w-4" aria-hidden />
+                  Export PDF
+                </button>
+                <Link
+                  to={CONSTRUCTABILITY_REPORTS}
+                  className="text-center text-xs font-semibold text-violet-700 hover:underline dark:text-violet-300"
+                >
+                  Open stored reviews
+                </Link>
+              </div>
+            ) : null}
+
+            {running && logs.length > 0 ? (
+              <div className="max-h-36 overflow-y-auto rounded-lg border border-neutral-200 bg-neutral-50 p-3 font-mono text-[10px] leading-relaxed text-neutral-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
+                {logs.map((line, i) => (
+                  <p key={`${i}-${line.slice(0, 24)}`}>{line}</p>
+                ))}
+                <span ref={logsEndRef} />
+              </div>
             ) : null}
           </div>
         </div>
       </section>
 
-      {showFindings ? (
-        <FindingsPanel findings={CONSTRUCTABILITY_DEMO_FINDINGS} onClose={() => setShowFindings(false)} />
+      {showFindings && findings.length > 0 ? (
+        <FindingsPanel findings={findings} onClose={() => setShowFindings(false)} />
+      ) : null}
+
+      {report?.report_markdown ? (
+        <section className="rounded-2xl border border-teal-200/70 bg-white p-5 shadow-lg dark:border-teal-900/50 dark:bg-zinc-950 sm:p-7">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-neutral-900 dark:text-zinc-50">Full constructability report</h2>
+            <button
+              type="button"
+              onClick={handlePrintPdf}
+              className="inline-flex items-center gap-2 rounded-lg border border-teal-300 px-3 py-2 text-sm font-semibold text-teal-800 dark:border-teal-700 dark:text-teal-200"
+            >
+              <Printer className="h-4 w-4" aria-hidden />
+              Print / PDF
+            </button>
+          </div>
+          <ReportMarkdownView markdown={report.report_markdown} />
+        </section>
       ) : null}
     </div>
   );

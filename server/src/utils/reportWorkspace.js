@@ -5,6 +5,8 @@
 
 const TBE_WORKFLOWS = new Set(['tbe_tq', 'tbe', 'tq', 'tgi_tbr']);
 const CROSS_DOC_WORKFLOWS = new Set(['cross_doc', 'crossdoc', 'cross_document']);
+const CONSTRUCTABILITY_WORKFLOWS = new Set(['constructability', 'cri', 'constructability_review']);
+const REVISION_IMPACT_WORKFLOWS = new Set(['revision_impact', 'rii', 'revision_impact_analyzer']);
 
 const TBE_DOCUMENT_TYPE_RE =
   /^(document upload|material requisition(\s*\(mr\))?|tbe\s*\/\s*tq|tbe|tq)$/i;
@@ -18,8 +20,53 @@ function normalizeWorkflow(value) {
 }
 
 /** @param {object} record */
+function isRevisionImpactReport(record) {
+  if (!record || typeof record !== 'object') return false;
+
+  const workflow = normalizeWorkflow(record.workflow);
+  if (REVISION_IMPACT_WORKFLOWS.has(workflow)) return true;
+
+  const markdown = String(record.report_markdown || '');
+  if (/PETROLENS REVISION IMPACT/i.test(markdown)) return true;
+  if (/Revision Impact Report/i.test(markdown)) return true;
+  if (/Revision Impact Analyzer/i.test(markdown)) return true;
+
+  const reportTitle = String(record.report_title || '').trim();
+  if (/revision impact/i.test(reportTitle)) return true;
+
+  const documentType = String(record.document_type || '').trim();
+  if (/^revision impact/i.test(documentType)) return true;
+
+  return false;
+}
+
+/** @param {object} record */
+function isConstructabilityReport(record) {
+  if (!record || typeof record !== 'object') return false;
+  if (isRevisionImpactReport(record)) return false;
+
+  const workflow = normalizeWorkflow(record.workflow);
+  if (CONSTRUCTABILITY_WORKFLOWS.has(workflow)) return true;
+
+  const markdown = String(record.report_markdown || '');
+  if (/PETROLENS CONSTRUCTABILITY/i.test(markdown)) return true;
+  if (/Constructability Review Report/i.test(markdown)) return true;
+  if (/Construction Review Intelligence/i.test(markdown)) return true;
+
+  const reportTitle = String(record.report_title || '').trim();
+  if (/constructability/i.test(reportTitle)) return true;
+
+  const documentType = String(record.document_type || '').trim();
+  if (/^constructability/i.test(documentType)) return true;
+
+  return false;
+}
+
+/** @param {object} record */
 function isCrossDocReport(record) {
   if (!record || typeof record !== 'object') return false;
+  if (isRevisionImpactReport(record)) return false;
+  if (isConstructabilityReport(record)) return false;
 
   const workflow = normalizeWorkflow(record.workflow);
   if (CROSS_DOC_WORKFLOWS.has(workflow)) return true;
@@ -41,6 +88,8 @@ function isCrossDocReport(record) {
 /** @param {object} record */
 function isTbeTqReport(record) {
   if (!record || typeof record !== 'object') return false;
+  if (isRevisionImpactReport(record)) return false;
+  if (isConstructabilityReport(record)) return false;
   if (isCrossDocReport(record)) return false;
 
   const workflow = normalizeWorkflow(record.workflow);
@@ -96,7 +145,23 @@ const CROSS_DOC_SQL_FILTER = `
   OR report_title ~* 'Cross[\\s-]*Document'
 `;
 
-const QA_QC_SQL_FILTER = `NOT (${TBE_TQ_SQL_FILTER}) AND NOT (${CROSS_DOC_SQL_FILTER})`;
+const CONSTRUCTABILITY_SQL_FILTER = `
+  workflow IN ('constructability', 'cri')
+  OR report_markdown ~* 'PETROLENS CONSTRUCTABILITY'
+  OR report_markdown ~* 'Constructability Review Report'
+  OR document_type ~* '^Constructability'
+  OR report_title ~* 'Constructability'
+`;
+
+const REVISION_IMPACT_SQL_FILTER = `
+  workflow IN ('revision_impact', 'rii')
+  OR report_markdown ~* 'PETROLENS REVISION IMPACT'
+  OR report_markdown ~* 'Revision Impact Report'
+  OR document_type ~* '^Revision Impact'
+  OR report_title ~* 'Revision Impact'
+`;
+
+const QA_QC_SQL_FILTER = `NOT (${TBE_TQ_SQL_FILTER}) AND NOT (${CROSS_DOC_SQL_FILTER}) AND NOT (${CONSTRUCTABILITY_SQL_FILTER}) AND NOT (${REVISION_IMPACT_SQL_FILTER})`;
 
 /** Build owner clause for non-privileged users. ownerFilter = { checked_by_user_id } */
 function buildOwnerClause(ownerFilter) {
@@ -108,8 +173,12 @@ function buildOwnerClause(ownerFilter) {
 module.exports = {
   isTbeTqReport,
   isCrossDocReport,
+  isConstructabilityReport,
+  isRevisionImpactReport,
   TBE_TQ_SQL_FILTER,
   CROSS_DOC_SQL_FILTER,
+  CONSTRUCTABILITY_SQL_FILTER,
+  REVISION_IMPACT_SQL_FILTER,
   QA_QC_SQL_FILTER,
   buildOwnerClause,
 };
