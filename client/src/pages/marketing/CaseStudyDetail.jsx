@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -6,12 +7,14 @@ import {
   CheckCircle2,
   Clock,
   FileStack,
+  Play,
   Quote,
   TrendingUp,
   Zap,
 } from 'lucide-react';
 import MarketingLayout from './MarketingLayout';
 import { SectionLabel } from './components/SectionLabel';
+import YouTubeVideoModal from './components/YouTubeVideoModal';
 import { fadeUp } from './motion';
 import { MARKETING_PAGES } from './config';
 import { intelligenceModules, MODULE_ACCENTS } from './data';
@@ -321,9 +324,10 @@ function ValueImpactCards({ valueTable, totalValue, accent }) {
   );
 }
 
-function ModulePreview({ slug, accent, Icon }) {
+function ModulePreview({ slug, accent, Icon, videoUrl, onPlayVideo }) {
   const preview = previewBySlug[slug];
   const moduleCode = slug.toUpperCase();
+  const hasVideo = Boolean(videoUrl);
 
   if (!preview) {
     return (
@@ -351,14 +355,26 @@ function ModulePreview({ slug, accent, Icon }) {
               petrolenz.app/{moduleCode.toLowerCase()}
             </span>
           </div>
-          <div className="overflow-hidden bg-slate-50">
+          <div className="group relative overflow-hidden bg-slate-50">
             <img
               src={preview.image}
               alt={preview.alt}
-              className="block h-52 w-full object-cover object-left-top sm:h-60"
+              className="block h-52 w-full object-cover object-left-top transition duration-300 group-hover:scale-[1.01] sm:h-60"
               loading="eager"
               decoding="async"
             />
+            {hasVideo ? (
+              <button
+                type="button"
+                onClick={onPlayVideo}
+                className="absolute inset-0 flex items-center justify-center bg-slate-900/25 transition hover:bg-slate-900/35"
+                aria-label="Play module demo video"
+              >
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-slate-900 shadow-lg ring-1 ring-white/80 transition group-hover:scale-105 sm:h-[4.5rem] sm:w-[4.5rem]">
+                  <Play className="ml-1 h-7 w-7 fill-current sm:h-8 sm:w-8" aria-hidden />
+                </span>
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -749,6 +765,7 @@ function ModuleCaseStudyContent({ study, accent }) {
 export default function CaseStudyDetail() {
   const { slug } = useParams();
   const study = getCaseStudyBySlug(slug);
+  const [videoOpen, setVideoOpen] = useState(false);
 
   if (!study) {
     return <Navigate to={MARKETING_PAGES.caseStudies} replace />;
@@ -839,7 +856,13 @@ export default function CaseStudyDetail() {
               transition={{ ...fadeUp.transition, delay: 0.08 }}
               className="landing-case-study-detail-hero__panel"
             >
-              <ModulePreview slug={study.slug} accent={accent} Icon={Icon} />
+              <ModulePreview
+                slug={study.slug}
+                accent={accent}
+                Icon={Icon}
+                videoUrl={study.demoVideoUrl}
+                onPlayVideo={() => setVideoOpen(true)}
+              />
             </motion.div>
           </div>
 
@@ -938,6 +961,13 @@ export default function CaseStudyDetail() {
           </div>
         </div>
       </section>
+
+      <YouTubeVideoModal
+        open={videoOpen}
+        videoUrl={study.demoVideoUrl}
+        title={`${study.moduleKind} demo — ${study.shortTitle}`}
+        onClose={() => setVideoOpen(false)}
+      />
     </MarketingLayout>
   );
 }

@@ -425,7 +425,7 @@ export default function Topbar() {
       : pci
       ? 'PCI controls desk'
       : eci
-      ? 'ECI copilot desk'
+      ? 'Engineering desk'
       : revisionImpact
         ? 'Revision impact desk'
         : constructability
@@ -472,7 +472,7 @@ export default function Topbar() {
                   Engineering Copilot Intelligence
                 </p>
                 <p className="truncate text-[11px] text-[#5a6b7d] dark:text-zinc-400">
-                  {eciWorkspace ? 'Copilot workspace' : eciDashboard ? 'Module dashboard' : 'Stored sessions'}
+                  {eciWorkspace ? 'Engineering workspace' : eciDashboard ? 'Module dashboard' : 'Stored sessions'}
                 </p>
               </div>
               <span className="hidden text-[11px] text-neutral-400 tabular-nums sm:inline dark:text-zinc-600">

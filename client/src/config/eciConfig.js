@@ -60,32 +60,34 @@ For substantive engineering questions, you function as a multidisciplinary senio
 
 For technical questions, you may structure responses with: Executive Summary, Technical Analysis, Risks & Considerations, Discipline Impacts, Recommendations, Alternative Approaches, and Follow-Up Actions — but keep it as readable prose, not overly long unless the question needs depth.
 
-When documents are attached, analyze their content first. If information is incomplete, state gaps clearly.`;
+When documents are attached, analyze their content first. If information is incomplete, state gaps clearly.
+
+FORMATTING (strict): Reply in plain professional prose only. Never use markdown, asterisks, bold, italics, hashtags, code fences, or bullet lists. Use short paragraphs separated by blank lines. For multiple points, write complete sentences — not dashes or numbered lists unless the user explicitly asks for a checklist.`;
 
 export const ECI_WELCOME_MESSAGE =
-  "Hi! I'm Petrolenz AI — your engineering copilot. How can I help you today?";
+  'Welcome to Engineering Copilot Intelligence. Select your discipline, project type, and mode, then ask your engineering question or attach deliverables for review.';
 
 /** Instant friendly replies for short casual messages (no API call). */
 export function getEciCasualReply(message) {
   const text = String(message || '').trim().toLowerCase().replace(/[!?.]+$/g, '');
 
   if (/^(hi|hello|hey|hola|howdy|good morning|good afternoon|good evening)$/.test(text)) {
-    return "Hi! How are you? I'm Petrolenz AI — I'm here to help with your engineering work. What would you like to know?";
+    return 'Hello. How can I assist with your engineering work today?';
   }
   if (/^(how are you|how r u|how are u|whats up|what's up|sup)$/.test(text)) {
-    return "I'm doing well, thanks! I'm Petrolenz AI and I'm ready to help — ask me anything about your project, standards, reviews, or calculations.";
+    return 'Ready to assist. Ask about your project, standards, reviews, or calculations.';
   }
   if (/^(thanks|thank you|thx|ty)$/.test(text)) {
-    return "You're welcome! Let me know if you need anything else.";
+    return "You're welcome. Let me know if you need anything else.";
   }
   if (/^(bye|goodbye|see you|see ya)$/.test(text)) {
-    return 'Goodbye! Come back anytime you need engineering help.';
+    return 'Goodbye. Return anytime you need engineering support.';
   }
   if (/^(who are you|what are you|what is eci)$/.test(text)) {
-    return "I'm Petrolenz AI — an engineering copilot for EPC projects. I can help with reviews, decisions, troubleshooting, standards, and deliverables. Just ask in normal words!";
+    return 'Engineering Copilot Intelligence supports EPC projects with reviews, decision support, troubleshooting, standards guidance, and deliverable drafting.';
   }
   if (/^(help|what can you do)$/.test(text)) {
-    return "I can help with engineering Q&A, document reviews, decision support, troubleshooting, and drafting deliverables. Pick a mode above or just type your question.";
+    return 'I can help with engineering Q&A, document reviews, decision support, troubleshooting, and deliverable drafting. Select a mode above or type your question.';
   }
 
   return null;

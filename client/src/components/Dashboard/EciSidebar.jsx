@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Brain, FileStack, Home, LayoutDashboard, MessageSquare, Moon, Sun } from 'lucide-react';
+import { FileStack, Home, LayoutDashboard, MessageSquare, Moon, Sun } from 'lucide-react';
 import {
   DASHBOARD_HUB,
   ECI_DASHBOARD,
@@ -9,13 +9,20 @@ import {
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
+import logo from '@/assets/logo.png';
 
 const navClass = ({ isActive }) =>
-  `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
+  `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${
     isActive
-      ? 'bg-gradient-to-r from-indigo-700 to-blue-600 text-white shadow-sm dark:from-indigo-600 dark:to-blue-500'
-      : 'text-neutral-600 hover:bg-indigo-50/80 hover:text-indigo-900 dark:text-zinc-400 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-100'
+      ? 'bg-[#1a47b8] text-white shadow-sm'
+      : 'text-[#4a5563] hover:bg-[#eef2f7] hover:text-[#0c2340] dark:text-zinc-400 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100'
   }`;
+
+const navItems = [
+  { to: ECI_DASHBOARD, end: true, label: 'Dashboard', icon: LayoutDashboard },
+  { to: ECI_WORKSPACE, end: false, label: 'Engineering workspace', icon: MessageSquare },
+  { to: ECI_REPORTS, end: false, label: 'Stored sessions', icon: FileStack },
+];
 
 export default function EciSidebar() {
   const [darkMode, setDarkMode] = useState(() => resolveIsDark());
@@ -48,55 +55,49 @@ export default function EciSidebar() {
   return (
     <aside
       id="app-sidebar"
-      className="flex h-screen w-[15.5rem] shrink-0 flex-col border-r border-indigo-200/60 bg-gradient-to-b from-white via-indigo-50/20 to-blue-50/15 dark:border-indigo-900/50 dark:from-zinc-950 dark:via-zinc-950 dark:to-blue-950/20"
+      className="flex h-screen w-[15.5rem] shrink-0 flex-col border-r border-[#e5eaf2] bg-white dark:border-zinc-800 dark:bg-zinc-950"
     >
-      <div className="border-b border-indigo-100/80 px-4 py-5 dark:border-indigo-900/40">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-sm">
-            <Brain className="h-4 w-4" aria-hidden />
-          </span>
+      <div className="border-b border-[#e5eaf2] px-4 py-4 dark:border-zinc-800">
+        <div className="flex items-center gap-3">
+          <img src={logo} alt="" className="h-9 w-9 shrink-0 object-contain" width={36} height={36} />
           <div className="min-w-0 leading-tight">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-700/80 dark:text-indigo-400/90">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7a8794] dark:text-zinc-500">
               {BRAND_EYEBROW}
             </p>
-            <p className="truncate text-[14px] font-semibold tracking-tight text-neutral-900 dark:text-zinc-50">
-              ECI Copilot
-            </p>
+            <p className="truncate text-[13px] font-semibold text-[#0c2340] dark:text-zinc-50">ECI</p>
           </div>
         </div>
       </div>
 
-      <nav className="flex-1 space-y-0.5 px-3 py-4" aria-label="Engineering copilot">
-        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-indigo-800/50 dark:text-indigo-500/70">
-          Menu
-        </p>
-        <NavLink to={ECI_DASHBOARD} end className={navClass}>
-          <LayoutDashboard className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          Dashboard
-        </NavLink>
-        <NavLink to={ECI_WORKSPACE} className={navClass}>
-          <MessageSquare className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          Copilot workspace
-        </NavLink>
-        <NavLink to={ECI_REPORTS} className={navClass}>
-          <FileStack className="h-[18px] w-[18px] shrink-0 opacity-90" />
-          Stored sessions
-        </NavLink>
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4" aria-label="Engineering Copilot Intelligence">
+        {navItems.map(({ to, end, label, icon: Icon }) => (
+          <NavLink key={label} to={to} end={end} className={navClass}>
+            <Icon className="h-[18px] w-[18px] shrink-0 opacity-90" />
+            <span className="flex-1 truncate">{label}</span>
+          </NavLink>
+        ))}
         <NavLink to={DASHBOARD_HUB} end className={navClass}>
           <Home className="h-[18px] w-[18px] shrink-0 opacity-90" />
           Back to main page
         </NavLink>
       </nav>
 
-      <div className="border-t border-indigo-100/80 p-3 dark:border-indigo-900/40">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-200/80 bg-white/80 px-3 py-2 text-xs font-medium text-indigo-900 transition hover:bg-indigo-50 dark:border-indigo-800 dark:bg-zinc-900/80 dark:text-indigo-100 dark:hover:bg-indigo-950/50"
-        >
-          {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-          {darkMode ? 'Light mode' : 'Dark mode'}
-        </button>
+      <div className="mt-auto border-t border-[#e5eaf2] p-4 dark:border-zinc-800">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e5eaf2] bg-[#f8fafc] px-2.5 py-2 dark:border-zinc-800 dark:bg-zinc-900/50">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-medium text-[#0c2340] dark:text-zinc-200">Workspace member</p>
+            <p className="truncate text-[10px] text-[#7a8794] dark:text-zinc-500">Engineering intelligence</p>
+          </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={darkMode ? 'Light mode' : 'Dark mode'}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#dbe4f0] bg-white text-[#4a5563] transition hover:bg-[#eef2f7] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+          >
+            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
     </aside>
   );

@@ -4,7 +4,7 @@ import { Loader2, Paperclip, Plus, Radar, Send, ShieldAlert, Trash2 } from 'luci
 import toast from 'react-hot-toast';
 import WorkspaceComposerDropdown from '@/components/Dashboard/WorkspaceComposerDropdown';
 import { PriHealthRadar, PriLookaheadStrip, PriModeStrip } from '@/components/Dashboard/PriWorkspacePanels';
-import { callOpenRouterAPI, ensureBackendAI } from '@/api/openRouter';
+import { callOpenRouterAPI } from '@/api/openRouter';
 import { priWorkspacePath } from '@/lib/dashboardPaths';
 import {
   createPriSession,
@@ -14,6 +14,7 @@ import {
   setActivePriSessionId,
 } from '@/lib/priSessionStorage';
 import { extractTextFromFile } from '@/utils/documentClassifier';
+import { toPlainChatText } from '@/utils/plainChatText';
 import {
   PRI_ANALYSIS_MODES,
   PRI_MAX_ATTACHMENT_CHARS,
@@ -168,9 +169,6 @@ export default function PriWorkspace() {
     setLoading(true);
 
     try {
-      const ready = await ensureBackendAI();
-      if (!ready) throw new Error('OpenAI is not configured on the server. Set OPENAI_API_KEY in server/.env.');
-
       const attachmentContext = buildAttachmentContext();
       const enrichedPrompt = attachmentContext
         ? `${contextPrefix}\n\nUser question:\n${question}`
@@ -184,7 +182,7 @@ export default function PriWorkspace() {
 
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: responseText, timestamp: new Date().toISOString() },
+        { role: 'assistant', content: toPlainChatText(responseText), timestamp: new Date().toISOString() },
       ]);
     } catch (err) {
       const msg = err?.message || 'Unable to get response right now.';

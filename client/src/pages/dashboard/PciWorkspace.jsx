@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Loader2, Paperclip, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import WorkspaceComposerDropdown from '@/components/Dashboard/WorkspaceComposerDropdown';
-import { callOpenRouterAPI, ensureBackendAI } from '@/api/openRouter';
+import { callOpenRouterAPI } from '@/api/openRouter';
 import { pciWorkspacePath } from '@/lib/dashboardPaths';
 import {
   createPciSession,
@@ -13,6 +13,7 @@ import {
   setActivePciSessionId,
 } from '@/lib/pciSessionStorage';
 import { extractTextFromFile } from '@/utils/documentClassifier';
+import { toPlainChatText } from '@/utils/plainChatText';
 import {
   PCI_ANALYSIS_MODES,
   PCI_EPC_AREAS,
@@ -161,9 +162,6 @@ export default function PciWorkspace() {
     setLoading(true);
 
     try {
-      const ready = await ensureBackendAI();
-      if (!ready) throw new Error('OpenAI is not configured on the server. Set OPENAI_API_KEY in server/.env.');
-
       const attachmentContext = buildAttachmentContext();
       const enrichedPrompt = attachmentContext
         ? `${contextPrefix}\n\nUser question:\n${question}`
@@ -177,7 +175,7 @@ export default function PciWorkspace() {
 
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: responseText, timestamp: new Date().toISOString() },
+        { role: 'assistant', content: toPlainChatText(responseText), timestamp: new Date().toISOString() },
       ]);
     } catch (err) {
       const msg = err?.message || 'Unable to get response right now.';

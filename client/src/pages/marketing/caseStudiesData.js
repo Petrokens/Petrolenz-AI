@@ -624,6 +624,7 @@ export const caseStudies = [
     purpose:
       'BIOLAB – Concept Engineering of Chemical Blending Facility | Saudi Arabia · Concept Engineering — 34 engineering alternatives evaluated in days instead of weeks.',
     metric: 'USD 2.11 Million value delivered',
+    demoVideoUrl: 'https://youtu.be/S1-bKjYP3uk',
     marketingQuote:
       '34 engineering alternatives evaluated in days instead of weeks, generating USD 2.11 Million in project value.',
     projectMeta: {

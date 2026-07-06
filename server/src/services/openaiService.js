@@ -1,4 +1,5 @@
-const { getOpenAIClient } = require('../config/openai');
+const { completeReport } = require('./aiOrchestrator');
+const { extractTextFromResponse } = require('../utils/aiResponseText');
 
 const QAQC_MASTER_PROMPT = `
 PETROLENS QA/QC REPORT ENGINE
@@ -610,37 +611,6 @@ function phaseNoteForWorkflow(workflow, moduleContext = {}) {
   return '';
 }
 
-function extractTextFromResponse(response) {
-  if (!response) return '';
-
-  if (typeof response.output_text === 'string' && response.output_text.trim()) {
-    return response.output_text.trim();
-  }
-
-  if (Array.isArray(response.output)) {
-    const chunks = [];
-    for (const item of response.output) {
-      if (!Array.isArray(item?.content)) continue;
-      for (const part of item.content) {
-        if (part?.type === 'output_text' && part?.text) {
-          chunks.push(part.text);
-        }
-      }
-    }
-    return chunks.join('\n').trim();
-  }
-
-  return '';
-}
-
-async function requestWithModel(client, model, input) {
-  return client.responses.create({
-    model,
-    input,
-    temperature: 0.2,
-  });
-}
-
 async function generateProcessQcReport({
   documentType,
   mainDocumentName,
@@ -653,14 +623,6 @@ async function generateProcessQcReport({
   constructabilityContext = {},
   revisionImpactContext = {},
 }) {
-  const client = getOpenAIClient();
-  if (!client) {
-    throw new Error('OPENAI_API_KEY is missing. Set it in server/.env');
-  }
-
-  const primaryModel = String(process.env.OPENAI_MODEL || 'gpt-5.4').trim();
-  const fallbackModel = 'gpt-4o-mini';
-
   const w = normalizeWorkflowKey(workflow);
   const useCrossDoc = CROSS_DOC_WORKFLOWS.has(w);
   const useConstructability = CONSTRUCTABILITY_WORKFLOWS.has(w);
@@ -703,23 +665,19 @@ Support document extracted text (UPDATED / new revision):
 `;
   }
 
-  let response;
-  try {
-    if (typeof onProgress === 'function') {
-      onProgress(`Calling model: ${progressLabelForWorkflow(workflow)}`);
-    }
-    response = await requestWithModel(client, primaryModel, input);
-  } catch (error) {
-    if (typeof onProgress === 'function') {
-      onProgress(`Primary model failed (${primaryModel}). Retrying with ${fallbackModel}...`);
-    }
-    response = await requestWithModel(client, fallbackModel, input);
-  }
-
-  const markdown = extractTextFromResponse(response);
-  if (!markdown) {
-    throw new Error('AI returned an empty response.');
-  }
+  const { markdown } = await completeReport({
+    input,
+    workflow,
+    onProgress,
+    progressLabel: progressLabelForWorkflow(workflow),
+    reportContext: {
+      documentType,
+      mainDocumentName,
+      supportDocumentName,
+      moduleContext,
+      workflow,
+    },
+  });
 
   return markdown;
 }

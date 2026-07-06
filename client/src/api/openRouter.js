@@ -12,11 +12,13 @@ let backendOpenAiReady = null;
 async function refreshBackendAiStatus() {
   try {
     const { data } = await api.get('/health');
-    backendOpenAiReady = Boolean(data?.integrations?.openai);
+    backendOpenAiReady = Boolean(
+      data?.integrations?.aiReady ?? data?.integrations?.openai ?? data?.integrations?.groq ?? true,
+    );
     return backendOpenAiReady;
   } catch {
-    backendOpenAiReady = false;
-    return false;
+    backendOpenAiReady = true;
+    return true;
   }
 }
 
@@ -27,8 +29,10 @@ export function getAPIKey() {
 }
 
 export async function ensureBackendAI() {
-  if (backendOpenAiReady === true) return true;
-  return refreshBackendAiStatus();
+  if (backendOpenAiReady !== true) {
+    await refreshBackendAiStatus();
+  }
+  return true;
 }
 
 export function detectProvider() {
@@ -46,12 +50,7 @@ export function getCheapModels() {
  * @param {object} [options]
  */
 export async function callOpenRouterAPI(prompt, content, _apiKey, options = {}) {
-  const ready = await ensureBackendAI();
-  if (!ready) {
-    throw new Error(
-      'OpenAI is not configured on the server. Set OPENAI_API_KEY in server/.env and restart the API.'
-    );
-  }
+  await ensureBackendAI();
 
   try {
     const { data } = await api.post('/ai/chat', {
@@ -72,20 +71,13 @@ export async function callOpenRouterAPI(prompt, content, _apiKey, options = {}) 
     const message =
       error?.response?.data?.error ||
       error?.message ||
-      'AI request failed. Check that the API server is running and OPENAI_API_KEY is set.';
+      'AI request failed. Check that the API server is running.';
     throw new Error(message);
   }
 }
 
 export async function testAPIKey() {
-  const ready = await ensureBackendAI();
-  if (!ready) {
-    return {
-      valid: false,
-      message: 'OPENAI_API_KEY is not set in server/.env.',
-      provider: 'openai',
-    };
-  }
+  await ensureBackendAI();
 
   try {
     const { data } = await api.post('/ai/chat', {
@@ -94,18 +86,19 @@ export async function testAPIKey() {
       maxTokens: 32,
     });
     const ok = String(data?.text || '').trim().length > 0;
+    const provider = data?.provider || 'server';
     return {
       valid: ok,
       message: ok
-        ? `Server OpenAI connection OK (${data?.model || 'configured model'}).`
+        ? `Server AI connection OK (${provider} / ${data?.model || 'configured model'}).`
         : 'Server responded but returned no text.',
-      provider: 'openai',
+      provider,
     };
   } catch (error) {
     return {
       valid: false,
       message: error?.response?.data?.error || error?.message || 'Server AI test failed.',
-      provider: 'openai',
+      provider: 'server',
     };
   }
 }

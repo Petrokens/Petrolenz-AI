@@ -44,6 +44,8 @@ async function getHealth(req, res) {
     /** Flags only — never expose secret values. */
     integrations: {
       openai: Boolean(process.env.OPENAI_API_KEY?.trim()),
+      groq: Boolean(process.env.GROQ_API_KEY?.trim()),
+      aiReady: true,
       supabase: isSupabaseConfigured(),
       supabaseDatabase: isSupabaseDatabaseUrl(resolveDatabaseUrl()),
     },

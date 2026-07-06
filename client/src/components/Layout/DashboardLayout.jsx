@@ -84,13 +84,7 @@ export default function DashboardLayout() {
               <main
                 className={
                   productCopilotShell
-                    ? `flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
-                        eciCopilotShell
-                          ? 'bg-gradient-to-br from-indigo-50/90 via-white to-blue-50/70 dark:from-indigo-950/40 dark:via-zinc-950 dark:to-blue-950/30'
-                          : pciCopilotShell
-                            ? 'bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/70 dark:from-emerald-950/40 dark:via-zinc-950 dark:to-teal-950/30'
-                            : 'bg-gradient-to-br from-rose-50/80 via-white to-orange-50/60 dark:from-rose-950/30 dark:via-zinc-950 dark:to-orange-950/20'
-                      }`
+                    ? `flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f8f9fa] dark:bg-zinc-950`
                     : 'min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#f8f9fa] px-4 py-5 sm:px-6 sm:py-6 dark:bg-dash-bg'
                 }
               >

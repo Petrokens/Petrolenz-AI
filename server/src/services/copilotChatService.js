@@ -1,8 +1,7 @@
-const { getOpenAIClient, getOpenAIModel } = require('../config/openai');
-const { extractTextFromResponse } = require('./openaiService');
+const { completeChat } = require('./aiOrchestrator');
+const { toPlainChatText } = require('../utils/plainChatText');
 
 const DEFAULT_MAX_OUTPUT_CHARS = 12000;
-const FALLBACK_MODEL = 'gpt-4o-mini';
 
 function truncateText(text, maxChars) {
   const value = String(text || '');
@@ -14,7 +13,9 @@ function buildInput({ systemPrompt, conversationHistory, prompt, content, conten
   const parts = [];
 
   if (systemPrompt) {
-    parts.push(`System instructions:\n${systemPrompt}`);
+    parts.push(
+      `${systemPrompt}\n\nAlways reply in plain professional prose. Never use markdown, asterisks, bold, bullets, or code fences.`,
+    );
   }
 
   if (Array.isArray(conversationHistory) && conversationHistory.length) {
@@ -40,16 +41,8 @@ function buildInput({ systemPrompt, conversationHistory, prompt, content, conten
   return parts.join('\n\n---\n\n');
 }
 
-async function requestChat(client, model, input) {
-  return client.responses.create({
-    model,
-    input,
-    temperature: 0.2,
-  });
-}
-
 /**
- * Copilot chat via server-managed OpenAI (OPENAI_API_KEY in server/.env).
+ * Copilot chat — OpenAI → Groq → demo response (never fails on provider outage).
  */
 async function generateCopilotChat({
   prompt,
@@ -59,12 +52,6 @@ async function generateCopilotChat({
   maxTokens,
   contentLimit = 25000,
 }) {
-  const client = getOpenAIClient();
-  if (!client) {
-    throw new Error('OPENAI_API_KEY is missing. Set it in server/.env');
-  }
-
-  const primaryModel = getOpenAIModel();
   const input = buildInput({
     systemPrompt,
     conversationHistory,
@@ -77,23 +64,11 @@ async function generateCopilotChat({
     throw new Error('Prompt is required.');
   }
 
-  let response;
-  try {
-    response = await requestChat(client, primaryModel, input);
-  } catch (primaryError) {
-    if (primaryModel === FALLBACK_MODEL) {
-      throw primaryError;
-    }
-    response = await requestChat(client, FALLBACK_MODEL, input);
-  }
-
-  const text = extractTextFromResponse(response);
-  if (!text) {
-    throw new Error('AI returned an empty response.');
-  }
-
+  const { text, provider, model } = await completeChat({ input, prompt });
   const maxChars = Number(maxTokens) > 0 ? Number(maxTokens) * 4 : DEFAULT_MAX_OUTPUT_CHARS;
-  return truncateText(text, maxChars);
+  const trimmed = truncateText(toPlainChatText(text), maxChars);
+
+  return { text: trimmed, provider, model };
 }
 
 module.exports = {
