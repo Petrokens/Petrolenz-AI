@@ -15,6 +15,8 @@ import logo from '@/assets/logo.png';
 import { fadeUp } from '../motion';
 import { SectionLabel } from '../components/SectionLabel';
 import { MARKETING_PAGES } from '../config';
+import { TEAM_GROUPS, TEAM_MEMBERS } from '../teamData';
+import { SuccessStoryTimelineSection } from './SuccessStoryTimelineSection';
 
 const WHY_DIFFERENTIATORS = [
   {
@@ -217,6 +219,96 @@ export function AboutSection() {
           </ul>
         </div>
       </section>
+
+      {/* Development Team */}
+      <section className="scroll-mt-28 bg-[#f4f7fc] py-16 sm:py-20">
+        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+          <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
+            <SectionLabel>Development team</SectionLabel>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+              The people behind Petrolenz
+            </h2>
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+              Petrolenz is built by the Petrokens team — leadership with deep EPC industry insight,
+              and engineers who deliver AI, security, and full-stack platform excellence.
+            </p>
+          </motion.div>
+
+          <div className="mt-14 space-y-14">
+            {TEAM_GROUPS.map((group, groupIndex) => {
+              const members = TEAM_MEMBERS.filter((m) => m.group === group.id);
+              return (
+                <motion.div
+                  key={group.id}
+                  {...fadeUp}
+                  transition={{ ...fadeUp.transition, delay: 0.06 + groupIndex * 0.05 }}
+                >
+                  <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-900 sm:text-xl">{group.label}</h3>
+                      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-500">
+                        {group.description}
+                      </p>
+                    </div>
+                    <span className="landing-about-team-count shrink-0 rounded-full border border-slate-200/90 bg-white px-3 py-1 text-xs font-semibold text-slate-500">
+                      {members.length} {members.length === 1 ? 'member' : 'members'}
+                    </span>
+                  </div>
+
+                  <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2">
+                    {members.map((member, i) => (
+                        <motion.li
+                          key={member.name}
+                          initial={{ opacity: 0, y: 14 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true }}
+                          transition={{ delay: 0.04 + i * 0.04, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                          className="landing-about-team-card group flex h-full flex-col rounded-[1.25rem] border border-slate-200/90 bg-white p-6 shadow-[0_16px_40px_-24px_rgba(15,23,42,0.1)]"
+                        >
+                          <div className="flex items-start gap-4">
+                            <span
+                              className="landing-about-team-avatar flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-sm font-bold tracking-wide text-white shadow-sm"
+                              style={{ background: `linear-gradient(135deg, ${member.accent} 0%, color-mix(in srgb, ${member.accent} 72%, #0f172a) 100%)` }}
+                              aria-hidden
+                            >
+                              {member.initials}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <span className="inline-flex rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                {member.discipline}
+                              </span>
+                              <h4 className="mt-2 text-lg font-bold leading-snug text-slate-900">
+                                {member.name}
+                              </h4>
+                              <p className="mt-0.5 text-sm font-semibold text-[#0b4d99]">
+                                {member.role}
+                              </p>
+                            </div>
+                          </div>
+                          <p className="mt-4 flex-1 text-sm leading-relaxed text-slate-600">
+                            {member.bio}
+                          </p>
+                          <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={`${member.name} focus areas`}>
+                            {member.focus.map((item) => (
+                              <li
+                                key={item}
+                                className="rounded-md bg-slate-100/90 px-2 py-1 text-[11px] font-medium text-slate-600"
+                              >
+                                {item}
+                              </li>
+                            ))}
+                          </ul>
+                        </motion.li>
+                    ))}
+                  </ul>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <SuccessStoryTimelineSection />
 
       {/* Global Delivery & Expertise */}
       <section className="scroll-mt-28 bg-[#f4f7fc] py-16 sm:py-20">

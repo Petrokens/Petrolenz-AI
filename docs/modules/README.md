@@ -23,8 +23,8 @@ This folder contains workflow documentation for all **8 Petrolenz AI dashboard m
 | 1 | **QA / QC** | [01-qa-qc.md](./01-qa-qc.md) | [01-qa-qc](../samples/01-qa-qc/) **done** | `/dashboard/qa-qc` | Production |
 | 2 | **TBE & TQ** | [02-tbe-tq.md](./02-tbe-tq.md) | [02-tbe-tq](../samples/02-tbe-tq/) **done** | `/dashboard/tbe-tq` | Production |
 | 3 | **Cross-Document Intelligence** | [03-cross-doc.md](./03-cross-doc.md) | [03-cross-doc](../samples/03-cross-doc/) todo | `/dashboard/cross-doc` | Production |
-| 4 | **Constructability Review** | [04-constructability.md](./04-constructability.md) | [04-constructability](../samples/04-constructability/) todo | `/dashboard/constructability` | UI preview |
-| 5 | **Revision Impact Analyzer** | [05-revision-impact.md](./05-revision-impact.md) | [05-revision-impact](../samples/05-revision-impact/) todo | `/dashboard/revision-impact` | UI preview |
+| 4 | **Constructability Review** | [04-constructability.md](./04-constructability.md) | [04-constructability](../samples/04-constructability/) todo | `/dashboard/constructability` | Production |
+| 5 | **Revision Impact Analyzer** | [05-revision-impact.md](./05-revision-impact.md) | [05-revision-impact](../samples/05-revision-impact/) todo | `/dashboard/revision-impact` | Production |
 | 6 | **ECI** | [06-eci.md](./06-eci.md) | [06-eci](../samples/06-eci/) todo | `/dashboard/eci` | Production |
 | 7 | **PCI** | [07-pci.md](./07-pci.md) | [07-pci](../samples/07-pci/) todo | `/dashboard/pci` | Production |
 | 8 | **PRI** | [08-pri.md](./08-pri.md) | [08-pri](../samples/08-pri/) todo | `/dashboard/pri` | Production |
@@ -44,11 +44,11 @@ User Login → Upload Document(s) → Content Extraction → AI Processing
 
 Used by: **QA/QC**, **TBE & TQ**, **Cross-Document Intelligence**
 
-### Pattern B — Upload → Simulated Review (Modules 4–5)
+### Pattern B — Upload → AI Review (Modules 4–5)
 
 ```
-User Login → Configure Scope → Upload Package → Simulated Processing
-  → Findings / Impact Report → Review (backend planned)
+User Login → Configure Scope → Upload Package → AI Processing
+  → Findings / Impact Report → Review → Store → Export PDF
 ```
 
 Used by: **Constructability Review**, **Revision Impact Analyzer**
