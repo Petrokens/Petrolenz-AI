@@ -8,12 +8,12 @@ const { refreshCookieOptions, REFRESH_MAX_AGE_MS } = require('../utils/refreshCo
 
 // Valid bcrypt hash (password "x") — used only to keep compare work when email is unknown
 const DUMMY_PASSWORD_HASH =
-  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy'; // bcrypt hash for password "x"
 
-// Generic message avoids confirming whether an email is registered
-const INVALID_LOGIN_MESSAGE = 'Invalid email or password.';
+// Generic message avoids confirming whether an email is registered 
+const INVALID_LOGIN_MESSAGE = 'Invalid email or password.'; // used when email is unknown or password is incorrect
 
-// Password strength regex
+// Password strength regex to check if password is strong and meets complexity requirements
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 
 // =====================
