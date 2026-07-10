@@ -3,9 +3,14 @@ import {
   isConstructabilityWorkspace,
   isRevisionImpactWorkspace,
   isCrossDocWorkspace,
+  isEciWorkspace,
   isMainDashboardShell,
+  isPciWorkspace,
+  isPriWorkspace,
   isTbeTqWorkspace,
 } from '@/lib/dashboardPaths';
+
+const FOOTER_TAGLINE = 'AI-powered EPC project intelligence';
 
 export default function DashboardFooter() {
   const year = new Date().getFullYear();
@@ -15,12 +20,17 @@ export default function DashboardFooter() {
     isTbeTqWorkspace(pathname) ||
     isCrossDocWorkspace(pathname) ||
     isConstructabilityWorkspace(pathname) ||
-    isRevisionImpactWorkspace(pathname);
+    isRevisionImpactWorkspace(pathname) ||
+    isEciWorkspace(pathname) ||
+    isPciWorkspace(pathname) ||
+    isPriWorkspace(pathname);
 
   if (productShell) {
     return (
       <footer className="shrink-0 border-t border-neutral-200/90 bg-white px-4 py-2.5 text-center text-[11px] text-neutral-500 dark:border-dash-border dark:bg-dash-surface dark:text-dash-muted">
         <span className="font-medium text-neutral-700 dark:text-dash-text">Petrolenz</span>
+        {' · '}
+        {FOOTER_TAGLINE}
         {' · '}
         <span className="tabular-nums">© {year}</span>
       </footer>
@@ -39,7 +49,7 @@ export default function DashboardFooter() {
     <footer className={shellClass}>
       <span className={brandClass}>Petrolenz</span>
       {' · '}
-      AI-powered QA/QC for engineering
+      {FOOTER_TAGLINE}
       {' · '}
       <span className="tabular-nums">© {year}</span>
     </footer>
