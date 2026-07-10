@@ -22,6 +22,8 @@ Procurement and technical teams struggle with bid evaluation at scale:
 
 ---
 
+
+
 ## Solution
 
 Petrolenz TBE & TQ delivers end-to-end bid evaluation in one workflow:
@@ -37,6 +39,8 @@ Petrolenz TBE & TQ delivers end-to-end bid evaluation in one workflow:
 
 ---
 
+
+
 ## Workflow
 
 ```
@@ -47,55 +51,71 @@ User Login → Open TBE & TQ Workspace → Upload Bid Package (MR + Vendor Docs)
   → Review Structured Report → Edit & Save → Export Excel / PDF → Store with Traceability
 ```
 
+
+
 ### Step-by-step
 
-| Step | Action |
-|------|--------|
-| 1 | User logs in and opens TBE & TQ dashboard |
-| 2 | Upload bid package via drag-and-drop, file browse, or folder select (up to 50 files) |
-| 3 | Client validates package contains engineering/bid content |
-| 4 | Files partitioned: 15 main + 35 support for server processing |
-| 5 | Server extracts text from all documents (fast mode with OCR) |
-| 6 | AI builds golden requirement list from MR and specs |
-| 7 | TBE comparison matrix generated — compliance per vendor per requirement |
-| 8 | Deviations logged with impact and criticality |
-| 9 | Technical Queries (TQ) auto-raised for compliance gaps |
-| 10 | TQ replies matched if vendor responses are in the package |
-| 11 | Commercial Queries (CQ) generated for procurement team |
-| 12 | Final vendor recommendation and ranking produced |
-| 13 | User reviews 7-tab structured report modal |
-| 14 | Edit tables, save changes, export Excel or PDF |
-| 15 | Report stored in database — re-open from Reports page |
+
+| Step | Action                                                                               |
+| ---- | ------------------------------------------------------------------------------------ |
+| 1    | User logs in and opens TBE & TQ dashboard                                            |
+| 2    | Upload bid package via drag-and-drop, file browse, or folder select (up to 50 files) |
+| 3    | Client validates package contains engineering/bid content                            |
+| 4    | Files partitioned: 15 main + 35 support for server processing                        |
+| 5    | Server extracts text from all documents (fast mode with OCR)                         |
+| 6    | AI builds golden requirement list from MR and specs                                  |
+| 7    | TBE comparison matrix generated — compliance per vendor per requirement              |
+| 8    | Deviations logged with impact and criticality                                        |
+| 9    | Technical Queries (TQ) auto-raised for compliance gaps                               |
+| 10   | TQ replies matched if vendor responses are in the package                            |
+| 11   | Commercial Queries (CQ) generated for procurement team                               |
+| 12   | Final vendor recommendation and ranking produced                                     |
+| 13   | User reviews 7-tab structured report modal                                           |
+| 14   | Edit tables, save changes, export Excel or PDF                                       |
+| 15   | Report stored in database — re-open from Reports page                                |
+
 
 ---
+
+
 
 ## Input & Output
 
+
+
 ### Input
 
-| Item | Details |
-|------|---------|
-| **Bid package** | Up to 50 files — MR, vendor proposals, datasheets, specs, P&IDs, GA, AVL, commercial terms, deviation lists |
-| **File formats** | PDF, DOCX, XLS/XLSX, TXT (80 MB per file) |
-| **Document type** | Auto-inferred from filenames (e.g. Pump Package, Compressor Package) |
-| **User context** | Authenticated session |
+
+| Item              | Details                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Bid package**   | Up to 50 files — MR, vendor proposals, datasheets, specs, P&IDs, GA, AVL, commercial terms, deviation lists |
+| **File formats**  | PDF, DOCX, XLS/XLSX, TXT (80 MB per file)                                                                   |
+| **Document type** | Auto-inferred from filenames (e.g. Pump Package, Compressor Package)                                        |
+| **User context**  | Authenticated session                                                                                       |
+
+
+
 
 ### Output
 
-| Item | Details |
-|------|---------|
-| **TBE Cover Sheet** | Project, package, vendor list, evaluation summary |
-| **TBE Comparison Matrix** | Requirement vs vendor — Match / Partial / Not Compliant |
-| **TQ List Report** | Technical queries with reference, severity, and vendor target |
-| **TQ Reply Report** | Reply status per TQ (answered / pending / partial) |
-| **Commercial Queries** | CQ list for delivery, warranty, LD, payment terms |
-| **Deviation & Risk Log** | Requirement vs vendor deviation, impact, mitigation |
-| **Final Recommendation** | Vendor ranking — Approve / Approve with Queries / Reject / Hold |
-| **Excel export** | Per-table download for procurement workflows |
-| **PDF export** | Full branded report |
-| **Stored history** | All reports searchable from TBE & TQ Reports page |
+
+| Item                      | Details                                                         |
+| ------------------------- | --------------------------------------------------------------- |
+| **TBE Cover Sheet**       | Project, package, vendor list, evaluation summary               |
+| **TBE Comparison Matrix** | Requirement vs vendor — Match / Partial / Not Compliant         |
+| **TQ List Report**        | Technical queries with reference, severity, and vendor target   |
+| **TQ Reply Report**       | Reply status per TQ (answered / pending / partial)              |
+| **Commercial Queries**    | CQ list for delivery, warranty, LD, payment terms               |
+| **Deviation & Risk Log**  | Requirement vs vendor deviation, impact, mitigation             |
+| **Final Recommendation**  | Vendor ranking — Approve / Approve with Queries / Reject / Hold |
+| **Excel export**          | Per-table download for procurement workflows                    |
+| **PDF export**            | Full branded report                                             |
+| **Stored history**        | All reports searchable from TBE & TQ Reports page               |
+
 
 ---
+
+
 
 ## Benefits
 
@@ -110,19 +130,25 @@ User Login → Open TBE & TQ Workspace → Upload Bid Package (MR + Vendor Docs)
 
 ---
 
+
+
 ## Sample Project & Demo Input (TBE Package)
 
 Use this **BC7-GCDU compressor bid package** for demos, procurement workflow testing, and TBE engine validation. Aligns with Module 01 Process Design Basis §27 (vendor ABC Turbomachinery).
 
 ### Input files
 
-| Role | File | Location |
-|------|------|----------|
-| **Main (MR)** | `BC7-GCDU-MR-COMP-0001-Compressor-Package-MR-Rev-A.md` | [`docs/samples/02-tbe-tq/`](../samples/02-tbe-tq/BC7-GCDU-MR-COMP-0001-Compressor-Package-MR-Rev-A.md) |
-| **Support document** | `BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md` | [`docs/samples/02-tbe-tq/`](../samples/02-tbe-tq/BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md) |
-| **Vendor A package** | ABC Turbomachinery proposal, datasheet, deviations, commercial | [`docs/samples/02-tbe-tq/`](../samples/02-tbe-tq/) |
-| **Vendor B proposal** | `BC7-GCDU-VND-B-COMP-Proposal-Rev-0.md` | [`docs/samples/02-tbe-tq/`](../samples/02-tbe-tq/BC7-GCDU-VND-B-COMP-Proposal-Rev-0.md) |
-| **Input documents guide** | Upload instructions + built-in TQ/CQ gaps | [`docs/samples/02-tbe-tq/INPUT-DOCUMENTS.md`](../samples/02-tbe-tq/INPUT-DOCUMENTS.md) |
+
+| Role                      | File                                                           | Location                                                                                               |
+| ------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Main (MR)**             | `BC7-GCDU-MR-COMP-0001-Compressor-Package-MR-Rev-A.md`         | `[docs/samples/02-tbe-tq/](../samples/02-tbe-tq/BC7-GCDU-MR-COMP-0001-Compressor-Package-MR-Rev-A.md)` |
+| **Support document**      | `BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md`         | `[docs/samples/02-tbe-tq/](../samples/02-tbe-tq/BC7-GCDU-SPEC-PROC-001-Project-Process-Spec-Rev-A.md)` |
+| **Vendor A package**      | ABC Turbomachinery proposal, datasheet, deviations, commercial | `[docs/samples/02-tbe-tq/](../samples/02-tbe-tq/)`                                                     |
+| **Vendor B proposal**     | `BC7-GCDU-VND-B-COMP-Proposal-Rev-0.md`                        | `[docs/samples/02-tbe-tq/](../samples/02-tbe-tq/BC7-GCDU-VND-B-COMP-Proposal-Rev-0.md)`                |
+| **Input documents guide** | Upload instructions + built-in TQ/CQ gaps                      | `[docs/samples/02-tbe-tq/INPUT-DOCUMENTS.md](../samples/02-tbe-tq/INPUT-DOCUMENTS.md)`                 |
+
+
+
 
 ### Upload in Petrolenz (Module 02)
 
@@ -130,12 +156,16 @@ Use this **BC7-GCDU compressor bid package** for demos, procurement workflow tes
 2. Upload all files from `docs/samples/02-tbe-tq/`
 3. Run evaluation → review comparison matrix, TQ list, CQ list, vendor ranking → export Excel/PDF
 
+
+
 ### Expected TBE output
 
-| Output | Expected content |
-|--------|------------------|
-| **Comparison matrix** | Match / Partial / Not Compliant on MR-C-001 through MR-C-017 |
-| **TQ list** | Power, NACE, discharge pressure, spare rotor, performance tolerance |
-| **CQ list** | Delivery 64 vs 52 weeks, warranty 18 vs 24 months, LD terms |
-| **Recommendation** | Vendor B preferred on NACE/spare rotor; Vendor A gaps on discharge P and delivery |
+
+| Output                | Expected content                                                                  |
+| --------------------- | --------------------------------------------------------------------------------- |
+| **Comparison matrix** | Match / Partial / Not Compliant on MR-C-001 through MR-C-017                      |
+| **TQ list**           | Power, NACE, discharge pressure, spare rotor, performance tolerance               |
+| **CQ list**           | Delivery 64 vs 52 weeks, warranty 18 vs 24 months, LD terms                       |
+| **Recommendation**    | Vendor B preferred on NACE/spare rotor; Vendor A gaps on discharge P and delivery |
+
 
