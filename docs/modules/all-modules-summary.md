@@ -1,5 +1,15 @@
 # Petrolenz AI — All 8 Modules (Short Summary)
 
+## About Petrolenz
+
+**Petrolenz** by **Petrokens** is an integrated intelligence platform for EPC and industrial capital projects. It unifies engineering, procurement, construction, project controls, and risk intelligence in one place — continuously analyzing deliverables, bid packages, revisions, and project data so teams can identify issues earlier, make faster decisions, and deliver with greater confidence.
+
+**Who uses it** — Engineering, procurement, construction, project controls, and leadership teams on oil & gas, refining, LNG, petrochemical, offshore, and industrial EPC programs.
+
+**What it solves** — Slow and inconsistent manual reviews · Late interface and coordination issues · Poor revision impact visibility · Overloaded senior expertise · Fragmented project intelligence across disciplines.
+
+**Platform at a glance** — 8 production dashboard modules · Upload-to-report workflows (Modules 1–5) · AI copilot workspaces (Modules 6–8) · OCR + document intelligence · Audit-ready PDF/Excel export · Stored history and traceability.
+
 One-page overview of every dashboard module. Full detail: [01](./01-qa-qc.md) · [02](./02-tbe-tq.md) · [03](./03-cross-doc.md) · [04](./04-constructability.md) · [05](./05-revision-impact.md) · [06](./06-eci.md) · [07](./07-pci.md) · [08](./08-pri.md)
 
 ---
@@ -84,7 +94,7 @@ Login → Upload Package (2+ docs) → Extract → Entity Graph → Validate →
 
 ## 4. Constructability Review — Site Buildability Analysis
 
-**Route:** `/dashboard/constructability` · **Status:** UI preview
+**Route:** `/dashboard/constructability` · **Status:** Production
 
 **Description** — Reviews layouts and models for construction access, crane clearance, welding/NDT access, maintenance paths, and brownfield constraints.
 
@@ -110,7 +120,7 @@ Login → Select Stage & Checks → Upload Package → Classify → Spatial Revi
 
 ## 5. Revision Impact Analyzer — Change Detection & Impact
 
-**Route:** `/dashboard/revision-impact` · **Status:** UI preview
+**Route:** `/dashboard/revision-impact` · **Status:** Production
 
 **Description** — Compares baseline vs updated revisions and maps impact across drawings, MTOs, procurement, and construction deliverables.
 

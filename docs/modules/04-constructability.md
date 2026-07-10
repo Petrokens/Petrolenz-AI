@@ -5,7 +5,7 @@
 Constructability Review (CRI) evaluates engineering packages for site practicality — construction access, crane and lifting clearance, erection sequence, welding and NDT access, maintenance reach, human factors, brownfield constraints, and temporary works. It helps engineering teams catch design issues that are buildable on paper but impractical or unsafe on site.
 
 **Route:** `/dashboard/constructability`  
-**Status:** UI preview — backend integration planned
+**Status:** Production
 
 ---
 
@@ -32,7 +32,7 @@ Petrolenz Constructability Review provides a structured, AI-assisted buildabilit
 - **Spatial and rule-based analysis** — clearances, lifting paths, welding access rules
 - **AI reasoning** — site practicality and construction sequence judgment
 - **Findings register** — severity-tagged issues with location and recommended action
-- **Stored reviews** — traceable history and PDF export (planned)
+- **Stored reviews** — traceable history and PDF export
 
 ---
 
@@ -62,10 +62,8 @@ User Login → Open Constructability Workspace → Select Project Stage & Check 
 | 10 | AI reasoning — site practicality, brownfield constraints, construction sequence |
 | 11 | Findings report generated with severity tags |
 | 12 | User reviews findings modal — Critical / High / Medium / Low |
-| 13 | Report stored with traceability (planned) |
-| 14 | Export PDF (planned) |
-
-> **Current status:** Steps 6–11 run as a UI preview with simulated processing and demo findings. Backend AI integration is planned.
+| 13 | Report stored with traceability |
+| 14 | Export PDF or re-open from Reports page |
 
 ---
 
@@ -90,8 +88,8 @@ User Login → Open Constructability Workspace → Select Project Stage & Check 
 | **Finding detail** | Category, location, title, narrative description |
 | **Check module coverage** | Which review areas were evaluated |
 | **Recommendations** | Suggested design or layout changes |
-| **Stored reviews** | History of past constructability runs (planned) |
-| **PDF export** | Branded findings report (planned) |
+| **Stored reviews** | History of past constructability runs |
+| **PDF export** | Branded findings report |
 
 ---
 

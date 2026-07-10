@@ -5,7 +5,7 @@
 Revision Impact Analyzer (RII) compares baseline and updated engineering revision packages and maps the cascading impact across disciplines. It identifies what changed (tags, sizes, specs, geometry), which downstream deliverables are affected (drawings, MTOs, stress calcs, procurement), and assigns actions with priority and owner — supporting formal change control on EPC projects.
 
 **Route:** `/dashboard/revision-impact`  
-**Status:** UI preview — backend integration planned
+**Status:** Production
 
 ---
 
@@ -32,7 +32,7 @@ Petrolenz Revision Impact Analyzer provides structured revision comparison and i
 - **Impact propagation** — engineering knowledge graph traces downstream deliverable effects
 - **Discipline impact map** — cross-discipline actions with priority and owner
 - **Impact report** — structured what-changed list and affected deliverables table
-- **Stored analyses** — traceable history and PDF export (planned)
+- **Stored analyses** — traceable history and PDF export
 
 ---
 
@@ -64,10 +64,8 @@ User Login → Open Revision Impact Workspace → Select Comparison Mode & Proje
 | 11 | Cross-discipline deliverable impacts mapped with actions and owners |
 | 12 | Impact report generated — what changed + affected deliverables table |
 | 13 | User reviews report modal |
-| 14 | Report stored with traceability (planned) |
-| 15 | Export PDF (planned) |
-
-> **Current status:** Steps 7–12 run as a UI preview with simulated processing and demo data. Backend diffing and AI integration are planned.
+| 14 | Report stored with traceability |
+| 15 | Export PDF or re-open from Reports page |
 
 ---
 
@@ -94,8 +92,8 @@ User Login → Open Revision Impact Workspace → Select Comparison Mode & Proje
 | **Change severity** | Critical / Major / Medium per changed item |
 | **Discipline impact map** | Cross-discipline downstream effects |
 | **Action register** | Prioritized close-out items for change control |
-| **Stored analyses** | History of past comparisons (planned) |
-| **PDF export** | Branded impact report (planned) |
+| **Stored analyses** | History of past comparisons |
+| **PDF export** | Branded impact report |
 
 ---
 
