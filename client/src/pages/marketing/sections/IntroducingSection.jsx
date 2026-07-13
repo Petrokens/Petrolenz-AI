@@ -15,25 +15,24 @@ const INTELLIGENCE_DOMAINS = [
 
 export function IntroducingSection() {
   return (
-    <section className="landing-platform-section scroll-mt-28 py-16 sm:py-24">
+    <section className="landing-platform-section scroll-mt-28 py-12 sm:py-16">
       <div className="landing-platform-shell mx-auto max-w-[1280px] px-5 lg:px-10">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-14">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-12">
           <motion.div {...fadeUp}>
             <SectionLabel mutedLines tone="hero">
               Introducing Petrolenz by Petrokens
             </SectionLabel>
-            <h2 className="landing-showcase-heading mt-5 text-3xl font-bold tracking-tight text-[color:var(--lp-hero-ink)] sm:text-4xl">
+            <h2 className="landing-showcase-heading mt-3 text-2xl font-bold tracking-tight text-[color:var(--lp-hero-ink)] sm:text-3xl">
               One Integrated Intelligence Platform
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
+            <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
               Petrolenz unifies engineering, procurement, construction, project, and decision
-              intelligence. It continuously analyzes project information, deliverables, revisions,
-              and schedules to provide greater visibility, confidence, and control. Teams can identify
-              risks and improve quality before project performance is impacted.
+              intelligence, continuously analyzing deliverables, revisions, and schedules so teams
+              spot risks and raise quality before performance is hit.
             </p>
             <Link
               to={MARKETING_PAGES.platform}
-              className="landing-footer-cta-btn mt-8 inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:gap-2.5"
+              className="landing-footer-cta-btn mt-6 inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:gap-2.5"
             >
               Explore the platform
               <ArrowRight className="h-4 w-4" aria-hidden />
@@ -43,22 +42,22 @@ export function IntroducingSection() {
           <motion.ul
             {...fadeUp}
             transition={{ ...fadeUp.transition, delay: 0.1 }}
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1"
+            className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1"
           >
             {INTELLIGENCE_DOMAINS.map((domain) => {
               const DomainIcon = domain.icon;
               return (
                 <li
                   key={domain.label}
-                  className="flex items-center gap-4 rounded-2xl border border-white/90 bg-white p-5 shadow-sm"
+                  className="flex items-center gap-3 rounded-xl border border-white/90 bg-white px-4 py-3 shadow-sm"
                 >
                   <span
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
                     style={{ backgroundColor: `${domain.accent}14`, color: domain.accent }}
                   >
-                    <DomainIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+                    <DomainIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden />
                   </span>
-                  <p className="text-sm font-semibold text-slate-800 sm:text-base">{domain.label}</p>
+                  <p className="text-sm font-semibold text-slate-800">{domain.label}</p>
                 </li>
               );
             })}

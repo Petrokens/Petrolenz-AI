@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -7,20 +8,32 @@ import {
   Globe2,
   HardHat,
   MapPin,
+  Play,
   TrendingUp,
 } from 'lucide-react';
 import MarketingLayout from './MarketingLayout';
 import { SectionLabel } from './components/SectionLabel';
+import DemoVideoModal from './components/DemoVideoModal';
 import { fadeUp } from './motion';
 import { MARKETING_PAGES } from './config';
 import { intelligenceModules, MODULE_ACCENTS } from './data';
 import { caseStudies } from './caseStudiesData';
+import eciDemoVideo from '@/assets/vid/eci.mp4';
+import pciDemoVideo from '@/assets/vid/pci.mp4';
+import priDemoVideo from '@/assets/vid/pri.mp4';
 
 const HERO_STATS = [
   { icon: Globe2, label: 'Global EPC projects', value: '8' },
   { icon: TrendingUp, label: 'Modules in production', value: '8' },
   { icon: Building2, label: 'Engineering disciplines', value: 'Multi' },
 ];
+
+const DEMO_VIDEOS_BY_SLUG = {
+  edi: eciDemoVideo,
+  eci: eciDemoVideo,
+  pci: pciDemoVideo,
+  pri: priDemoVideo,
+};
 
 const previewBySlug = Object.fromEntries(
   intelligenceModules.flatMap((mod) => {
@@ -30,26 +43,27 @@ const previewBySlug = Object.fromEntries(
   }),
 );
 
-function CaseStudyModuleCard({ study, index, featured = false }) {
+function CaseStudyModuleCard({ study, index, onPlayVideo }) {
   const accent = MODULE_ACCENTS[study.accent] ?? MODULE_ACCENTS.blue;
   const Icon = study.icon;
   const meta = study.projectMeta;
   const preview = previewBySlug[study.slug];
   const moduleCode = study.slug.toUpperCase();
   const detailUrl = `${MARKETING_PAGES.caseStudies}/${study.slug}`;
+  const imageLeft = index % 2 === 0;
+  const demoVideoSrc = DEMO_VIDEOS_BY_SLUG[study.slug];
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 28 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
-      transition={{ delay: index * 0.05, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className={featured ? 'h-full sm:col-span-2' : 'h-full'}
+      transition={{ delay: Math.min(index * 0.04, 0.2), duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
     >
       <Link
         to={detailUrl}
-        className={`landing-case-study-card group relative flex h-full flex-col overflow-hidden rounded-[1.35rem] border border-slate-200/90 bg-white ${
-          featured ? 'landing-case-study-card--featured lg:min-h-[22rem] lg:flex-row' : ''
+        className={`landing-case-study-card group relative flex flex-col overflow-hidden rounded-[1.35rem] border border-slate-200/90 bg-white lg:min-h-[22rem] lg:flex-row ${
+          imageLeft ? '' : 'lg:flex-row-reverse'
         }`}
         style={{ '--case-study-accent': accent.bar, '--case-study-soft': accent.soft }}
       >
@@ -59,60 +73,83 @@ function CaseStudyModuleCard({ study, index, featured = false }) {
           {study.num}
         </span>
 
-        {preview ? (
-          <div
-            className={`landing-case-study-card__preview relative ${
-              featured ? 'lg:w-[46%] lg:shrink-0 lg:border-r lg:border-slate-100' : ''
-            }`}
-          >
-            <span className="landing-case-study-card__grid" aria-hidden />
-            <div className="relative z-[1] px-4 pt-4 sm:px-5 sm:pt-5">
-              <div className="landing-case-study-card__browser overflow-hidden rounded-t-xl border border-b-0 border-slate-200/90 bg-white shadow-sm">
-                <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/90 px-3 py-2">
-                  <div className="landing-module-featured__preview-chrome !mb-0 !pl-0" aria-hidden>
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                  <span className="ml-1 truncate rounded-md border border-slate-200/80 bg-white px-2.5 py-0.5 font-mono text-[10px] text-slate-400">
-                    petrolenz.app/{moduleCode.toLowerCase()}
-                  </span>
+        <div
+          className={`landing-case-study-card__preview relative lg:w-[48%] lg:shrink-0 ${
+            imageLeft ? 'lg:border-r lg:border-slate-100' : 'lg:border-l lg:border-slate-100'
+          }`}
+        >
+          <span className="landing-case-study-card__grid" aria-hidden />
+          <div className="relative z-[1] flex h-full flex-col px-4 pt-4 sm:px-5 sm:pt-5 lg:px-6 lg:pt-6 lg:pb-6">
+            <div className="landing-case-study-card__browser flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm lg:rounded-2xl">
+              <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/90 px-3 py-2">
+                <div className="landing-module-featured__preview-chrome !mb-0 !pl-0" aria-hidden>
+                  <span />
+                  <span />
+                  <span />
                 </div>
-                <div className="landing-case-study-card__preview-frame overflow-hidden bg-slate-50">
+              </div>
+              <div className="landing-case-study-card__preview-frame relative min-h-0 flex-1 overflow-hidden bg-slate-50">
+                {preview ? (
                   <img
                     src={preview.image}
                     alt={preview.alt}
-                    className="block h-44 w-full object-cover object-left-top transition duration-700 ease-out group-hover:scale-[1.04] sm:h-48 lg:h-full lg:min-h-[14rem]"
+                    className="block h-48 w-full object-cover object-left-top transition duration-700 ease-out group-hover:scale-[1.04] sm:h-56 lg:h-full lg:min-h-[16rem]"
                     loading="lazy"
                     decoding="async"
                   />
-                </div>
+                ) : (
+                  <div
+                    className="flex h-48 w-full items-center justify-center sm:h-56 lg:min-h-[16rem]"
+                    style={{ backgroundColor: accent.soft }}
+                  >
+                    <Icon className="h-12 w-12 opacity-40" style={{ color: accent.bar }} aria-hidden />
+                  </div>
+                )}
+                {demoVideoSrc ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onPlayVideo({
+                        src: demoVideoSrc,
+                        title: `${study.shortTitle} demo`,
+                        slug: study.slug,
+                      });
+                    }}
+                    className="absolute inset-0 z-[2] flex items-center justify-center bg-slate-900/25 transition hover:bg-slate-900/40"
+                    aria-label={`Play ${study.shortTitle} demo video`}
+                  >
+                    <span
+                      className="flex h-14 w-14 items-center justify-center rounded-full bg-white/95 shadow-lg ring-1 ring-white/80 transition group-hover:scale-105 sm:h-16 sm:w-16"
+                      style={{ color: accent.bar }}
+                    >
+                      <Play className="ml-0.5 h-6 w-6 fill-current sm:h-7 sm:w-7" aria-hidden />
+                    </span>
+                  </button>
+                ) : null}
               </div>
             </div>
-
-            <div className="absolute left-4 top-4 z-[2] sm:left-5 sm:top-5">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/80 bg-white/95 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider shadow-md backdrop-blur-sm"
-                style={{ color: accent.bar }}
-              >
-                <Icon className="h-3.5 w-3.5" aria-hidden />
-                {moduleCode}
-              </span>
-            </div>
           </div>
-        ) : null}
 
-        <div
-          className={`relative flex flex-1 flex-col px-5 pb-5 pt-4 sm:px-6 sm:pb-6 ${
-            featured ? 'lg:justify-center lg:py-8 lg:pr-8' : ''
-          }`}
-        >
+          <div className="absolute left-4 top-4 z-[3] sm:left-5 sm:top-5 lg:left-6 lg:top-6">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/80 bg-white/95 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider shadow-md backdrop-blur-sm"
+              style={{ color: accent.bar }}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden />
+              {moduleCode}
+            </span>
+          </div>
+        </div>
+
+        <div className="relative flex flex-1 flex-col justify-center px-5 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
           <div className="flex items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
                 {study.moduleKind} · Module {study.num}
               </p>
-              <h3 className="mt-1.5 text-lg font-bold leading-snug tracking-tight text-slate-900">
+              <h3 className="mt-2 text-xl font-bold leading-snug tracking-tight text-slate-900 sm:text-2xl">
                 {study.shortTitle}
               </h3>
             </div>
@@ -122,7 +159,7 @@ function CaseStudyModuleCard({ study, index, featured = false }) {
           </div>
 
           {meta ? (
-            <div className="landing-case-study-card__meta mt-4 grid gap-2 sm:grid-cols-2">
+            <div className="landing-case-study-card__meta mt-5 grid gap-2 sm:grid-cols-2">
               <div className="landing-case-study-card__meta-item">
                 <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
                 <div className="min-w-0">
@@ -149,14 +186,14 @@ function CaseStudyModuleCard({ study, index, featured = false }) {
             </div>
           ) : null}
 
-          <div className="landing-case-study-card__metric mt-auto pt-5">
+          <div className="landing-case-study-card__metric mt-5">
             <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
                   Value delivered
                 </p>
                 <p
-                  className="mt-1 text-base font-bold leading-snug tracking-tight"
+                  className="mt-1 text-base font-bold leading-snug tracking-tight sm:text-lg"
                   style={{ color: accent.bar }}
                 >
                   {study.metric}
@@ -171,7 +208,7 @@ function CaseStudyModuleCard({ study, index, featured = false }) {
             </div>
           </div>
 
-          <span className="landing-case-study-card__cta mt-4 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-semibold">
+          <span className="landing-case-study-card__cta mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-semibold sm:w-auto sm:self-start">
             View EPC case study
             <ArrowUpRight
               className="h-4 w-4 shrink-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
@@ -185,6 +222,8 @@ function CaseStudyModuleCard({ study, index, featured = false }) {
 }
 
 export default function CaseStudies() {
+  const [activeVideo, setActiveVideo] = useState(null);
+
   return (
     <MarketingLayout showBanner={false}>
       <section className="landing-case-studies-hero scroll-mt-28 pt-28 pb-12 sm:pb-14">
@@ -221,9 +260,7 @@ export default function CaseStudies() {
                 const StatIcon = stat.icon;
                 return (
                   <div key={stat.label} className="landing-case-studies-hero-stat">
-                    <span
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b4d99]/10 text-[#0b4d99]"
-                    >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b4d99]/10 text-[#0b4d99]">
                       <StatIcon className="h-5 w-5" aria-hidden />
                     </span>
                     <span>
@@ -261,9 +298,14 @@ export default function CaseStudies() {
             </span>
           </motion.div>
 
-          <div className="grid gap-7 sm:grid-cols-2 lg:gap-8">
+          <div className="flex flex-col gap-8 lg:gap-10">
             {caseStudies.map((study, i) => (
-              <CaseStudyModuleCard key={study.slug} study={study} index={i} featured={i === 0} />
+              <CaseStudyModuleCard
+                key={study.slug}
+                study={study}
+                index={i}
+                onPlayVideo={setActiveVideo}
+              />
             ))}
           </div>
         </div>
@@ -304,6 +346,14 @@ export default function CaseStudies() {
           </motion.div>
         </div>
       </section>
+
+      <DemoVideoModal
+        open={Boolean(activeVideo)}
+        videoSrc={activeVideo?.src}
+        title={activeVideo?.title}
+        slug={activeVideo?.slug}
+        onClose={() => setActiveVideo(null)}
+      />
     </MarketingLayout>
   );
 }

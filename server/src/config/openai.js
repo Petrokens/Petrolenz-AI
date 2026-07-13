@@ -10,7 +10,8 @@ function getOpenAIClient() {
   }
 
   if (!client) {
-    client = new OpenAI({ apiKey });
+    // Allow long-running Responses API calls for ECI / PCI / PRI chat.
+    client = new OpenAI({ apiKey, timeout: 180000, maxRetries: 1 });
   }
 
   return client;

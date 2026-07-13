@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileSearch, MessageSquare, ShieldAlert, Trash2 } from 'lucide-react';
+import { FileSearch, MessageSquare, Printer, ShieldAlert, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PRI_ANALYSIS_MODES, PRI_RISK_DOMAINS } from '@/config/priConfig';
 import { PRI_WORKSPACE, priWorkspacePath } from '@/lib/dashboardPaths';
 import { deletePriSession, hasPriUserMessages, listPriSessions } from '@/lib/priSessionStorage';
+import { printSessionReport } from '@/utils/printSessionReport';
 
 function formatSessionDate(iso) {
   if (!iso) return '';
@@ -33,6 +34,25 @@ export default function PriReports() {
     deletePriSession(id);
     refresh();
     toast.success('Session deleted');
+  };
+
+  const handlePrint = (session) => {
+    const modeLabel = PRI_ANALYSIS_MODES.find((m) => m.id === session.mode)?.label || session.mode;
+    const domainLabel = PRI_RISK_DOMAINS.find((d) => d.id === session.domain)?.label || session.domain;
+    printSessionReport({
+      session,
+      productLabel: 'PRI Project Risk Intelligence',
+      assistantLabel: 'Risk intelligence',
+      requestLabel: 'Request',
+      responseLabel: 'Response',
+      meta: [
+        { label: 'Risk domain', value: domainLabel },
+        { label: 'Mode', value: modeLabel },
+        { label: 'Project type', value: session.projectType || 'Oil & Gas' },
+      ],
+    }).catch((err) => {
+      toast.error(err?.message || 'Could not open print dialog');
+    });
   };
 
   return (
@@ -102,6 +122,16 @@ export default function PriReports() {
                   >
                     Open
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => handlePrint(session)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                    aria-label={`Print ${session.title || 'session'}`}
+                    title="Print session"
+                  >
+                    <Printer className="h-3.5 w-3.5" aria-hidden />
+                    Print
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(session.id, session.title)}

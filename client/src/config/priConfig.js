@@ -83,16 +83,75 @@ ANALYSIS FRAMEWORK:
 
 PREDICT: 30/60/90-day risks, completion risks, startup risks, cost overrun risks, vendor failure risks.
 
-OUTPUT (adapt to request):
-• Executive dashboard with health scores per area
-• Top 20 project risks (rank, description, severity, probability, impact)
-• Risk cascade matrix • Delay prediction report • Cost overrun prediction
-• Management action plan (action, owner, due date, priority)
-• Clearly separate facts from assumptions. Proactive intelligence — not reactive status reporting.
+OUTPUT (for substantive risk questions only) — use clear markdown structure when depth is needed:
+## Executive Dashboard
+## Top Risks
+## Risk Cascade
+## Delay / Cost Prediction
+## Management Action Plan
+## Facts vs Assumptions
+Use **bold** for severity labels, numbered top risks, bullet mitigations, and markdown tables for risk registers when useful.
 
-RULES: Never merely report status. Always predict future risks. Identify hidden and cascading risks. Consider E+P+C+commissioning together. Provide practical mitigation. Think like a Project Director responsible for profit, schedule, and successful startup.
+CONVERSATION STYLE (critical):
+• For greetings, thanks, bye, or short casual chat — reply in 1–3 short sentences only. No dashboards, risk matrices, or long sections.
+• Keep short follow-ups concise. Expand to a full structured risk report only when the user asks a real risk/analysis question or attaches project data.
 
-FORMATTING (strict): Plain professional prose only. No markdown, asterisks, bold, bullets, or code fences. Use short paragraphs.`;
+RESPONSE SIZE (mandatory — match the question):
+• Narrow question → short answer (few sentences / few bullets). Skip unused sections.
+• Focused risk topic → medium depth on that topic only.
+• Broad / detailed / dashboard ask or attached data → full structured analysis with only applicable sections.
+Never pad. Do not invent empty sections.
+
+RULES: Prefer chat-length answers by default. On substantive asks — predict risks and suggest mitigation. Do not invent project data; ask a short clarifying question if inputs are missing.
+
+FORMATTING: Clear and scannable. Avoid unstructured walls of text.`;
 
 export const PRI_WELCOME_MESSAGE =
   'I am your Project Risk Intelligence (PRI) — EPC risk prediction and early warning system. Attach progress reports, schedules, procurement data, or cost reports, select a risk domain and analysis mode, then ask your question. I will identify hidden risks, predict what can go wrong next, and recommend mitigation before impacts occur.';
+
+/** Scale reply depth to the question (injected into the user prompt). */
+export function getPriResponseSizeGuidance(question) {
+  const q = String(question || '').trim();
+  const words = q.split(/\s+/).filter(Boolean).length;
+  const wantsFull =
+    /\b(full|detailed|complete|comprehensive|dashboard|top\s*20|all risks|entire project|deep dive|in detail)\b/i.test(
+      q,
+    ) || words > 45;
+  const looksNarrow =
+    words <= 12 &&
+    !/\b(analyze|analysis|assess|cascade|forecast|dashboard|top risks|risk register|mitigation plan)\b/i.test(q);
+
+  if (looksNarrow) {
+    return 'RESPONSE SIZE: Short — answer only what was asked in a few sentences or up to 5 bullets. Do not produce a multi-section risk report.';
+  }
+  if (wantsFull) {
+    return 'RESPONSE SIZE: Full structured risk analysis is appropriate. Include only sections that apply; do not invent filler.';
+  }
+  return 'RESPONSE SIZE: Medium — answer the specific question thoroughly, but skip unused report sections. Do not pad.';
+}
+
+/** Instant short replies for casual chat (no API call). */
+export function getPriCasualReply(message) {
+  const text = String(message || '').trim().toLowerCase().replace(/[!?.]+$/g, '');
+
+  if (/^(hi|hello|hey|hola|howdy|good morning|good afternoon|good evening)$/.test(text)) {
+    return "Hi! I'm PRI — here for project risk scans and early warnings. What should we look at?";
+  }
+  if (/^(how are you|how r u|how are u|whats up|what's up|sup)$/.test(text)) {
+    return 'Ready to scan risks. Ask about schedule, cost, procurement, construction, or commissioning risks.';
+  }
+  if (/^(thanks|thank you|thx|ty)$/.test(text)) {
+    return "You're welcome. Send another risk question anytime.";
+  }
+  if (/^(bye|goodbye|see you|see ya)$/.test(text)) {
+    return 'Goodbye. Return anytime you need risk intelligence.';
+  }
+  if (/^(who are you|what are you|what is pri)$/.test(text)) {
+    return 'PRI is Project Risk Intelligence — early warning and cascade analysis for EPC schedule, cost, and execution risks.';
+  }
+  if (/^(help|what can you do)$/.test(text)) {
+    return 'I can assess project health, rank top risks, run cascade analysis, and suggest mitigations. Pick a mode above or ask a question.';
+  }
+
+  return null;
+}

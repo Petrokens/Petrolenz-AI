@@ -4,7 +4,9 @@ import { Gauge, Loader2, Paperclip, Plus, Send, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import WorkspaceComposerDropdown from '@/components/Dashboard/WorkspaceComposerDropdown';
 import { callOpenRouterAPI } from '@/api/openRouter';
+import ChatMessageContent from '@/components/Common/ChatMessageContent';
 import { pciWorkspacePath } from '@/lib/dashboardPaths';
+import { typeAssistantReply } from '@/utils/typeAssistantReply';
 import {
   createPciSession,
   getActivePciSessionId,
@@ -13,7 +15,6 @@ import {
   setActivePciSessionId,
 } from '@/lib/pciSessionStorage';
 import { extractTextFromFile } from '@/utils/documentClassifier';
-import { toPlainChatText } from '@/utils/plainChatText';
 import {
   PCI_ANALYSIS_MODES,
   PCI_EPC_AREAS,
@@ -21,25 +22,27 @@ import {
   PCI_PROJECT_TYPES,
   PCI_SYSTEM_PROMPT,
   PCI_WELCOME_MESSAGE,
+  getPciCasualReply,
+  getPciResponseSizeGuidance,
 } from '@/config/pciConfig';
 
 function buildModePrompt(modeId) {
   const hints = {
     status:
-      'Apply Project Status Assessment: evaluate Engineering, Procurement, Construction, Commissioning planned vs actual vs variance. Identify ahead/on/behind schedule.',
+      'Focus area: project status (Engineering / Procurement / Construction / Commissioning). Scale depth to the user question — do not force a full multi-section report for a narrow ask.',
     'critical-path':
-      'Apply Critical Path Analysis: review critical and near-critical activities, total/free float, float erosion, emerging critical activities, and path changes.',
+      'Focus area: critical path, float, near-critical activities. Scale depth to the user question.',
     progress:
-      'Apply Progress Validation: compare claimed vs achieved vs earned progress. Challenge reported percentages against physical deliverables, POs, and installed quantities.',
+      'Focus area: progress validation (claimed vs earned vs physical). Scale depth to the user question.',
     productivity:
-      'Apply Productivity Analysis: assess engineering throughput, procurement cycle time, construction labor productivity. Identify bottlenecks and inefficiencies.',
-    eva: 'Apply Earned Value Analysis: calculate and interpret PV, EV, AC, SV, CV, SPI, CPI. Explain management implications do not merely calculate.',
+      'Focus area: productivity and bottlenecks. Scale depth to the user question.',
+    eva: 'Focus area: earned value (PV, EV, AC, SPI, CPI). Scale depth to the user question.',
     forecast:
-      'Apply Forecasting Analysis: predict engineering, procurement, construction, MC, RFC, startup, and project completion best case, most likely, worst case.',
+      'Focus area: completion forecasting (best / likely / worst). Scale depth to the user question.',
     recovery:
-      'Apply Recovery Analysis: identify fast-tracking, parallel execution, additional manpower, overtime, re-sequencing options with schedule gain and cost impact.',
+      'Focus area: recovery options and trade-offs. Scale depth to the user question.',
     executive:
-      'Apply Executive Dashboard format: project health scores, KPI table, top concerns ranked, early warnings (30/60/90 day), recovery action plan, and recommended management actions.',
+      'Focus area: executive view. Use a full dashboard only if the user asked for broad/executive status; otherwise keep it concise.',
   };
   return hints[modeId] || '';
 }
@@ -61,6 +64,7 @@ export default function PciWorkspace() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const isBusy = loading || messages.some((m) => m.typing);
   const [attachments, setAttachments] = useState([]);
   const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -146,19 +150,32 @@ export default function PciWorkspace() {
 
   const handleSend = async () => {
     const question = input.trim();
-    if (!question || loading) return;
-
-    const areaLabel = PCI_EPC_AREAS.find((a) => a.id === area)?.label || area;
-    const modeHint = buildModePrompt(mode);
-    const contextPrefix = [`Project type: ${projectType}`, `EPC focus area: ${areaLabel}`, modeHint]
-      .filter(Boolean)
-      .join('\n');
+    if (!question || isBusy) return;
 
     setMessages((prev) => [
       ...prev,
       { role: 'user', content: question, timestamp: new Date().toISOString() },
     ]);
     setInput('');
+
+    const casualReply = getPciCasualReply(question);
+    if (casualReply) {
+      await typeAssistantReply(setMessages, casualReply);
+      return;
+    }
+
+    const areaLabel = PCI_EPC_AREAS.find((a) => a.id === area)?.label || area;
+    const modeHint = buildModePrompt(mode);
+    const sizeHint = getPciResponseSizeGuidance(question);
+    const contextPrefix = [
+      `Project type: ${projectType}`,
+      `EPC focus area: ${areaLabel}`,
+      modeHint,
+      sizeHint,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
     setLoading(true);
 
     try {
@@ -170,22 +187,18 @@ export default function PciWorkspace() {
       const responseText = await callOpenRouterAPI(enrichedPrompt, attachmentContext, null, {
         systemPrompt: PCI_SYSTEM_PROMPT,
         conversationHistory: buildConversationHistory(),
-        maxTokens: 2000,
       });
 
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: toPlainChatText(responseText), timestamp: new Date().toISOString() },
-      ]);
+      setLoading(false);
+      await typeAssistantReply(setMessages, responseText);
     } catch (err) {
+      setLoading(false);
       const msg = err?.message || 'Unable to get response right now.';
       toast.error(msg);
       setMessages((prev) => [
         ...prev,
         { role: 'assistant', content: `⚠️ ${msg}`, timestamp: new Date().toISOString() },
       ]);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -264,7 +277,7 @@ export default function PciWorkspace() {
                 <p className="mb-1 text-[10px] font-bold uppercase tracking-wide opacity-70">
                   {message.role === 'assistant' ? 'PCI Controls' : 'You'}
                 </p>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
+                <ChatMessageContent content={message.content} typing={Boolean(message.typing)} />
               </article>
             ))}
             {loading ? (
@@ -330,7 +343,7 @@ export default function PciWorkspace() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask about schedule status, critical path, progress validation, EVA, forecasting, recovery…"
                 rows={1}
-                disabled={loading}
+                disabled={isBusy}
                 className="max-h-40 min-h-[2.75rem] flex-1 resize-none bg-transparent px-3 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 disabled:opacity-60 dark:text-zinc-100"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
@@ -343,11 +356,11 @@ export default function PciWorkspace() {
               <button
                 type="button"
                 onClick={() => void handleSend()}
-                disabled={loading || !input.trim()}
+                disabled={isBusy || !input.trim()}
                 className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md transition hover:brightness-110 disabled:opacity-40"
                 aria-label="Send message"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </button>
             </div>
           </div>

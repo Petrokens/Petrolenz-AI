@@ -6,35 +6,33 @@ import { PROJECT_CHALLENGES } from '../data';
 
 export function ChallengeSection() {
   return (
-    <section id="the-challenge" className="scroll-mt-28 bg-white py-16 sm:py-24">
+    <section id="the-challenge" className="scroll-mt-28 bg-white py-12 sm:py-16">
       <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
         <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
           <SectionLabel>The challenge</SectionLabel>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Complex Projects Demand Better Intelligence
           </h2>
-          <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
-            Engineering organizations must deliver projects faster, with higher quality, lower risk,
-            and greater cost certainty. However, teams face significant challenges:
+          <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+            Teams must deliver faster, with higher quality, lower risk, and greater cost certainty,
+            yet face these barriers:
           </p>
         </motion.div>
 
         <motion.ul
           {...fadeUp}
           transition={{ ...fadeUp.transition, delay: 0.08 }}
-          className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
         >
           {PROJECT_CHALLENGES.map((challenge) => (
             <li
               key={challenge}
-              className="flex items-start gap-3 rounded-2xl border border-slate-200/90 bg-slate-50/80 p-5 sm:p-6"
+              className="flex items-start gap-2.5 rounded-xl border border-slate-200/90 bg-slate-50/80 p-4"
             >
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600">
-                <AlertTriangle className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600">
+                <AlertTriangle className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
               </span>
-              <p className="text-sm font-medium leading-relaxed text-slate-700 sm:text-[0.9375rem]">
-                {challenge}
-              </p>
+              <p className="text-sm font-medium leading-snug text-slate-700">{challenge}</p>
             </li>
           ))}
         </motion.ul>
@@ -42,10 +40,9 @@ export function ChallengeSection() {
         <motion.p
           {...fadeUp}
           transition={{ ...fadeUp.transition, delay: 0.14 }}
-          className="mx-auto mt-10 max-w-3xl text-center text-base font-medium leading-relaxed text-slate-600 sm:text-lg"
+          className="mx-auto mt-6 max-w-2xl text-center text-sm font-medium leading-relaxed text-slate-600 sm:text-base"
         >
-          These challenges create rework, delays, and cost overruns. The industry requires a new
-          approach.
+          The result: rework, delays, and cost overruns. The industry needs a new approach.
         </motion.p>
       </div>
     </section>

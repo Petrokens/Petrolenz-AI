@@ -45,7 +45,8 @@ async function getHealth(req, res) {
     integrations: {
       openai: Boolean(process.env.OPENAI_API_KEY?.trim()),
       groq: Boolean(process.env.GROQ_API_KEY?.trim()),
-      aiReady: true,
+      /** ECI / PCI / PRI chat requires OpenAI. */
+      aiReady: Boolean(process.env.OPENAI_API_KEY?.trim()),
       supabase: isSupabaseConfigured(),
       supabaseDatabase: isSupabaseDatabaseUrl(resolveDatabaseUrl()),
     },

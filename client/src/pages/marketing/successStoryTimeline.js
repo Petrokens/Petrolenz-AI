@@ -1,16 +1,7 @@
-import { caseStudies } from './caseStudiesData';
+import { CASE_STUDY_SLUGS, caseStudies } from './caseStudiesData';
 
 /** Module order aligned with Petrolenz platform (01–08). */
-export const SUCCESS_STORY_MODULE_ORDER = [
-  'dqi',
-  'tei',
-  'cdi',
-  'rii',
-  'cri',
-  'pri',
-  'pci',
-  'edi',
-];
+export const SUCCESS_STORY_MODULE_ORDER = CASE_STUDY_SLUGS;
 
 const FLOW_LABELS = ['Challenge', 'Deploy', 'Results', 'Value', 'Outcome'];
 

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileSearch, Gauge, MessageSquare, Trash2 } from 'lucide-react';
+import { FileSearch, Gauge, MessageSquare, Printer, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PCI_ANALYSIS_MODES, PCI_EPC_AREAS } from '@/config/pciConfig';
 import { PCI_WORKSPACE, pciWorkspacePath } from '@/lib/dashboardPaths';
 import { deletePciSession, hasPciUserMessages, listPciSessions } from '@/lib/pciSessionStorage';
+import { printSessionReport } from '@/utils/printSessionReport';
 
 function formatSessionDate(iso) {
   if (!iso) return '';
@@ -33,6 +34,25 @@ export default function PciReports() {
     deletePciSession(id);
     refresh();
     toast.success('Session deleted');
+  };
+
+  const handlePrint = (session) => {
+    const modeLabel = PCI_ANALYSIS_MODES.find((m) => m.id === session.mode)?.label || session.mode;
+    const areaLabel = PCI_EPC_AREAS.find((a) => a.id === session.area)?.label || session.area;
+    printSessionReport({
+      session,
+      productLabel: 'PCI Project Controls Intelligence',
+      assistantLabel: 'Controls intelligence',
+      requestLabel: 'Request',
+      responseLabel: 'Response',
+      meta: [
+        { label: 'EPC area', value: areaLabel },
+        { label: 'Mode', value: modeLabel },
+        { label: 'Project type', value: session.projectType || 'Oil & Gas' },
+      ],
+    }).catch((err) => {
+      toast.error(err?.message || 'Could not open print dialog');
+    });
   };
 
   return (
@@ -102,6 +122,16 @@ export default function PciReports() {
                   >
                     Open
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => handlePrint(session)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                    aria-label={`Print ${session.title || 'session'}`}
+                    title="Print session"
+                  >
+                    <Printer className="h-3.5 w-3.5" aria-hidden />
+                    Print
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(session.id, session.title)}

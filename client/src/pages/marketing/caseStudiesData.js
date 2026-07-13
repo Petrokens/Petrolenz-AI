@@ -9,18 +9,19 @@ import {
   TrendingUp,
 } from 'lucide-react';
 
+/** Canonical 8-module order aligned with intelligenceModules (01–08). */
 export const CASE_STUDY_SLUGS = [
   'dqi',
   'tei',
   'cdi',
-  'rii',
   'cri',
-  'pri',
+  'rii',
   'edi',
   'pci',
+  'pri',
 ];
 
-export const caseStudies = [
+const caseStudiesBySlug = [
   {
     slug: 'dqi',
     num: '01',
@@ -133,7 +134,7 @@ export const caseStudies = [
   },
   {
     slug: 'tei',
-    num: '09',
+    num: '02',
     moduleKind: 'TBE / TQ',
     title: 'Technical Evaluation Intelligence (TEI)',
     shortTitle: 'Technical Evaluation Intelligence',
@@ -316,7 +317,7 @@ export const caseStudies = [
   },
   {
     slug: 'rii',
-    num: '04',
+    num: '05',
     moduleKind: 'RII',
     title: 'Revision Impact Intelligence (RII)',
     shortTitle: 'Revision Impact Intelligence',
@@ -410,7 +411,7 @@ export const caseStudies = [
   },
   {
     slug: 'cri',
-    num: '05',
+    num: '04',
     moduleKind: 'CRI',
     title: 'Construction Review Intelligence (CRI)',
     shortTitle: 'Construction Review Intelligence',
@@ -517,7 +518,7 @@ export const caseStudies = [
   },
   {
     slug: 'pri',
-    num: '06',
+    num: '08',
     moduleKind: 'PRI',
     title: 'Project Risk Intelligence (PRI)',
     shortTitle: 'Project Risk Intelligence',
@@ -613,7 +614,7 @@ export const caseStudies = [
   },
   {
     slug: 'edi',
-    num: '08',
+    num: '06',
     moduleKind: 'EDI',
     title: 'Engineering Decision Intelligence (EDI)',
     shortTitle: 'Engineering Decision Intelligence',
@@ -814,6 +815,15 @@ export const caseStudies = [
       'Project controls effort was reduced by 58%, schedule forecast accuracy improved from 68% to 94%, and 21 days of potential schedule slippage were mitigated — generating USD 1.23 Million in value across resource optimization, delay avoidance, and management reporting for the LAES concept and detailed engineering scope.',
   },
 ];
+
+/** Ordered 01–08; throws in dev if a platform module is missing a case study. */
+export const caseStudies = CASE_STUDY_SLUGS.map((slug) => {
+  const study = caseStudiesBySlug.find((item) => item.slug === slug);
+  if (!study) {
+    throw new Error(`Missing case study for module "${slug}"`);
+  }
+  return study;
+});
 
 export function getCaseStudyBySlug(slug) {
   return caseStudies.find((study) => study.slug === slug) ?? null;

@@ -1,20 +1,20 @@
 /**
- * AI client — routes all chat/completion requests through the backend.
- * OpenAI is configured server-side via OPENAI_API_KEY and OPENAI_MODEL in server/.env.
+ * AI client — routes ECI / PCI / PRI chat through the backend OpenAI path.
+ * Uses server OPENAI_API_KEY and OPENAI_MODEL (not Groq).
  */
 
 import api from '@/lib/axios';
 
 const SERVER_MANAGED = 'server-managed';
+/** OpenAI chat can take well over the default axios 20s timeout. */
+const AI_CHAT_TIMEOUT_MS = 180000;
 
 let backendOpenAiReady = null;
 
 async function refreshBackendAiStatus() {
   try {
     const { data } = await api.get('/health');
-    backendOpenAiReady = Boolean(
-      data?.integrations?.aiReady ?? data?.integrations?.openai ?? data?.integrations?.groq ?? true,
-    );
+    backendOpenAiReady = Boolean(data?.integrations?.openai);
     return backendOpenAiReady;
   } catch {
     backendOpenAiReady = true;
@@ -43,6 +43,17 @@ export function getCheapModels() {
   return ['gpt-5.4', 'gpt-4o-mini'];
 }
 
+function aiRequestErrorMessage(error) {
+  if (error?.code === 'ECONNABORTED' || /timeout/i.test(String(error?.message || ''))) {
+    return 'AI request timed out. Please try again — large prompts can take longer.';
+  }
+  return (
+    error?.response?.data?.error ||
+    error?.message ||
+    'AI request failed. Check that the API server is running.'
+  );
+}
+
 /**
  * @param {string} prompt
  * @param {string} content
@@ -53,14 +64,18 @@ export async function callOpenRouterAPI(prompt, content, _apiKey, options = {}) 
   await ensureBackendAI();
 
   try {
-    const { data } = await api.post('/ai/chat', {
-      prompt,
-      content: content || '',
-      systemPrompt: options.systemPrompt || '',
-      conversationHistory: options.conversationHistory || [],
-      maxTokens: options.maxTokens,
-      contentLimit: options.contentLimit,
-    });
+    const { data } = await api.post(
+      '/ai/chat',
+      {
+        prompt,
+        content: content || '',
+        systemPrompt: options.systemPrompt || '',
+        conversationHistory: options.conversationHistory || [],
+        maxTokens: options.maxTokens,
+        contentLimit: options.contentLimit,
+      },
+      { timeout: options.timeout ?? AI_CHAT_TIMEOUT_MS },
+    );
 
     const text = String(data?.text || '').trim();
     if (!text) {
@@ -68,11 +83,7 @@ export async function callOpenRouterAPI(prompt, content, _apiKey, options = {}) 
     }
     return text;
   } catch (error) {
-    const message =
-      error?.response?.data?.error ||
-      error?.message ||
-      'AI request failed. Check that the API server is running.';
-    throw new Error(message);
+    throw new Error(aiRequestErrorMessage(error));
   }
 }
 
@@ -80,11 +91,15 @@ export async function testAPIKey() {
   await ensureBackendAI();
 
   try {
-    const { data } = await api.post('/ai/chat', {
-      prompt: 'Reply with exactly: OK',
-      systemPrompt: 'You are a connectivity test. Reply with exactly: OK',
-      maxTokens: 32,
-    });
+    const { data } = await api.post(
+      '/ai/chat',
+      {
+        prompt: 'Reply with exactly: OK',
+        systemPrompt: 'You are a connectivity test. Reply with exactly: OK',
+        maxTokens: 32,
+      },
+      { timeout: AI_CHAT_TIMEOUT_MS },
+    );
     const ok = String(data?.text || '').trim().length > 0;
     const provider = data?.provider || 'server';
     return {
@@ -97,7 +112,7 @@ export async function testAPIKey() {
   } catch (error) {
     return {
       valid: false,
-      message: error?.response?.data?.error || error?.message || 'Server AI test failed.',
+      message: aiRequestErrorMessage(error),
       provider: 'server',
     };
   }

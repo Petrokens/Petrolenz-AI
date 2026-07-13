@@ -24,7 +24,11 @@ import toast from 'react-hot-toast';
 
 import { callOpenRouterAPI } from '@/api/openRouter';
 
+import ChatMessageContent from '@/components/Common/ChatMessageContent';
+
 import { eciWorkspacePath } from '@/lib/dashboardPaths';
+
+import { typeAssistantReply } from '@/utils/typeAssistantReply';
 
 import {
 
@@ -42,8 +46,6 @@ import {
 
 import { extractTextFromFile } from '@/utils/documentClassifier';
 
-import { toPlainChatText } from '@/utils/plainChatText';
-
 import {
 
   ECI_DISCIPLINES,
@@ -60,6 +62,8 @@ import {
 
   getEciCasualReply,
 
+  getEciResponseSizeGuidance,
+
 } from '@/config/eciConfig';
 
 
@@ -70,19 +74,19 @@ function buildModePrompt(modeId) {
 
     review:
 
-      'Apply Engineering Review Mode: check technical accuracy, code compliance, engineering logic, completeness, constructability, operability, maintainability, safety, cost optimization, and schedule impact.',
+      'Focus area: engineering review. Scale depth to the user question — do not force a full multi-section report for a narrow ask.',
 
     decision:
 
-      'Apply Engineering Decision Support: provide recommended solution, alternatives, advantages, disadvantages, risks, and cost/schedule/operational/maintainability implications.',
+      'Focus area: engineering decision support. Scale depth to the user question; give options only as needed.',
 
     troubleshoot:
 
-      'Apply Troubleshooting Mode: define problem statement, possible causes, root causes, verification methods, recommended actions, temporary mitigation, permanent solution, and lessons learned.',
+      'Focus area: troubleshooting. Scale depth to the user question; keep root-cause steps proportional to the ask.',
 
     deliverable:
 
-      'Apply Document Generation capability: produce a structured engineering deliverable (report, technical note, calculation summary, TBE/TQ draft, method statement, or commissioning procedure as appropriate).',
+      'Focus area: deliverable drafting. Produce a full structured deliverable only when the user clearly asks to draft/prepare a document; otherwise keep answers concise.',
 
     general: '',
 
@@ -296,6 +300,8 @@ export default function EciWorkspace() {
 
   const [uploading, setUploading] = useState(false);
 
+  const isBusy = loading || messages.some((m) => m.typing);
+
   const [attachments, setAttachments] = useState([]);
 
   const chatEndRef = useRef(null);
@@ -494,13 +500,15 @@ export default function EciWorkspace() {
 
     const question = (presetMessage || input).trim();
 
-    if (!question || loading) return;
+    if (!question || isBusy) return;
 
 
 
     const disciplineLabel = ECI_DISCIPLINES.find((d) => d.id === discipline)?.label || discipline;
 
     const modeHint = buildModePrompt(mode);
+
+    const sizeHint = getEciResponseSizeGuidance(question);
 
     const contextPrefix = [
 
@@ -509,6 +517,8 @@ export default function EciWorkspace() {
       `Primary discipline: ${disciplineLabel}`,
 
       modeHint,
+
+      sizeHint,
 
     ]
 
@@ -540,13 +550,7 @@ export default function EciWorkspace() {
 
     if (casualReply) {
 
-      setMessages((prev) => [
-
-        ...prev,
-
-        { role: 'assistant', content: casualReply, timestamp: new Date().toISOString() },
-
-      ]);
+      await typeAssistantReply(setMessages, casualReply);
 
       return;
 
@@ -576,29 +580,15 @@ export default function EciWorkspace() {
 
         conversationHistory: buildConversationHistory(),
 
-        maxTokens: 1200,
-
       });
 
+      setLoading(false);
 
-
-      setMessages((prev) => [
-
-        ...prev,
-
-        {
-
-          role: 'assistant',
-
-          content: toPlainChatText(responseText),
-
-          timestamp: new Date().toISOString(),
-
-        },
-
-      ]);
+      await typeAssistantReply(setMessages, responseText);
 
     } catch (err) {
+
+      setLoading(false);
 
       const msg = err?.message || 'Unable to process your request right now.';
 
@@ -611,10 +601,6 @@ export default function EciWorkspace() {
         { role: 'assistant', content: msg, timestamp: new Date().toISOString() },
 
       ]);
-
-    } finally {
-
-      setLoading(false);
 
     }
 
@@ -796,7 +782,7 @@ export default function EciWorkspace() {
 
                 </div>
 
-                <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
+                <ChatMessageContent content={message.content} typing={Boolean(message.typing)} />
 
               </article>
 
@@ -970,7 +956,7 @@ export default function EciWorkspace() {
 
                 rows={1}
 
-                disabled={loading}
+                disabled={isBusy}
 
                 className="max-h-40 min-h-[2.75rem] flex-1 resize-none bg-transparent px-3 py-2.5 text-sm text-[#0c2340] outline-none placeholder:text-[#7a8794] disabled:opacity-60 dark:text-zinc-100 dark:placeholder:text-zinc-500"
 
@@ -996,7 +982,7 @@ export default function EciWorkspace() {
 
                 onClick={() => void handleSend()}
 
-                disabled={loading || !input.trim()}
+                disabled={isBusy || !input.trim()}
 
                 className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#1a47b8] text-white transition hover:bg-[#153a9a] disabled:opacity-40"
 
@@ -1004,7 +990,7 @@ export default function EciWorkspace() {
 
               >
 
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
 
               </button>
 

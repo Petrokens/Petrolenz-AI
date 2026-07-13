@@ -3,26 +3,16 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowUpRight,
-  Building2,
   GitCompareArrows,
   CheckCircle2,
-  CircleAlert,
-  ClipboardList,
-  Cog,
   FileText,
-  FlaskConical,
-  Gauge,
   GitBranch,
-  HardHat,
   Layers,
   Link2,
   RefreshCw,
   ScanSearch,
   Search,
   Upload,
-  Wind,
-  XCircle,
-  Zap,
 } from 'lucide-react';
 import { CROSS_DOC_REPORTS, CROSS_DOC_UPLOAD } from '@/lib/dashboardPaths';
 import { useCrossDocDashboard } from '@/hooks/useCrossDocDashboard';
@@ -40,19 +30,6 @@ import {
   SeverityBars,
   WorkflowPipeline,
 } from '@/components/Dashboard/CrossDocDashboardWidgets';
-
-const DISCIPLINE_META = {
-  Process: { Icon: FlaskConical, tone: 'text-orange-600 bg-orange-50 dark:bg-orange-950/40 dark:text-orange-300' },
-  Piping: { Icon: GitBranch, tone: 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300' },
-  Mechanical: { Icon: Cog, tone: 'text-blue-700 bg-blue-50 dark:bg-blue-950/40 dark:text-blue-300' },
-  Structural: { Icon: Building2, tone: 'text-stone-700 bg-stone-100 dark:bg-zinc-800 dark:text-zinc-300' },
-  Electrical: { Icon: Zap, tone: 'text-yellow-700 bg-yellow-50 dark:bg-yellow-950/40 dark:text-yellow-300' },
-  Instrumentation: { Icon: Gauge, tone: 'text-teal-700 bg-teal-50 dark:bg-teal-950/40 dark:text-teal-300' },
-  Civil: { Icon: HardHat, tone: 'text-amber-800 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300' },
-  HVAC: { Icon: Wind, tone: 'text-sky-700 bg-sky-50 dark:bg-sky-950/40 dark:text-sky-300' },
-  'Project Control': { Icon: ClipboardList, tone: 'text-indigo-700 bg-indigo-50 dark:bg-indigo-950/40 dark:text-indigo-300' },
-  General: { Icon: FileText, tone: 'text-stone-600 bg-stone-100 dark:bg-zinc-800 dark:text-zinc-300' },
-};
 
 const SEVERITY_TABS = ['All Issues', 'Critical', 'Major', 'Minor', 'Info'];
 
@@ -80,7 +57,7 @@ function Card({ children, className = '', id }) {
   return (
     <section
       id={id}
-      className={`overflow-hidden rounded-2xl border border-[#e5eaf2] bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 sm:p-5 ${className}`}
+      className={`flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5eaf2] bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 sm:p-5 ${className}`}
     >
       {children}
     </section>
@@ -89,11 +66,15 @@ function Card({ children, className = '', id }) {
 
 function CardTitle({ children, action }) {
   return (
-    <div className="mb-4 flex items-center justify-between gap-2">
+    <div className="mb-4 flex shrink-0 items-center justify-between gap-2">
       <h2 className="text-sm font-bold text-[#0c2340] dark:text-zinc-50">{children}</h2>
       {action}
     </div>
   );
+}
+
+function CardBody({ children, className = '' }) {
+  return <div className={`min-h-0 flex-1 ${className}`}>{children}</div>;
 }
 
 function DonutChart({ segments, total }) {
@@ -185,12 +166,6 @@ function KnowledgeGraphViz({ center, nodes }) {
       ))}
     </div>
   );
-}
-
-function RevisionStatusIcon({ status }) {
-  if (status === 'updated') return <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-label="Updated" />;
-  if (status === 'not-updated') return <XCircle className="h-4 w-4 text-red-500" aria-label="Not updated" />;
-  return <CircleAlert className="h-4 w-4 text-amber-500" aria-label="Partially updated" />;
 }
 
 /** Cross-Document Intelligence analytics dashboard data from stored scan reports. */
@@ -291,7 +266,7 @@ export default function CrossDocAnalyticsDashboard() {
   const reportOptions = data.reports?.length ? data.reports : [];
 
   return (
-    <div className="mx-auto w-full max-w-[min(100%,90rem)] space-y-5 pb-8">
+    <div className="mx-auto w-full max-w-[min(100%,90rem)] space-y-6 pb-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1a47b8] text-white shadow-sm">
@@ -356,31 +331,31 @@ export default function CrossDocAnalyticsDashboard() {
       {!data.hasData ? (
         <EmptyStateRich />
       ) : (
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7">
+      <section aria-label="Key metrics" className="grid auto-rows-fr gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-6 2xl:grid-cols-7">
         {kpiCards.map(({ key, label, value, sub, Icon, tone, valueClass }) => (
           <Card key={key} className="!p-4">
-            <div className={`mb-3 inline-flex rounded-xl p-2 ${tone}`}>
+            <div className={`mb-3 inline-flex w-fit rounded-xl p-2 ${tone}`}>
               <Icon className="h-4 w-4" aria-hidden />
             </div>
             <p className="text-[11px] font-semibold text-[#7a8794] dark:text-zinc-500">{label}</p>
             <p className={`mt-0.5 text-xl font-bold tabular-nums ${valueClass || 'text-[#0c2340] dark:text-zinc-50'}`}>{value}</p>
-            <p className="mt-0.5 text-[11px] text-[#5a6b7d] dark:text-zinc-400">{sub}</p>
+            <p className="mt-auto pt-1 text-[11px] text-[#5a6b7d] dark:text-zinc-400">{sub}</p>
           </Card>
         ))}
 
-        <div className="rounded-2xl bg-gradient-to-br from-[#1a47b8] to-[#2563eb] p-4 text-white shadow-md sm:col-span-2 lg:col-span-1 xl:col-span-1">
+        <div className="flex h-full min-h-[7.5rem] flex-col rounded-2xl bg-gradient-to-br from-[#1a47b8] to-[#2563eb] p-4 text-white shadow-md col-span-2 md:col-span-3 xl:col-span-6 2xl:col-span-1">
           <p className="text-[11px] font-bold uppercase tracking-wide text-blue-100">AI Scan Status</p>
           <p className="mt-2 text-lg font-bold">{data.scanStatus?.label || ''}</p>
           <p className="mt-1 text-xs text-blue-100">{formatWhen(data.scanStatus?.completedAt)}</p>
           <Link
             to={CROSS_DOC_UPLOAD}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold backdrop-blur transition hover:bg-white/25"
+            className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold backdrop-blur transition hover:bg-white/25"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             Run Scan Again
           </Link>
         </div>
-      </div>
+      </section>
       )}
 
       {data.hasData ? (
@@ -397,86 +372,73 @@ export default function CrossDocAnalyticsDashboard() {
             <WorkflowPipeline activeStep={5} />
           </Card>
 
-          <div className="grid gap-4 xl:grid-cols-12">
+          <div className="grid items-stretch gap-4 xl:grid-cols-12">
             {reportOptions.length > 0 ? (
-              <Card className="xl:col-span-3">
-                <CardTitle>Scan history</CardTitle>
-                <ReportTimeline
-                  reports={reportOptions}
-                  selectedId={reportId || data.latestReportId}
-                  onSelect={setReportId}
-                />
-              </Card>
+              <div className="xl:col-span-3">
+                <Card>
+                  <CardTitle>Scan history</CardTitle>
+                  <CardBody>
+                    <ReportTimeline
+                      reports={reportOptions}
+                      selectedId={reportId || data.latestReportId}
+                      onSelect={setReportId}
+                    />
+                  </CardBody>
+                </Card>
+              </div>
             ) : null}
-            <Card className={reportOptions.length > 0 ? 'xl:col-span-9' : 'xl:col-span-12'}>
-              <CardTitle>Document package coverage</CardTitle>
-              <DocumentPackageGrid disciplines={data.disciplines} />
-            </Card>
+            <div className={reportOptions.length > 0 ? 'xl:col-span-9' : 'xl:col-span-12'}>
+              <Card>
+                <CardTitle>Document package coverage</CardTitle>
+                <CardBody>
+                  <DocumentPackageGrid disciplines={data.disciplines} />
+                </CardBody>
+              </Card>
+            </div>
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-12">
-            <Card id="documents" className="xl:col-span-4">
-              <CardTitle>Engineering Summary by Discipline</CardTitle>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {(data.disciplines || []).length ? (
-                  data.disciplines.map(({ name, docs, progressPct }) => {
-                    const meta = DISCIPLINE_META[name] || DISCIPLINE_META.General;
-                    const { Icon } = meta;
-                    return (
-                      <div key={name} className="rounded-xl border border-[#eef2f7] p-2.5 dark:border-zinc-800">
-                        <span className={`inline-flex rounded-lg p-1.5 ${meta.tone}`}>
-                          <Icon className="h-3.5 w-3.5" aria-hidden />
-                        </span>
-                        <p className="mt-2 text-[11px] font-bold text-[#0c2340] dark:text-zinc-100">{name}</p>
-                        <p className="text-[10px] text-[#7a8794] dark:text-zinc-500">{docs} docs</p>
-                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e5eaf2] dark:bg-zinc-800">
-                          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${progressPct || 0}%` }} />
-                        </div>
-                        <p className="mt-1 text-[10px] font-semibold text-emerald-600">{progressPct || 0}%</p>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <p className="col-span-full text-sm text-[#7a8794] dark:text-zinc-500">No discipline breakdown in latest package.</p>
-                )}
-              </div>
-            </Card>
-
-            <Card id="graph" className="xl:col-span-4">
+          <div className="grid items-stretch gap-4 lg:grid-cols-2 xl:grid-cols-3">
+            <Card id="graph">
               <CardTitle>Engineering Knowledge Graph</CardTitle>
-              <KnowledgeGraphViz center={data.knowledgeGraph?.center} nodes={data.knowledgeGraph?.nodes} />
+              <CardBody className="flex items-center justify-center">
+                <KnowledgeGraphViz center={data.knowledgeGraph?.center} nodes={data.knowledgeGraph?.nodes} />
+              </CardBody>
             </Card>
 
-            <Card className="xl:col-span-4">
+            <Card>
               <CardTitle>AI Scan Summary</CardTitle>
-              <ul className="space-y-3 text-xs">
-                {(data.scanSummary || []).map((row) => (
-                  <li key={row.label} className="flex items-center justify-between gap-2 border-b border-[#eef2f7] pb-2 last:border-0 dark:border-zinc-800">
-                    <span className="text-[#5a6b7d] dark:text-zinc-400">{row.label}</span>
-                    <span className={`font-semibold tabular-nums ${row.highlight ? 'text-red-600' : 'text-[#0c2340] dark:text-zinc-100'}`}>
-                      {typeof row.value === 'string' && row.value.includes('T') ? formatWhen(row.value) : row.value}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <CardBody>
+                <ul className="space-y-3 text-xs">
+                  {(data.scanSummary || []).map((row) => (
+                    <li key={row.label} className="flex items-center justify-between gap-2 border-b border-[#eef2f7] pb-2 last:border-0 dark:border-zinc-800">
+                      <span className="text-[#5a6b7d] dark:text-zinc-400">{row.label}</span>
+                      <span className={`font-semibold tabular-nums ${row.highlight ? 'text-red-600' : 'text-[#0c2340] dark:text-zinc-100'}`}>
+                        {typeof row.value === 'string' && row.value.includes('T') ? formatWhen(row.value) : row.value}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+
+            <Card id="issues" className="lg:col-span-2 xl:col-span-1">
+              <CardTitle>Issues by Category</CardTitle>
+              <CardBody className="flex flex-col">
+                <DonutChart segments={data.issueCategories || []} total={kpis.issuesDetected || 0} />
+                <div className="mt-auto border-t border-[#eef2f7] pt-4 dark:border-zinc-800">
+                  <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[#7a8794]">Severity split</p>
+                  <SeverityBars kpis={kpis} />
+                </div>
+              </CardBody>
             </Card>
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-12">
-            <Card id="issues" className="xl:col-span-3">
-              <CardTitle>Issues by Category</CardTitle>
-              <DonutChart segments={data.issueCategories || []} total={kpis.issuesDetected || 0} />
-              <div className="mt-4 border-t border-[#eef2f7] pt-4 dark:border-zinc-800">
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[#7a8794]">Severity split</p>
-                <SeverityBars kpis={kpis} />
-              </div>
-            </Card>
-
-            <Card className="xl:col-span-6">
-              <CardTitle action={<Link to={CROSS_DOC_REPORTS} className="text-xs font-semibold text-[#1a47b8]">View All Reports</Link>}>
-                Top Issues
-              </CardTitle>
-              <label className="relative mb-3 block">
+          <Card>
+            <CardTitle action={<Link to={CROSS_DOC_REPORTS} className="text-xs font-semibold text-[#1a47b8]">View All Reports</Link>}>
+              Top Issues
+            </CardTitle>
+            <CardBody className="flex flex-col">
+              <label className="relative mb-3 block shrink-0">
                 <span className="sr-only">Search issues</span>
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7a8794]" aria-hidden />
                 <input
@@ -487,7 +449,7 @@ export default function CrossDocAnalyticsDashboard() {
                   className="w-full rounded-xl border border-[#e5eaf2] bg-[#f8fafc] py-2 pl-9 pr-3 text-xs dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                 />
               </label>
-              <div className="mb-3 flex flex-wrap gap-1">
+              <div className="mb-3 flex shrink-0 flex-wrap gap-1">
                 {SEVERITY_TABS.map((tab) => (
                   <button
                     key={tab}
@@ -503,7 +465,7 @@ export default function CrossDocAnalyticsDashboard() {
                   </button>
                 ))}
               </div>
-              <div className="overflow-x-auto">
+              <div className="min-h-0 flex-1 overflow-x-auto">
                 {filteredIssues.length ? (
                   <table className="w-full min-w-[640px] text-left text-[11px]">
                     <thead>
@@ -541,102 +503,93 @@ export default function CrossDocAnalyticsDashboard() {
                   <p className="py-6 text-center text-sm text-[#7a8794] dark:text-zinc-500">No issues match this filter.</p>
                 )}
               </div>
-            </Card>
+            </CardBody>
+          </Card>
 
-            <Card id="revisions" className="xl:col-span-3">
-              <CardTitle>Revision Propagation Tracker</CardTitle>
-              <ul className="space-y-2.5">
-                {(data.revisionTracker || []).length ? (
-                  data.revisionTracker.map((item) => (
-                    <li key={item.doc} className="flex items-center gap-2.5 rounded-xl border border-[#eef2f7] px-2.5 py-2 dark:border-zinc-800">
-                      <RevisionStatusIcon status={item.status} />
-                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-[#0c2340] dark:text-zinc-200">{item.doc}</span>
-                    </li>
-                  ))
-                ) : (
-                  <li className="text-sm text-[#7a8794] dark:text-zinc-500">No revision propagation rows in latest report.</li>
-                )}
-              </ul>
-            </Card>
-          </div>
-
-          <div className="grid gap-4 xl:grid-cols-12">
-            <Card id="consistency" className="xl:col-span-6">
+          <div className="grid items-stretch gap-4 lg:grid-cols-2">
+            <Card id="consistency">
               <CardTitle>Cross-discipline consistency heatmap</CardTitle>
-              <CrossDisciplineHeatmap consistencyChecks={data.consistencyChecks} />
+              <CardBody className="flex flex-col gap-4">
+                <CrossDisciplineHeatmap consistencyChecks={data.consistencyChecks} />
+
+                <div className="grid gap-4 border-t border-[#eef2f7] pt-4 dark:border-zinc-800 sm:grid-cols-2">
+                  <div id="activity">
+                    <h3 className="mb-3 text-xs font-bold text-[#0c2340] dark:text-zinc-50">Recent Activity</h3>
+                    <ul className="space-y-3">
+                      {(data.recentActivity || []).length ? (
+                        data.recentActivity.map((item) => (
+                          <li key={`${item.text}-${item.time}`} className="flex gap-3">
+                            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f0f5ff] text-[#1a47b8] dark:bg-blue-950/40 dark:text-blue-300">
+                              <ScanSearch className="h-3.5 w-3.5" aria-hidden />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium text-[#0c2340] dark:text-zinc-200">{item.text}</p>
+                              <p className="text-[10px] text-[#7a8794] dark:text-zinc-500">{formatWhen(item.time)}</p>
+                            </div>
+                          </li>
+                        ))
+                      ) : (
+                        <li className="text-sm text-[#7a8794] dark:text-zinc-500">Activity appears after your first scan.</li>
+                      )}
+                    </ul>
+                  </div>
+
+                  <div>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <h3 className="text-xs font-bold text-[#0c2340] dark:text-zinc-50">Generate Reports</h3>
+                      <Link to={CROSS_DOC_UPLOAD} className="text-[11px] font-semibold text-[#1a47b8]">
+                        Run Scan
+                      </Link>
+                    </div>
+                    <ul className="space-y-2">
+                      {reportActions.map(({ label, desc, Icon, to, onPrint }) => (
+                        <li key={label}>
+                          {to ? (
+                            <Link
+                              to={to}
+                              className="flex w-full items-start gap-2.5 rounded-xl border border-[#eef2f7] px-2.5 py-2 transition hover:border-[#c7d7f5] hover:bg-[#f8fafc] dark:border-zinc-800 dark:hover:bg-zinc-900/50"
+                            >
+                              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
+                                <Icon className="h-3.5 w-3.5" aria-hidden />
+                              </span>
+                              <span>
+                                <span className="block text-xs font-semibold text-[#0c2340] dark:text-zinc-100">{label}</span>
+                                <span className="block text-[10px] text-[#7a8794] dark:text-zinc-500">{desc}</span>
+                              </span>
+                              <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#7a8794]" aria-hidden />
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={!data.latestReportId}
+                              onClick={() => onPrint && data.latestReportId && printProcessReportPdf(data.latestReportId)}
+                              className="flex w-full items-start gap-2.5 rounded-xl border border-[#eef2f7] px-2.5 py-2 text-left transition hover:border-[#c7d7f5] hover:bg-[#f8fafc] disabled:opacity-50 dark:border-zinc-800 dark:hover:bg-zinc-900/50"
+                            >
+                              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
+                                <Icon className="h-3.5 w-3.5" aria-hidden />
+                              </span>
+                              <span>
+                                <span className="block text-xs font-semibold text-[#0c2340] dark:text-zinc-100">{label}</span>
+                                <span className="block text-[10px] text-[#7a8794] dark:text-zinc-500">{desc}</span>
+                              </span>
+                              <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#7a8794]" aria-hidden />
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </CardBody>
             </Card>
 
-            <Card id="actions" className="xl:col-span-6">
+            <Card id="actions">
               <CardTitle action={<Link to={CROSS_DOC_REPORTS} className="text-xs font-semibold text-[#1a47b8]">Full report</Link>}>
                 IDC action tracker
               </CardTitle>
-              <ActionItemsTable items={data.actionItems} />
-            </Card>
-          </div>
-
-          <div className="grid gap-4 xl:grid-cols-12">
-            <Card className="xl:col-span-4">
-              <CardTitle>Recent Activity</CardTitle>
-              <ul className="space-y-3">
-                {(data.recentActivity || []).length ? (
-                  data.recentActivity.map((item) => (
-                    <li key={`${item.text}-${item.time}`} className="flex gap-3">
-                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f0f5ff] text-[#1a47b8] dark:bg-blue-950/40 dark:text-blue-300">
-                        <ScanSearch className="h-3.5 w-3.5" aria-hidden />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-medium text-[#0c2340] dark:text-zinc-200">{item.text}</p>
-                        <p className="text-[10px] text-[#7a8794] dark:text-zinc-500">{formatWhen(item.time)}</p>
-                      </div>
-                    </li>
-                  ))
-                ) : (
-                  <li className="text-sm text-[#7a8794] dark:text-zinc-500">Activity appears after your first scan.</li>
-                )}
-              </ul>
-            </Card>
-
-            <Card id="activity" className="xl:col-span-8">
-              <CardTitle action={<Link to={CROSS_DOC_UPLOAD} className="text-xs font-semibold text-[#1a47b8]">Run Scan</Link>}>
-                Generate Reports
-              </CardTitle>
-              <ul className="space-y-2">
-                {reportActions.map(({ label, desc, Icon, to, onPrint }) => (
-                  <li key={label}>
-                    {to ? (
-                      <Link
-                        to={to}
-                        className="flex w-full items-start gap-2.5 rounded-xl border border-[#eef2f7] px-2.5 py-2 transition hover:border-[#c7d7f5] hover:bg-[#f8fafc] dark:border-zinc-800 dark:hover:bg-zinc-900/50"
-                      >
-                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
-                          <Icon className="h-3.5 w-3.5" aria-hidden />
-                        </span>
-                        <span>
-                          <span className="block text-xs font-semibold text-[#0c2340] dark:text-zinc-100">{label}</span>
-                          <span className="block text-[10px] text-[#7a8794] dark:text-zinc-500">{desc}</span>
-                        </span>
-                        <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#7a8794]" aria-hidden />
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={!data.latestReportId}
-                        onClick={() => onPrint && data.latestReportId && printProcessReportPdf(data.latestReportId)}
-                        className="flex w-full items-start gap-2.5 rounded-xl border border-[#eef2f7] px-2.5 py-2 text-left transition hover:border-[#c7d7f5] hover:bg-[#f8fafc] disabled:opacity-50 dark:border-zinc-800 dark:hover:bg-zinc-900/50"
-                      >
-                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
-                          <Icon className="h-3.5 w-3.5" aria-hidden />
-                        </span>
-                        <span>
-                          <span className="block text-xs font-semibold text-[#0c2340] dark:text-zinc-100">{label}</span>
-                          <span className="block text-[10px] text-[#7a8794] dark:text-zinc-500">{desc}</span>
-                        </span>
-                        <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#7a8794]" aria-hidden />
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <CardBody>
+                <ActionItemsTable items={data.actionItems} />
+              </CardBody>
             </Card>
           </div>
 

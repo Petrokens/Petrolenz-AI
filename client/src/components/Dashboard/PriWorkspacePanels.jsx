@@ -49,15 +49,15 @@ function formatBytes(n) {
 
 export function PriCommandHeader({ projectType, onProjectTypeChange, projectTypes, hasBriefing, onReset }) {
   return (
-    <header className="relative overflow-hidden rounded-2xl border border-rose-900/30 bg-gradient-to-r from-[#1a0a0f] via-[#2d1218] to-[#1f0e14] px-5 py-4 text-white shadow-lg sm:px-6">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(244,63,94,0.18),transparent_55%)]" aria-hidden />
+    <header className="relative overflow-hidden rounded-2xl border border-rose-200/80 bg-white px-5 py-4 text-neutral-900 shadow-sm dark:border-rose-900/40 dark:bg-zinc-950 dark:text-white sm:px-6">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(244,63,94,0.12),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(244,63,94,0.18),transparent_55%)]" aria-hidden />
       <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-600/20 shadow-inner">
-            <Radar className="h-6 w-6 text-rose-300" aria-hidden />
+          <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 shadow-inner dark:border-rose-500/30 dark:bg-rose-600/20">
+            <Radar className="h-6 w-6 text-rose-600 dark:text-rose-300" aria-hidden />
           </span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-rose-300/90">PRI · Risk command center</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-rose-600 dark:text-rose-300/90">PRI · Risk command center</p>
             <h1 className="text-lg font-bold tracking-tight sm:text-xl">Early warning & predictive intelligence</h1>
           </div>
         </div>
@@ -69,7 +69,7 @@ export function PriCommandHeader({ projectType, onProjectTypeChange, projectType
             id="pri-project-type"
             value={projectType}
             onChange={(e) => onProjectTypeChange(e.target.value)}
-            className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm font-medium text-white backdrop-blur-sm outline-none focus:border-rose-400/60 focus:ring-2 focus:ring-rose-500/30"
+            className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-neutral-900 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20 dark:border-white/15 dark:bg-white/10 dark:text-white dark:focus:border-rose-400/60 dark:focus:ring-rose-500/30"
           >
             {projectTypes.map((t) => (
               <option key={t} value={t} className="text-neutral-900">
@@ -81,7 +81,7 @@ export function PriCommandHeader({ projectType, onProjectTypeChange, projectType
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
               Reset session
@@ -107,24 +107,24 @@ export function PriHealthRadar({ hasAnalysis }) {
           {hasAnalysis ? 'Updated from latest briefing' : 'Awaiting first scan'}
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {HEALTH_AREAS.map((area) => (
           <div
             key={area.id}
-            className="rounded-xl border border-neutral-100 bg-neutral-50/80 px-3 py-3 text-center dark:border-zinc-800 dark:bg-zinc-900/60"
+            className="flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-neutral-100 bg-neutral-50/80 px-2 py-3 text-center dark:border-zinc-800 dark:bg-zinc-900/60"
           >
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-zinc-500">
+            <p className="w-full break-words text-[10px] font-semibold uppercase leading-tight tracking-wide text-neutral-500 dark:text-zinc-500">
               {area.label}
             </p>
-            <p
-              className={`mt-2 inline-flex min-w-[4.5rem] items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+            <span
+              className={`inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                 hasAnalysis
                   ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
                   : 'bg-neutral-200 text-neutral-500 dark:bg-zinc-800 dark:text-zinc-500'
               }`}
             >
-              {hasAnalysis ? 'Review' : ''}
-            </p>
+              {hasAnalysis ? 'Review' : '—'}
+            </span>
           </div>
         ))}
       </div>
@@ -418,8 +418,8 @@ export function PriBriefingPanel({ messages, loading, modeLabel, domainLabel }) 
 
 export function PriCommandBar({ input, onInputChange, onSubmit, loading }) {
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-[#0f0f12] p-3 shadow-lg dark:border-zinc-700">
-      <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-400/90">Risk command</p>
+    <div className="rounded-2xl border border-rose-200/80 bg-white p-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-950">
+      <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400/90">Risk command</p>
       <form
         className="flex gap-2"
         onSubmit={(e) => {
@@ -428,7 +428,7 @@ export function PriCommandBar({ input, onInputChange, onSubmit, loading }) {
         }}
       >
         <div className="relative min-w-0 flex-1">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-rose-500/70">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-rose-500/80 dark:text-rose-400/70">
             pri&gt;
           </span>
           <input
@@ -437,7 +437,7 @@ export function PriCommandBar({ input, onInputChange, onSubmit, loading }) {
             onChange={(e) => onInputChange(e.target.value)}
             disabled={loading}
             placeholder="Run risk scan e.g. top 20 risks, 90-day forecast, cascade on long-lead procurement…"
-            className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-12 pr-4 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/20 disabled:opacity-50"
+            className="w-full rounded-xl border border-rose-200/80 bg-neutral-50 py-3 pl-12 pr-4 text-sm text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-rose-500/50"
           />
         </div>
         <button
