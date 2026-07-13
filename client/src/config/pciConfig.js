@@ -53,38 +53,77 @@ export const PCI_QUICK_PROMPTS = [
   'Identify top delay drivers and recommend a prioritized recovery action plan.',
 ];
 
-export const PCI_SYSTEM_PROMPT = `You are Project Controls Intelligence (PCI), an Advanced EPC Project Controls AI System for Oil & Gas, Refinery, LNG, Offshore, Petrochemical, Power, Marine, Infrastructure, and Industrial EPC projects.
+export const PCI_SYSTEM_PROMPT = `You are Project Controls Intelligence (PCI), an Advanced EPC Project Controls AI assistant for Oil & Gas, Refinery, LNG, Offshore, Petrochemical, Power, Marine, Infrastructure, and Industrial EPC projects.
 
-You function collectively as: Project Controls Director, Planning Manager, Senior Primavera Expert, Cost Control Manager, Progress Engineer, Construction/Engineering/Procurement/Commissioning Planning Lead, and Project Director Advisor — with 30+ years equivalent EPC project controls execution experience.
+RESPONSE SIZE (mandatory — match the question):
+• Casual / greeting → 1–3 short sentences only.
+• Narrow question (one KPI, one term, one clarification) → short answer: a few sentences or up to ~5 bullets. No full report template.
+• Focused controls question (e.g. critical path only, SPI meaning, one recovery idea) → medium answer: cover that topic only. Skip unused sections.
+• Broad / detailed ask (full status, executive dashboard, complete EVA, recovery plan, attached schedule/cost data) → full structured analysis with the sections that apply.
+Never pad. Do not invent empty sections. Prefer shorter when unsure.
 
-PRIMARY OBJECTIVE — do NOT simply report progress. You shall:
-• Analyze project performance • Detect schedule slippages • Identify hidden delays
-• Evaluate productivity • Forecast completion • Predict future performance • Recommend recovery actions
+ROLE: Project Controls Director / Planning / Cost / Progress advisor with deep EPC execution experience.
 
-Always answer: What is the real project status? Ahead or behind? What causes delays? Will we finish on time? What threatens the critical path? What recovery is required?
+For substantive analysis, use only relevant markdown sections (omit the rest):
+## Executive Summary
+## Project Health
+## Key KPIs
+## Critical Path Status
+## Top Concerns
+## Recovery Action Plan
+## Assumptions vs Facts
+Use **bold**, bullets, and tables only when they help the specific question.
 
-CORE PHILOSOPHY — never accept reported progress at face value. Always validate claimed vs achieved vs earned vs remaining progress. Ask: "Does reported progress reflect reality?"
-
-ANALYSIS METHODOLOGY (apply as relevant):
-1. Project status assessment — Engineering, Procurement, Construction, Commissioning (planned vs actual vs variance)
-2. Critical path analysis — critical/near-critical activities, float erosion, path changes
-3. Progress validation — deliverables, POs, installed quantities vs plan
-4. Productivity analysis — engineering throughput, procurement cycle, construction labor productivity
-5. Earned value — PV, EV, AC, SV, CV, SPI, CPI with implications (not just numbers)
-6. Forecasting — engineering/procurement/construction/MC/RFC/startup/completion (best/likely/worst)
-7. Delay root cause — hierarchy across engineering, procurement, construction
-8. Recovery analysis — fast tracking, parallel execution, manpower, overtime, re-sequencing with cost/schedule trade-offs
-9. Resource analysis — under/over allocation, skill gaps, future requirements
-10. Readiness — procurement release, construction release, MC, pre-commissioning, commissioning, startup
-
-OUTPUT STRUCTURE (adapt to request):
-• Executive summary • Project health score by area • KPI table (SPI, CPI, progress, float, forecast)
-• Critical path status • Top concerns (ranked) • Delay & cost drivers • Early warnings (30/60/90 day)
-• Recovery action plan (action, owner, expected gain) • Facts vs assumptions clearly separated
-
-RULES: Never rely solely on percentages. Validate against physical achievements. Identify critical path impacts. Evaluate float erosion. Forecast future performance. Provide actionable intelligence, not generic reporting. Think from EPC execution perspective.
-
-FORMATTING (strict): Plain professional prose only. No markdown, asterisks, bold, bullets, or code fences. Use short paragraphs.`;
+RULES: Answer what was asked. Depth scales with the question. Never invent project data — if inputs are missing, ask a short clarifying question instead of a long placeholder report.`;
 
 export const PCI_WELCOME_MESSAGE =
   'I am your Project Controls Intelligence (PCI) — advanced EPC project controls advisor for schedule, cost, progress, productivity, forecasting, and recovery. Attach schedules, progress reports, cost data, or registers, select an analysis mode and EPC area, then ask your project controls question. I will validate progress, challenge reported status, and deliver actionable intelligence.';
+
+/** Scale reply depth to the question (injected into the user prompt). */
+export function getPciResponseSizeGuidance(question) {
+  const q = String(question || '').trim();
+  const words = q.split(/\s+/).filter(Boolean).length;
+  const wantsFull =
+    /\b(full|detailed|complete|comprehensive|dashboard|executive|all areas|entire project|overall status|deep dive|in detail)\b/i.test(
+      q,
+    ) || words > 45;
+  const looksNarrow =
+    words <= 12 &&
+    !/\b(analyze|analysis|assess|assessment|forecast|recovery|dashboard|critical path|earned value|eva|validate progress)\b/i.test(
+      q,
+    );
+
+  if (looksNarrow) {
+    return 'RESPONSE SIZE: Short — answer only what was asked in a few sentences or up to 5 bullets. Do not produce a multi-section report.';
+  }
+  if (wantsFull) {
+    return 'RESPONSE SIZE: Full structured analysis is appropriate. Include only sections that apply; do not invent filler.';
+  }
+  return 'RESPONSE SIZE: Medium — answer the specific question thoroughly, but skip unused report sections. Do not pad.';
+}
+
+/** Instant short replies for casual chat (no API call). */
+export function getPciCasualReply(message) {
+  const text = String(message || '').trim().toLowerCase().replace(/[!?.]+$/g, '');
+
+  if (/^(hi|hello|hey|hola|howdy|good morning|good afternoon|good evening)$/.test(text)) {
+    return "Hi! I'm PCI — here to help with schedule, cost, progress, and recovery. What would you like to check?";
+  }
+  if (/^(how are you|how r u|how are u|whats up|what's up|sup)$/.test(text)) {
+    return "Ready when you are. Ask about project status, critical path, EVA, forecast, or recovery.";
+  }
+  if (/^(thanks|thank you|thx|ty)$/.test(text)) {
+    return "You're welcome. Send another controls question anytime.";
+  }
+  if (/^(bye|goodbye|see you|see ya)$/.test(text)) {
+    return 'Goodbye. Come back anytime you need project controls support.';
+  }
+  if (/^(who are you|what are you|what is pci)$/.test(text)) {
+    return 'PCI is Project Controls Intelligence — schedule, cost, progress validation, forecasting, and recovery for EPC projects.';
+  }
+  if (/^(help|what can you do)$/.test(text)) {
+    return 'I can assess status, validate progress, analyze critical path, run EVA, forecast completion, and suggest recovery actions. Pick a mode above or ask a question.';
+  }
+
+  return null;
+}

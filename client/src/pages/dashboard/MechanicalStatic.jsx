@@ -1,18 +1,16 @@
-import QcReportPage from './QcReportPage';
-import { getChecklistItemsForDepartment } from './departmentChecklistData';
+import Process from './Process';
+import { getReadableDocumentTypesForDepartment } from './departmentChecklistData';
 
-const ENGINEERING_DOCUMENT_TYPES = getChecklistItemsForDepartment('mechanical-static')
-  .map((item) => item.title)
-  // Strip trailing "— ... CHECKLIST" suffix so the dropdown stays readable.
-  .map((t) => String(t).replace(/\s*[—-]\s*[^—-]*CHECKLIST\s*$/i, '').trim());
+const documentTypes = getReadableDocumentTypesForDepartment('mechanical-static');
 
 export default function MechanicalStatic() {
   return (
-    <QcReportPage
-      title="Mechanical - Static Document QA/QC"
-      subtitle="Upload your engineering document and generate a structured QA/QC report."
-      engineeringDocumentTypes={ENGINEERING_DOCUMENT_TYPES}
+    <Process
+      pageTitle="Mechanical Static Document QA/QC"
+      pageDescription="Upload static equipment packages — OCR extracts text from scanned PDFs, drawings, and images."
+      documentTypes={documentTypes}
+      initialLogs={['Petrolenz Engine v4.2 Ready', 'Awaiting Mechanical Static project document upload.']}
+      reportCategory="mechanical-static"
     />
   );
 }
-

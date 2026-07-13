@@ -27,10 +27,8 @@ const WORKFLOW_STEPS = [
 
 const NAV_SECTIONS = [
   { id: 'overview', label: 'Overview' },
-  { id: 'documents', label: 'Disciplines' },
   { id: 'graph', label: 'Graph' },
   { id: 'issues', label: 'Issues' },
-  { id: 'revisions', label: 'Revisions' },
   { id: 'actions', label: 'Actions' },
   { id: 'activity', label: 'Activity' },
 ];
@@ -73,8 +71,7 @@ export function ExecutiveHero({ executive, scanStatus, kpis }) {
   const verdict =
     executive?.['verdict (acceptable / needs idc / high rework risk)'] ||
     executive?.verdict ||
-    scanStatus?.label ||
-    '—';
+    scanStatus?.label || '';
 
   const scoreTone =
     score == null
@@ -90,13 +87,13 @@ export function ExecutiveHero({ executive, scanStatus, kpis }) {
       id="overview"
       className="overflow-hidden rounded-2xl border border-[#dbe4f0] bg-gradient-to-br from-[#f0f5ff] via-white to-[#eef6ff] shadow-sm dark:border-zinc-800 dark:from-indigo-950/30 dark:via-zinc-950 dark:to-zinc-950"
     >
-      <div className="grid gap-4 p-5 sm:grid-cols-12 sm:p-6">
+      <div className="grid items-end gap-4 p-5 sm:grid-cols-12 sm:p-6">
         <div className="sm:col-span-4">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7a8794] dark:text-zinc-500">
             Coordination score
           </p>
           <div className="mt-2 flex items-end gap-2">
-            <span className={`text-4xl font-black tabular-nums ${scoreTone}`}>{score != null ? score : '—'}</span>
+            <span className={`text-4xl font-black tabular-nums ${scoreTone}`}>{score != null ? score : ''}</span>
             {score != null ? <span className="pb-1 text-lg font-semibold text-[#7a8794]">%</span> : null}
           </div>
           {score != null ? (
@@ -125,7 +122,7 @@ export function ExecutiveHero({ executive, scanStatus, kpis }) {
             ))}
           </div>
         </div>
-        <div className="flex flex-col justify-center gap-2 sm:col-span-3">
+        <div className="flex flex-col justify-end gap-2 sm:col-span-3">
           <Link
             to={CROSS_DOC_UPLOAD}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1a47b8] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#153a9e]"
@@ -264,11 +261,11 @@ export function ActionItemsTable({ items }) {
               <td className="py-2.5 pr-3 font-semibold text-[#1a47b8] dark:text-blue-300">{row.id}</td>
               <td className="py-2.5 pr-3">
                 <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-800 dark:bg-violet-950/50 dark:text-violet-300">
-                  {row.priority || '—'}
+                  {row.priority || ''}
                 </span>
               </td>
-              <td className="py-2.5 pr-3 text-[#0c2340] dark:text-zinc-200">{row.discipline || '—'}</td>
-              <td className="py-2.5 text-[#5a6b7d] dark:text-zinc-400">{row.summary || '—'}</td>
+              <td className="py-2.5 pr-3 text-[#0c2340] dark:text-zinc-200">{row.discipline || ''}</td>
+              <td className="py-2.5 text-[#5a6b7d] dark:text-zinc-400">{row.summary || ''}</td>
             </tr>
           ))}
         </tbody>
@@ -343,7 +340,7 @@ export function EmptyStateRich() {
 
 export function QuickStatsRow({ totalReports, disciplinesCount, issuesCount }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-4">
       {[
         { label: 'Stored scans', value: totalReports },
         { label: 'Disciplines', value: disciplinesCount },
@@ -352,10 +349,10 @@ export function QuickStatsRow({ totalReports, disciplinesCount, issuesCount }) {
       ].map((item) => (
         <div
           key={item.label}
-          className="rounded-xl border border-[#eef2f7] bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/40"
+          className="flex h-full flex-col rounded-xl border border-[#eef2f7] bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/40"
         >
           <p className="text-[10px] font-semibold uppercase tracking-wide text-[#7a8794] dark:text-zinc-500">{item.label}</p>
-          <p className="mt-1 text-lg font-bold text-[#0c2340] dark:text-zinc-50">{item.isText ? item.value : item.value ?? 0}</p>
+          <p className="mt-auto pt-1 text-lg font-bold text-[#0c2340] dark:text-zinc-50">{item.isText ? item.value : item.value ?? 0}</p>
         </div>
       ))}
     </div>
@@ -365,7 +362,7 @@ export function QuickStatsRow({ totalReports, disciplinesCount, issuesCount }) {
 export function ReportTimeline({ reports, selectedId, onSelect }) {
   if (!reports?.length) return null;
   return (
-    <ul className="max-h-48 space-y-2 overflow-y-auto">
+    <ul className="max-h-56 space-y-2 overflow-y-auto">
       {reports.slice(0, 8).map((r) => {
         const active = r.id === selectedId;
         return (
@@ -385,7 +382,7 @@ export function ReportTimeline({ reports, selectedId, onSelect }) {
                   {r.report_title || r.file_name || 'Report'}
                 </span>
                 <span className="block text-[10px] text-[#7a8794] dark:text-zinc-500">
-                  {r.created_at ? new Date(r.created_at).toLocaleDateString() : '—'}
+                  {r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}
                 </span>
               </span>
               {active ? <ArrowUpRight className="h-3.5 w-3.5 shrink-0" /> : null}

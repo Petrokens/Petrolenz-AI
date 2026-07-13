@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, FileStack, MessageSquare, Trash2 } from 'lucide-react';
+import { ArrowUpRight, FileStack, MessageSquare, Printer, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ECI_DISCIPLINES, ECI_RESPONSE_MODES } from '@/config/eciConfig';
 import { eciWorkspacePath, ECI_WORKSPACE } from '@/lib/dashboardPaths';
 import { deleteEciSession, hasEciUserMessages, listEciSessions } from '@/lib/eciSessionStorage';
+import { printSessionReport } from '@/utils/printSessionReport';
 
 function formatSessionDate(iso) {
   if (!iso) return '';
@@ -33,6 +34,26 @@ export default function EciReports() {
     deleteEciSession(id);
     refresh();
     toast.success('Session deleted');
+  };
+
+  const handlePrint = (session) => {
+    const modeLabel = ECI_RESPONSE_MODES.find((m) => m.id === session.mode)?.label || session.mode;
+    const disciplineLabel =
+      ECI_DISCIPLINES.find((d) => d.id === session.discipline)?.label || session.discipline;
+    printSessionReport({
+      session,
+      productLabel: 'ECI Engineering Intelligence',
+      assistantLabel: 'Engineering intelligence',
+      requestLabel: 'Request',
+      responseLabel: 'Response',
+      meta: [
+        { label: 'Discipline', value: disciplineLabel },
+        { label: 'Mode', value: modeLabel },
+        { label: 'Project type', value: session.projectType || 'Oil & Gas' },
+      ],
+    }).catch((err) => {
+      toast.error(err?.message || 'Could not open print dialog');
+    });
   };
 
   return (
@@ -103,6 +124,16 @@ export default function EciReports() {
                   >
                     Open
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => handlePrint(session)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#dbe4f0] px-3 py-2 text-xs font-medium text-[#5a6b7d] transition hover:bg-[#f8fafc] dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                    aria-label={`Print ${session.title || 'session'}`}
+                    title="Print session"
+                  >
+                    <Printer className="h-3.5 w-3.5" aria-hidden />
+                    Print
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(session.id, session.title)}

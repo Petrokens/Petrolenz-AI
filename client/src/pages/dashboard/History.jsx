@@ -26,7 +26,7 @@ export default function History() {
   }, []);
 
   const formatDateTime = (isoString) => {
-    if (!isoString) return { date: '-', time: '-' };
+    if (!isoString) return { date: '', time: '' };
     const date = new Date(isoString);
     return {
       date: date.toLocaleDateString(),
@@ -117,7 +117,7 @@ export default function History() {
             </div>
             <div className="flex flex-col md:items-end">
               <span className="text-sm text-gray-500 dark:text-gray-400">
-                Date: {formatDateTime(entry.created_at).date} — {formatDateTime(entry.created_at).time}
+                Date: {formatDateTime(entry.created_at).date} {formatDateTime(entry.created_at).time}
               </span>
               <span className="text-xs text-gray-500 dark:text-gray-400 mb-1">Status: {entry.status}</span>
               <span

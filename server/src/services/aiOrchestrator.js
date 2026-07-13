@@ -1,7 +1,7 @@
 const { getOpenAIClient, getOpenAIModel } = require('../config/openai');
 const { getGroqClient, getGroqModel } = require('../config/groq');
 const { extractTextFromResponse } = require('../utils/aiResponseText');
-const { generateDummyReport, generateDummyChatResponse } = require('./dummyReportService');
+const { generateDummyReport } = require('./dummyReportService');
 
 async function requestOpenAi(client, model, input) {
   const response = await client.responses.create({
@@ -19,26 +19,6 @@ async function requestGroq(client, model, input) {
     temperature: 0.2,
   });
   return String(response?.choices?.[0]?.message?.content || '').trim();
-}
-
-function isProviderFailure(error) {
-  if (!error) return true;
-  const msg = String(error?.message || error || '').toLowerCase();
-  return (
-    msg.includes('insufficient') ||
-    msg.includes('quota') ||
-    msg.includes('billing') ||
-    msg.includes('credit') ||
-    msg.includes('rate limit') ||
-    msg.includes('429') ||
-    msg.includes('401') ||
-    msg.includes('403') ||
-    msg.includes('invalid api key') ||
-    msg.includes('model') ||
-    msg.includes('timeout') ||
-    msg.includes('overloaded') ||
-    msg.includes('unavailable')
-  );
 }
 
 /**
@@ -100,44 +80,33 @@ async function completeReport({
 }
 
 /**
- * OpenAI → Groq → demo chat text. Never throws for provider outages.
- * @returns {{ text: string, provider: 'openai'|'groq'|'demo', model: string }}
+ * Copilot chat (ECI / PCI / PRI / PetroPilot) — OpenAI only (OPENAI_API_KEY).
+ * Does not fall back to Groq.
+ * @returns {{ text: string, provider: 'openai', model: string }}
  */
-async function completeChat({ input, prompt }) {
+async function completeChat({ input }) {
   const openaiClient = getOpenAIClient();
   const openaiModel = getOpenAIModel();
 
-  if (openaiClient) {
-    try {
-      const text = await requestOpenAi(openaiClient, openaiModel, input);
-      if (text) {
-        return { text, provider: 'openai', model: openaiModel };
-      }
-    } catch (error) {
-      if (!isProviderFailure(error)) {
-        /* still try groq/demo */
-      }
-    }
+  if (!openaiClient) {
+    throw new Error(
+      'OpenAI is not configured. Set OPENAI_API_KEY in server/.env for ECI, PCI, and PRI.',
+    );
   }
 
-  const groqClient = getGroqClient();
-  const groqModel = getGroqModel();
-  if (groqClient) {
-    try {
-      const text = await requestGroq(groqClient, groqModel, input);
-      if (text) {
-        return { text, provider: 'groq', model: groqModel };
-      }
-    } catch (_error) {
-      /* demo below */
+  try {
+    const text = await requestOpenAi(openaiClient, openaiModel, input);
+    if (!text) {
+      throw new Error(`OpenAI (${openaiModel}) returned an empty response.`);
     }
+    return { text, provider: 'openai', model: openaiModel };
+  } catch (error) {
+    const detail = String(error?.message || error || 'Unknown OpenAI error').trim();
+    if (/OPENAI_API_KEY|not configured/i.test(detail)) {
+      throw error;
+    }
+    throw new Error(`OpenAI request failed (${openaiModel}): ${detail}`);
   }
-
-  return {
-    text: generateDummyChatResponse(prompt),
-    provider: 'demo',
-    model: 'petrolenz-demo',
-  };
 }
 
 function isAnyAiConfigured() {

@@ -1,6 +1,6 @@
 import { useParams, Link } from 'react-router-dom';
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Bot, ClipboardPaste, Copy, FileText, Loader2, Paperclip, Send, User } from 'lucide-react';
+import { ClipboardPaste, Copy, FileText, Loader2, MessageSquare, Paperclip, Send, User } from 'lucide-react';
 import api from '@/lib/axios';
 import { QA_QC_BASE } from '@/lib/dashboardPaths';
 import { getChecklistItemsForDepartment } from '../departmentChecklistData';
@@ -11,7 +11,7 @@ const nextId = () => {
   return messageId;
 };
 
-/** Broad accept for file picker; DWG/DXF often report as octet-stream — we also check extension. */
+/** Broad accept for file picker; DWG/DXF often report as octet-stream we also check extension. */
 const FILE_INPUT_ACCEPT =
   'image/*,.pdf,.doc,.docx,.xls,.xlsx,.xlsm,.ppt,.pptx,.dwg,.dxf,.txt,.rtf,.csv,.vsd,.vsdx,.zip';
 
@@ -50,8 +50,8 @@ function getScoreColor(score) {
 
 function buildPlainReportText({ checklistTitle, fileName, qc, summary, findings }) {
   const lines = [
-    `Checklist: ${checklistTitle || '—'}`,
-    `File reviewed: ${fileName || '—'}`,
+    `Checklist: ${checklistTitle || ''}`,
+    `File reviewed: ${fileName || ''}`,
     `QC score: ${qc.score}%`,
     `Passed: ${qc.passed} / 20 · Failed: ${qc.failed} / 20`,
     '',
@@ -74,8 +74,8 @@ function buildCopyReportText({ checklistTitle, fileName, qc, summary, findings }
     '',
     '## SECTION 1: REPORT HEADER',
     '',
-    `- Checklist: ${checklistTitle || '—'}`,
-    `- File reviewed: ${fileName || '—'}`,
+    `- Checklist: ${checklistTitle || ''}`,
+    `- File reviewed: ${fileName || ''}`,
     `- Review score: ${qc?.score ?? 0}%`,
     `- Passed: ${qc?.passed ?? 0} / 20`,
     `- Failed: ${qc?.failed ?? 0} / 20`,
@@ -147,7 +147,7 @@ export default function ChecklistDetail() {
       {
         id: nextId(),
         role: 'assistant',
-        text: `Hi — use **Chat** for normal engineering discussion. Use **Document review** when you want checklist scoring from an uploaded file.`,
+        text: `Hi use **Chat** for normal engineering discussion. Use **Document review** when you want checklist scoring from an uploaded file.`,
       },
     ]);
   }, [department, id]);
@@ -355,7 +355,7 @@ export default function ChecklistDetail() {
                     : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
                 }`}
               >
-                {m.role === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                {m.role === 'user' ? <User className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
               </div>
               <div
                 className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-3 py-2 shadow-sm ${
@@ -449,7 +449,7 @@ export default function ChecklistDetail() {
           {isAssistantTyping ? (
             <div className="flex gap-3">
               <div className="shrink-0 w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                <Bot className="w-4 h-4 text-gray-600 dark:text-gray-300" />
+                <MessageSquare className="w-4 h-4 text-gray-600 dark:text-gray-300" />
               </div>
               <div className="rounded-2xl rounded-tl-sm px-4 py-3 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex items-center gap-2 text-sm text-gray-500">
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -576,7 +576,7 @@ export default function ChecklistDetail() {
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
             {sendMode === 'document'
-              ? 'Document review requires an uploaded file. Files: text-based PDF, .docx, images, .txt/.csv. Full report below; Download .txt — no external links.'
+              ? 'Document review requires an uploaded file. Files: text-based PDF, .docx, images, .txt/.csv. Full report below; Download .txt no external links.'
               : 'Chat mode gives normal engineering conversation replies.'}
           </p>
         </div>
@@ -604,7 +604,7 @@ export default function ChecklistDetail() {
           <div className="mt-4 border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 shadow-md shrink-0 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/80">
               <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                QC report — {reportMsg.reportChecklistTitle || title}
+                QC report {reportMsg.reportChecklistTitle || title}
               </h2>
               <div className="flex items-center gap-2">
                 <button
@@ -657,7 +657,7 @@ export default function ChecklistDetail() {
               className="p-4 max-h-[min(70vh,520px)] overflow-y-auto text-sm text-gray-800 dark:text-gray-200 space-y-4"
             >
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                File reviewed: <span className="font-medium text-gray-700 dark:text-gray-300">{reportMsg.reportSourceFile || '—'}</span>
+                File reviewed: <span className="font-medium text-gray-700 dark:text-gray-300">{reportMsg.reportSourceFile || ''}</span>
               </p>
               <div>
                 <p className="font-semibold mb-1">

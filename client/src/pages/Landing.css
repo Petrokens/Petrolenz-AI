@@ -4028,10 +4028,10 @@
 .landing-case-study-card__num-watermark {
   pointer-events: none;
   position: absolute;
-  right: 0.75rem;
-  top: 2.75rem;
+  right: 1.25rem;
+  top: 1.5rem;
   z-index: 1;
-  font-size: 4.5rem;
+  font-size: 5.5rem;
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.04em;
@@ -4039,9 +4039,12 @@
   user-select: none;
 }
 
-.landing-case-study-card--featured .landing-case-study-card__num-watermark {
-  font-size: 5.5rem;
-  top: 1.5rem;
+@media (min-width: 1024px) {
+  .landing-case-study-card__num-watermark {
+    right: 1.75rem;
+    top: 2rem;
+    font-size: 6.5rem;
+  }
 }
 
 .landing-case-studies-cta {

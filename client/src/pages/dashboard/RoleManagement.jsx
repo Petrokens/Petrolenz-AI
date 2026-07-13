@@ -547,7 +547,7 @@ export default function RoleManagement() {
                             <span
                               className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${roleBadgeClass(r.name, r.id)}`}
                             >
-                              {r.name || '—'}
+                              {r.name || ''}
                             </span>
                             {r.id === SYSTEM_ROLE_ID ? (
                               <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">(system)</span>
@@ -630,7 +630,7 @@ export default function RoleManagement() {
                             <span
                               className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${roleBadgeClass(r.name, r.id)}`}
                             >
-                              {r.name || '—'}
+                              {r.name || ''}
                             </span>
                           </p>
                           <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
@@ -708,7 +708,7 @@ export default function RoleManagement() {
                   <span
                     className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${roleBadgeClass(viewRole.name, viewRole.id)}`}
                   >
-                    {viewRole.name || '—'}
+                    {viewRole.name || ''}
                   </span>
                 </p>
               </div>

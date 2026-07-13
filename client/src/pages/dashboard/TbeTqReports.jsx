@@ -11,7 +11,7 @@ import {
 import TbeTqReportModal from '@/components/TbeTq/TbeTqReportModal';
 
 function formatWhen(iso) {
-  if (!iso) return '—';
+  if (!iso) return '';
   const d = new Date(iso);
   return d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }

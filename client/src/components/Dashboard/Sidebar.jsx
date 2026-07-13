@@ -6,7 +6,7 @@ import { getSidebarData } from '@/services/sidebarService';
 
 import {
   Layers, Clock, User, Settings, KeyRound, PlusCircle,
-  Brain, ClipboardList, BarChart, MessageSquare, UploadCloud,
+  ClipboardList, BarChart, MessageSquare, UploadCloud,
   AlertCircle, History, FileText, TrendingUp, Clipboard,
   PieChart, Server, Sliders, Flame, Wrench, Route, Building,
   Cog, Cpu, Zap, Thermometer, Activity, RadioTower, Shield, Info, Home
@@ -31,7 +31,7 @@ const iconMap = {
   settings: <Settings className="w-4 h-4 mr-2" />,
   keyround: <KeyRound className="w-4 h-4 mr-2" />,
   pluscircle: <PlusCircle className="w-4 h-4 mr-2" />,
-  brain: <Brain className="w-4 h-4 mr-2" />,
+  brain: <Cpu className="w-4 h-4 mr-2" />,
   clipboardlist: <ClipboardList className="w-4 h-4 mr-2" />,
   barchart: <BarChart className="w-4 h-4 mr-2" />,
   messagesquare: <MessageSquare className="w-4 h-4 mr-2" />,
@@ -163,18 +163,16 @@ export default function Sidebar() {
       <div className="border-b border-[#c4d2f0] px-4 py-4 dark:border-dash-border">
         <div className="relative overflow-hidden rounded-2xl border border-[#bfd4fb] bg-gradient-to-r from-[#f8fbff] via-[#edf4ff] to-[#e3efff] px-4 py-4 shadow-[0_6px_20px_rgba(11,77,153,0.14)] dark:border-dash-border dark:from-dash-surface-elevated dark:via-dash-surface dark:to-dash-surface">
           <div className="pointer-events-none absolute -right-4 -top-5 h-16 w-16 rounded-full bg-blue-200/40 blur-2xl dark:bg-blue-500/20" />
-          <div className="relative flex items-center gap-3">
-            <div className="leading-tight">
-              <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#5874aa] dark:text-blue-200/80">
-                {BRAND_EYEBROW}
-              </p>
-              <p className="text-[1.55rem] font-black tracking-[0.08em] text-[#0B4D99] dark:text-blue-200">
-                PETROLENZ
-              </p>
-              <p className="mt-1 text-[0.72rem] font-medium leading-snug text-[#4f6490] dark:text-blue-100/80">
-                {BRAND_TAGLINE}
-              </p>
-            </div>
+          <div className="relative leading-tight">
+            <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#5874aa] dark:text-blue-200/80">
+              {BRAND_EYEBROW}
+            </p>
+            <p className="text-[1.55rem] font-black tracking-[0.08em] text-[#0B4D99] dark:text-blue-200">
+              PETROLENZ
+            </p>
+            <p className="mt-1 text-[0.72rem] font-medium leading-snug text-[#4f6490] dark:text-blue-100/80">
+              {BRAND_TAGLINE}
+            </p>
           </div>
         </div>
       </div>

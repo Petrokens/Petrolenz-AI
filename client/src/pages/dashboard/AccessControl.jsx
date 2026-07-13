@@ -39,7 +39,7 @@ function moduleFromKey(key) {
 function actionHintFromKey(key) {
   const k = String(key || '');
   const i = k.indexOf('.');
-  return i === -1 ? k || '—' : k.slice(i + 1) || '—';
+  return i === -1 ? k || '' : k.slice(i + 1) || '';
 }
 
 function permShortLabel(key) {
@@ -832,7 +832,7 @@ export default function AccessControl() {
             <div>
               <h2 className="text-base font-semibold text-[#0B4D99] dark:text-blue-300">Role assignments</h2>
               <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
-                Each role is its own card. Tap a permission chip to draft a change; filters only hide chips — nothing
+                Each role is its own card. Tap a permission chip to draft a change; filters only hide chips nothing
                 is removed from the server until you save that role.
               </p>
             </div>
@@ -972,7 +972,7 @@ export default function AccessControl() {
                                   key={p.id}
                                   type="button"
                                   onClick={() => toggleMatrix(r.id, p.id)}
-                                  title={`${p.name} — ${p.key}`}
+                                  title={`${p.name} ${p.key}`}
                                   className={`max-w-[11rem] truncate rounded-full border px-3 py-1.5 text-left text-xs font-semibold transition ${
                                     on
                                       ? 'border-[#0B4D99] bg-[#0B4D99] text-white shadow-sm dark:border-blue-500 dark:bg-blue-600'

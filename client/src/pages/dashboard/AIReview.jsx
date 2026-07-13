@@ -85,8 +85,8 @@ function normalizePreviewMarkdown(report) {
 function getPreviewTitle(report, markdown) {
   const fromHeading = extractDynamicValue(markdown, /^#\s*(.+QA\/QC\s+Report.*)$/im);
   if (fromHeading) return fromHeading;
-  if (report?.main_document_name) return `${report.main_document_name} - QA/QC Report`;
-  if (report?.document_type) return `${report.document_type} - QA/QC Report`;
+  if (report?.main_document_name) return `${report.main_document_name} QA/QC Report`;
+  if (report?.document_type) return `${report.document_type} QA/QC Report`;
   return 'QA/QC Report Preview';
 }
 
@@ -101,7 +101,7 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 function formatCheckedFileLabel(fileName) {
   const raw = String(fileName || '').trim();
-  if (!raw || raw === '-') return { display: '-', title: '' };
+  if (!raw || raw === '-') return { display: '', title: '' };
 
   const parts = raw.split(/\s*;\s*/).map((part) => part.trim()).filter(Boolean);
   if (parts.length > 1) {
@@ -184,7 +184,7 @@ export default function AIReview() {
   };
 
   const formatDateTime = (isoString) => {
-    if (!isoString) return '-';
+    if (!isoString) return '';
     const date = new Date(isoString);
     return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
   };
@@ -298,7 +298,7 @@ export default function AIReview() {
                         className="inline-block max-w-full truncate rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
                         title={row.document_type || undefined}
                       >
-                        {row.document_type || '-'}
+                        {row.document_type || ''}
                       </span>
                     </td>
                     <td className="max-w-0 px-4 py-3">
@@ -310,7 +310,7 @@ export default function AIReview() {
                       </span>
                     </td>
                     <td className="max-w-0 truncate whitespace-nowrap px-4 py-3" title={row.checked_by || undefined}>
-                      {row.checked_by || '-'}
+                      {row.checked_by || ''}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-xs sm:text-sm">{formatDateTime(row.created_at)}</td>
                     <td className="whitespace-nowrap px-4 py-3">

@@ -112,6 +112,10 @@ function inferReportCategory(documentType) {
   if (/hvac/i.test(dt)) return 'HVAC';
   if (/hse/i.test(dt)) return 'HSE';
   if (/civil/i.test(dt) || /structural/i.test(dt)) return 'Civil & Structural';
+  if (/rotating/i.test(dt)) return 'Mechanical - Rotating';
+  if (/static/i.test(dt) || /vessel|exchanger|tank/i.test(dt)) return 'Mechanical - Static';
+  if (/electrical|sld|motor control|cable/i.test(dt)) return 'Electrical';
+  if (/mechanical/i.test(dt)) return 'Mechanical';
   return 'Process';
 }
 
@@ -126,6 +130,14 @@ function normalizeProvidedReportCategory(reportCategoryOverride) {
   if (v === 'telecom') return 'Telecom';
   if (v === 'hvac') return 'HVAC';
   if (v === 'hse') return 'HSE';
+  if (v === 'electrical') return 'Electrical';
+  if (v === 'mechanical-rotating' || v === 'mechanical_rotating' || v === 'rotating') {
+    return 'Mechanical - Rotating';
+  }
+  if (v === 'mechanical-static' || v === 'mechanical_static' || v === 'static') {
+    return 'Mechanical - Static';
+  }
+  if (v === 'mechanical') return 'Mechanical';
   if (v === 'civil-structural' || v === 'civil' || v === 'structural') return 'Civil & Structural';
   if (/tbe|procurement|tq/i.test(v)) return String(reportCategoryOverride || '').trim();
   if (/constructability|cri/i.test(v)) return 'Constructability Review';
@@ -220,7 +232,7 @@ async function buildProcessReport({
     const chunk = await extractTextFromFile(
       file,
       (line) => emit(`[${label} ${index + 1}] ${line}`),
-      { mode: extractionMode },
+      { mode: extractionMode, documentTypeHint: documentType },
     );
     return {
       name: file.originalname,

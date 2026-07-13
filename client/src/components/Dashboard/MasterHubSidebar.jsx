@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  Brain,
   ClipboardCheck,
   FileCode,
   FileDiff,
@@ -14,6 +13,7 @@ import {
   LayoutDashboard,
   Lock,
   LogOut,
+  MessageSquare,
   Moon,
   Route,
   Server,
@@ -50,7 +50,7 @@ import {
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
-import logo from '@/assets/logo.png';
+import brandMark from '@/assets/Petrokens-favicon.png';
 
 const navClass = ({ isActive }) =>
   `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${
@@ -72,7 +72,7 @@ const MODULE_LINKS = [
   { to: CROSS_DOC_DASHBOARD, label: 'Cross-Document', icon: GitCompareArrows },
   { to: CONSTRUCTABILITY_DASHBOARD, label: 'Constructability', icon: HardHat },
   { to: REVISION_IMPACT_DASHBOARD, label: 'Revision impact', icon: FileDiff },
-  { to: ECI_DASHBOARD, label: 'ECI Copilot', icon: Brain },
+  { to: ECI_DASHBOARD, label: 'ECI Copilot', icon: MessageSquare },
   { to: PCI_DASHBOARD, label: 'PCI Controls', icon: Gauge },
   { to: PRI_DASHBOARD, label: 'PRI Risk Intel', icon: ShieldAlert },
 ];
@@ -126,7 +126,13 @@ export default function MasterHubSidebar() {
     >
       <div className="border-b border-[#e5eaf2] px-4 py-4 dark:border-dash-border">
         <div className="flex items-center gap-3">
-          <img src={logo} alt="" className="h-9 w-9 shrink-0 object-contain" width={36} height={36} />
+          <img
+            src={brandMark}
+            alt="Petrolenz"
+            className="h-9 w-9 shrink-0 rounded-xl border border-[#d9dde2] bg-white object-contain dark:border-dash-border dark:bg-dash-surface-elevated"
+            width={36}
+            height={36}
+          />
           <div className="min-w-0 leading-tight">
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7a8794] dark:text-dash-muted">
               {BRAND_EYEBROW}

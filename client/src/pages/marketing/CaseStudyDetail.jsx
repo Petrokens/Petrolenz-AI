@@ -351,9 +351,6 @@ function ModulePreview({ slug, accent, Icon, videoUrl, onPlayVideo }) {
               <span />
               <span />
             </div>
-            <span className="ml-1 truncate rounded-md border border-slate-200/80 bg-white px-2.5 py-0.5 font-mono text-[10px] text-slate-400">
-              petrolenz.app/{moduleCode.toLowerCase()}
-            </span>
           </div>
           <div className="group relative overflow-hidden bg-slate-50">
             <img

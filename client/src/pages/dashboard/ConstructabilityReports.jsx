@@ -14,7 +14,7 @@ import {
 import { parseConstructabilityFindings } from '@/utils/constructabilityReportParser';
 
 function formatWhen(iso) {
-  if (!iso) return '—';
+  if (!iso) return '';
   const d = new Date(iso);
   return d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }
@@ -112,7 +112,7 @@ export default function ConstructabilityReports() {
           Stored constructability reviews
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-neutral-600 dark:text-zinc-400">
-          Saved constructability runs from your workspace — open findings, export PDF, or delete old reviews.
+          Saved constructability runs from your workspace open findings, export PDF, or delete old reviews.
         </p>
       </header>
 
@@ -130,8 +130,8 @@ export default function ConstructabilityReports() {
       ) : null}
 
       {!loading && !error && history.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-teal-300/80 bg-gradient-to-br from-teal-50/50 via-white to-violet-50/40 p-10 text-center dark:border-teal-800 dark:from-teal-950/20 dark:via-zinc-950 dark:to-violet-950/20">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-violet-600 text-white shadow-md">
+        <div className="rounded-2xl border border-dashed border-teal-300/80 bg-gradient-to-br from-teal-50/50 via-white to-cyan-50/30 p-10 text-center dark:border-teal-800 dark:from-teal-950/20 dark:via-zinc-950 dark:to-cyan-950/15">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-sm dark:bg-teal-600">
             <HardHat className="h-7 w-7" aria-hidden />
           </span>
           <p className="mt-4 text-lg font-semibold text-neutral-900 dark:text-zinc-100">No stored reviews yet</p>
@@ -140,7 +140,7 @@ export default function ConstructabilityReports() {
           </p>
           <Link
             to={CONSTRUCTABILITY_DASHBOARD}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-violet-600 px-5 py-2.5 text-sm font-bold text-white shadow-md hover:brightness-105"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-teal-600 dark:bg-teal-600"
           >
             <FileText className="h-4 w-4" aria-hidden />
             Go to workspace
@@ -187,7 +187,7 @@ export default function ConstructabilityReports() {
                         type="button"
                         title="PDF preview"
                         onClick={() => openPdfPreview(entry)}
-                        className="rounded-lg p-2 text-violet-700 hover:bg-violet-100 dark:text-violet-300 dark:hover:bg-violet-950/50"
+                        className="rounded-lg p-2 text-teal-700 hover:bg-teal-100 dark:text-teal-300 dark:hover:bg-teal-950/50"
                       >
                         {pdfPreviewLoadingId === entry.id ? (
                           <Loader2 className="h-4 w-4 animate-spin" />

@@ -47,19 +47,16 @@ export function HeroSection() {
               <span className="text-slate-50">Engineering Intelligence for </span>
               <span className="landing-hero-gradient-word">Better Project Outcomes</span>
             </h1>
-            <p className="landing-hero-tagline mt-5 max-w-xl text-pretty sm:mt-6">
+            <p className="landing-hero-tagline mt-4 max-w-xl text-pretty sm:mt-5">
               Transforming EPC Project Execution Through Intelligence.
             </p>
-            <p className="landing-hero-lead mt-4 text-pretty sm:mt-5">
-              Modern engineering and capital projects generate enormous volumes of technical
-              documents, data, and operational knowledge. Yet, critical decisions are often made
-              using fragmented information. Petrolenz, the EPC Intelligence Platform developed by
-              Petrokens, provides an integrated intelligence layer that transforms this information
-              into actionable insights. It enables organizations to improve quality, reduce risk,
-              accelerate delivery, and enhance performance. Purpose-built for EPC contractors,
-              engineering consultants, and owner operators.
+            <p className="landing-hero-lead mt-3 text-pretty sm:mt-4">
+              Capital projects drown in documents and data, yet decisions still rely on fragmented
+              information. Petrolenz, the EPC Intelligence Platform by Petrokens, turns that into
+              actionable insight so EPC contractors, consultants, and owner-operators improve
+              quality, cut risk, and accelerate delivery.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-wrap gap-3">
               <a
                 href="mailto:info@petrolenz.com?subject=Petrolenz%20Demonstration%20Request"
                 className="landing-cta-gradient inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold text-white shadow-lg transition hover:gap-2.5"
@@ -77,7 +74,7 @@ export function HeroSection() {
             </div>
           </motion.div>
 
-          {/* Intelligence Hub — single floating card */}
+          {/* Intelligence Hub: single floating card */}
           <div className="landing-perspective relative mx-auto hidden w-full max-w-sm lg:mx-0 lg:mr-0 lg:block lg:max-w-[340px] lg:justify-self-end">
             <div
               ref={heroHubTilt.ref}
@@ -120,7 +117,7 @@ export function HeroSection() {
           </div>
         </motion.div>
 
-        {/* Stats strip — pinned inside same viewport as hero */}
+        {/* Stats strip: pinned inside same viewport as hero */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

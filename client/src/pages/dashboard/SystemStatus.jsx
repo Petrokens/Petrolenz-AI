@@ -12,14 +12,14 @@ import {
   RefreshCw,
   Server,
   Shield,
-  Sparkles,
+  KeyRound,
   XCircle,
 } from 'lucide-react';
 import { API_BASE_URL } from '@/config';
 import { fetchSystemHealth } from '@/services/systemStatusService';
 
 function formatUptime(seconds) {
-  if (seconds == null || Number.isNaN(seconds)) return '—';
+  if (seconds == null || Number.isNaN(seconds)) return '';
   const d = Math.floor(seconds / 86400);
   const h = Math.floor((seconds % 86400) / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -33,7 +33,7 @@ function formatUptime(seconds) {
 }
 
 function formatTime(iso) {
-  if (!iso) return '—';
+  if (!iso) return '';
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -42,7 +42,7 @@ function formatTime(iso) {
 }
 
 function formatLatency(ms) {
-  if (ms == null || Number.isNaN(ms)) return '—';
+  if (ms == null || Number.isNaN(ms)) return '';
   if (ms < 1000) return `${Math.round(ms)} ms`;
   return `${(ms / 1000).toFixed(2)} s`;
 }
@@ -317,7 +317,7 @@ export default function SystemStatus() {
               <p className="text-sm text-amber-900 dark:text-amber-100">
                 {health?.status === 'starting'
                   ? 'API is up; database is still connecting.'
-                  : 'API is up; database is not fully connected — verify DATABASE_URL on the server and network.'}
+                  : 'API is up; database is not fully connected verify DATABASE_URL on the server and network.'}
               </p>
             ) : (
               <p className="text-sm text-gray-700 dark:text-gray-300">Status unavailable.</p>
@@ -387,7 +387,7 @@ export default function SystemStatus() {
                     <span className="font-medium text-gray-800 dark:text-gray-200">OpenAI API key:</span>
                     {integ.openai ? (
                       <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
-                        <Sparkles className="h-3 w-3" aria-hidden />
+                        <KeyRound className="h-3 w-3" aria-hidden />
                         Configured
                       </span>
                     ) : (
@@ -430,7 +430,7 @@ export default function SystemStatus() {
                   {dbOk
                     ? 'Ready for reads and writes.'
                     : dbWarn
-                      ? 'Connection in progress — retry in a moment.'
+                      ? 'Connection in progress retry in a moment.'
                       : 'Not connected. Check DATABASE_URL in server/.env and server logs.'}
                 </p>
               </>
@@ -475,7 +475,7 @@ export default function SystemStatus() {
               </p>
               <p className="break-all text-gray-500 dark:text-gray-400">
                 <span className="font-medium text-gray-700 dark:text-gray-300">Origin:</span>{' '}
-                {typeof window !== 'undefined' ? window.location.origin : '—'}
+                {typeof window !== 'undefined' ? window.location.origin : ''}
               </p>
               <p className="text-gray-500 dark:text-gray-400">
                 QA/QC and TBE & TQ workspaces share this session; hub pages use the same layout as here.

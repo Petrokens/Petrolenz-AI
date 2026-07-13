@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { FileStack, Home, LayoutDashboard, MessageSquare, Moon, ShieldAlert, Sun } from 'lucide-react';
+import { FileStack, Home, LayoutDashboard, MessageSquare, Moon, Sun } from 'lucide-react';
 import {
   DASHBOARD_HUB,
   PRI_DASHBOARD,
@@ -9,6 +9,7 @@ import {
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
+import brandMark from '@/assets/Petrokens-favicon.png';
 
 const navClass = ({ isActive }) =>
   `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
@@ -52,9 +53,13 @@ export default function PriSidebar() {
     >
       <div className="border-b border-rose-100/80 px-4 py-5 dark:border-rose-900/40">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-rose-600 to-orange-600 text-white shadow-sm">
-            <ShieldAlert className="h-4 w-4" aria-hidden />
-          </span>
+          <img
+            src={brandMark}
+            alt="Petrolenz"
+            className="h-8 w-8 shrink-0 rounded-lg border border-neutral-200 bg-white object-contain dark:border-zinc-700 dark:bg-zinc-900"
+            width={32}
+            height={32}
+          />
           <div className="min-w-0 leading-tight">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-rose-700/80 dark:text-rose-400/90">
               {BRAND_EYEBROW}

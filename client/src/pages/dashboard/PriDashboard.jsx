@@ -3,9 +3,9 @@ import {
   AlertTriangle,
   ArrowUpRight,
   GitBranch,
+  MessageSquare,
   Radar,
   ShieldAlert,
-  Sparkles,
   TrendingDown,
   Zap,
 } from 'lucide-react';
@@ -51,7 +51,7 @@ const CAPABILITIES = [
 ];
 
 const PHILOSOPHY = [
-  'Predict — don’t just report',
+  'Predict don’t just report',
   'Find hidden risks',
   'Map cascade impacts',
   '30 / 60 / 90 day outlook',
@@ -75,7 +75,7 @@ export default function PriDashboard() {
               PRI module dashboard
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-neutral-600 dark:text-zinc-400">
-              Advanced EPC project risk prediction and early warning — identify schedule, cost, engineering,
+              Advanced EPC project risk prediction and early warning identify schedule, cost, engineering,
               procurement, construction, commissioning, contract, vendor, and HSE risks before they impact
               oil & gas, LNG, refinery, petrochemical, offshore, power, and industrial projects.
             </p>
@@ -85,7 +85,7 @@ export default function PriDashboard() {
               to={PRI_WORKSPACE}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-orange-600 px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
             >
-              <Sparkles className="h-4 w-4" aria-hidden />
+              <MessageSquare className="h-4 w-4" aria-hidden />
               Open risk workspace
               <ArrowUpRight className="h-4 w-4" aria-hidden />
             </Link>

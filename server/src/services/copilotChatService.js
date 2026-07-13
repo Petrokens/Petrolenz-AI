@@ -1,21 +1,17 @@
 const { completeChat } = require('./aiOrchestrator');
-const { toPlainChatText } = require('../utils/plainChatText');
-
-const DEFAULT_MAX_OUTPUT_CHARS = 12000;
 
 function truncateText(text, maxChars) {
   const value = String(text || '');
-  if (value.length <= maxChars) return value;
-  return `${value.slice(0, maxChars)}\n\n[Content truncated — ${value.length} chars total.]`;
+  const limit = Number(maxChars);
+  if (!Number.isFinite(limit) || limit <= 0 || value.length <= limit) return value;
+  return value.slice(0, limit);
 }
 
 function buildInput({ systemPrompt, conversationHistory, prompt, content, contentLimit }) {
   const parts = [];
 
   if (systemPrompt) {
-    parts.push(
-      `${systemPrompt}\n\nAlways reply in plain professional prose. Never use markdown, asterisks, bold, bullets, or code fences.`,
-    );
+    parts.push(String(systemPrompt).trim());
   }
 
   if (Array.isArray(conversationHistory) && conversationHistory.length) {
@@ -42,7 +38,8 @@ function buildInput({ systemPrompt, conversationHistory, prompt, content, conten
 }
 
 /**
- * Copilot chat — OpenAI → Groq → demo response (never fails on provider outage).
+ * Copilot chat for ECI / PCI / PRI — OpenAI only (OPENAI_API_KEY / OPENAI_MODEL).
+ * Preserves markdown structure for readable UI rendering.
  */
 async function generateCopilotChat({
   prompt,
@@ -64,9 +61,13 @@ async function generateCopilotChat({
     throw new Error('Prompt is required.');
   }
 
-  const { text, provider, model } = await completeChat({ input, prompt });
-  const maxChars = Number(maxTokens) > 0 ? Number(maxTokens) * 4 : DEFAULT_MAX_OUTPUT_CHARS;
-  const trimmed = truncateText(toPlainChatText(text), maxChars);
+  const { text, provider, model } = await completeChat({ input });
+  const maxChars = Number(maxTokens) > 0 ? Number(maxTokens) * 4 : 0;
+  const plain = String(text || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\n*\[Content truncated[^\]]*\]\s*/gi, '')
+    .trim();
+  const trimmed = maxChars > 0 ? truncateText(plain, maxChars) : plain;
 
   return { text: trimmed, provider, model };
 }

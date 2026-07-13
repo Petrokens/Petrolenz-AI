@@ -26,8 +26,8 @@ const SOLUTIONS_MODULES = [
   { abbr: 'CDI', label: 'Cross-document consistency' },
   { abbr: 'EDI', label: 'Engineering decisions' },
   { abbr: 'TEI', label: 'Technical evaluation' },
-  { abbr: 'RII', label: 'Revision impact' },
   { abbr: 'CRI', label: 'Construction review' },
+  { abbr: 'RII', label: 'Revision impact' },
   { abbr: 'PRI', label: 'Project risk' },
   { abbr: 'PCI', label: 'Project controls' },
 ];

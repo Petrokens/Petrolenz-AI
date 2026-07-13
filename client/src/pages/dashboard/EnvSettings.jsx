@@ -15,7 +15,7 @@ import {
   Server,
   Shield,
   Sliders,
-  Sparkles,
+  KeyRound,
   XCircle,
 } from 'lucide-react';
 import { API_BASE_URL } from '@/config';
@@ -23,7 +23,7 @@ import { fetchSystemHealth } from '@/services/systemStatusService';
 import { MAIN_SYSTEM_STATUS } from '@/lib/dashboardPaths';
 
 function formatUptime(seconds) {
-  if (seconds == null || Number.isNaN(seconds)) return '—';
+  if (seconds == null || Number.isNaN(seconds)) return '';
   const d = Math.floor(seconds / 86400);
   const h = Math.floor((seconds % 86400) / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -69,7 +69,7 @@ function CopyField({ label, value }) {
       <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</p>
       <div className="mt-1 flex items-center gap-2">
         <code className="min-w-0 flex-1 truncate rounded-md bg-[#F2F6FF] px-2 py-1.5 text-xs text-gray-800 dark:bg-[#1e2438] dark:text-gray-200">
-          {value || '—'}
+          {value || ''}
         </code>
         <button
           type="button"
@@ -296,7 +296,7 @@ export default function EnvSettings() {
             <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-800 dark:text-amber-300" aria-hidden />
             <p>
               <span className="font-semibold">Secrets stay on the server.</span> Never put API keys or tokens in{' '}
-              <code className="rounded bg-amber-100/80 px-1 py-px text-xs dark:bg-black/20">VITE_*</code> variables —
+              <code className="rounded bg-amber-100/80 px-1 py-px text-xs dark:bg-black/20">VITE_*</code> variables -
               they are embedded in the browser bundle. This screen only shows safe flags and public build metadata.
             </p>
           </div>
@@ -335,7 +335,7 @@ export default function EnvSettings() {
                     <tr key={key} className="bg-white/80 dark:bg-gray-800/80">
                       <td className="px-3 py-2 font-mono text-gray-700 dark:text-gray-300">{key}</td>
                       <td className="px-3 py-2 font-mono text-gray-900 dark:text-gray-100">
-                        {String(import.meta.env[key] ?? '—')}
+                        {String(import.meta.env[key] ?? '')}
                       </td>
                     </tr>
                   ))}
@@ -345,7 +345,7 @@ export default function EnvSettings() {
             <p className="text-xs text-gray-500 dark:text-gray-400">
               API URL is set in{' '}
               <code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">src/config.js</code>{' '}
-              (<code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">API_URLS</code>) — development
+              (<code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">API_URLS</code>) development
               for <code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">npm run dev</code>, production
               for <code className="rounded bg-gray-100 px-1 py-0.5 dark:bg-gray-900">npm run build</code>.
             </p>
@@ -358,17 +358,17 @@ export default function EnvSettings() {
         >
           <dl className="grid gap-3 sm:grid-cols-2">
             <MetricCell label="Language" icon={Globe}>
-              {typeof navigator !== 'undefined' ? navigator.language : '—'}
+              {typeof navigator !== 'undefined' ? navigator.language : ''}
             </MetricCell>
             <MetricCell label="Viewport" icon={Server}>
               {typeof window !== 'undefined'
                 ? `${window.innerWidth}×${window.innerHeight}`
-                : '—'}
+                : ''}
             </MetricCell>
             <div className="sm:col-span-2">
               <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">User agent</p>
               <p className="mt-1 break-all font-mono text-xs leading-relaxed text-gray-800 dark:text-gray-200" title={ua}>
-                {uaShort || '—'}
+                {uaShort || ''}
               </p>
             </div>
           </dl>
@@ -376,7 +376,7 @@ export default function EnvSettings() {
 
         <EnvSection
           title="API server runtime"
-          description="Live payload from GET /health — same endpoint as System Status (session headers are sent when you are logged in)."
+          description="Live payload from GET /health same endpoint as System Status (session headers are sent when you are logged in)."
         >
           <div className="flex flex-col gap-3 border-b border-[#DCEBFF] pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-gray-600">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-400">
@@ -422,24 +422,24 @@ export default function EnvSettings() {
                 <span
                   className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${envBadgeClass(health.environment)}`}
                 >
-                  {health.environment || '—'}
+                  {health.environment || ''}
                 </span>
               </MetricCell>
               <MetricCell label="Process uptime" icon={Server}>
                 {formatUptime(health.uptimeSeconds)}
               </MetricCell>
               <MetricCell label="Node.js" icon={Server}>
-                <span className="font-mono text-xs">{health.runtime?.node ?? '—'}</span>
+                <span className="font-mono text-xs">{health.runtime?.node ?? ''}</span>
               </MetricCell>
-              <MetricCell label="PID" icon={Server}>{health.runtime?.pid ?? '—'}</MetricCell>
-              <MetricCell label="Platform" icon={Server}>{health.runtime?.platform ?? '—'}</MetricCell>
+              <MetricCell label="PID" icon={Server}>{health.runtime?.pid ?? ''}</MetricCell>
+              <MetricCell label="Platform" icon={Server}>{health.runtime?.platform ?? ''}</MetricCell>
               <MetricCell label="Memory (RSS)" icon={Server}>
-                {mem?.rss != null ? `${mem.rss} MB` : '—'}
+                {mem?.rss != null ? `${mem.rss} MB` : ''}
               </MetricCell>
               <MetricCell label="Heap used / total" icon={Server}>
                 {mem?.heapUsed != null && mem?.heapTotal != null
                   ? `${mem.heapUsed} / ${mem.heapTotal} MB`
-                  : '—'}
+                  : ''}
               </MetricCell>
               <MetricCell label="Database" icon={Database}>
                 {db?.ok ? (
@@ -453,7 +453,7 @@ export default function EnvSettings() {
                   </span>
                 )}
               </MetricCell>
-              <MetricCell label="OpenAI configured" icon={Sparkles}>
+              <MetricCell label="OpenAI configured" icon={KeyRound}>
                 {health.integrations?.openai ? (
                   <span className="text-emerald-700 dark:text-emerald-400">Yes (boolean flag)</span>
                 ) : (
@@ -513,7 +513,7 @@ export default function EnvSettings() {
             to={MAIN_SYSTEM_STATUS}
             className="inline-flex items-center gap-2 rounded-lg border border-[#DCEBFF] bg-[#F8FAFF] px-4 py-3 text-sm font-medium text-[#0B4D99] transition hover:bg-[#EEF4FF] dark:border-gray-600 dark:bg-[#1e2438] dark:text-blue-300 dark:hover:bg-[#252b45]"
           >
-            <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
+            <Server className="h-4 w-4 shrink-0" aria-hidden />
             Open System Status
           </Link>
         </EnvSection>

@@ -1,7 +1,7 @@
 import TbeTqRunner from './TbeTqRunner';
 import { TBE_REQUIRED_DOCUMENTS } from '../../config/tbeRequiredDocuments';
 
-/** Workspace page: generator only — no reference / how-it-works sections. */
+/** Workspace page: generator only no reference / how-it-works sections. */
 export default function TbeTqDashboard() {
   return (
     <div className="mx-auto w-full max-w-[min(100%,92rem)] pb-8">

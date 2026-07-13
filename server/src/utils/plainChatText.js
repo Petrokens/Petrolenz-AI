@@ -15,6 +15,7 @@ function toPlainChatText(text) {
   value = value.replace(/^[\t ]*[-*•]\s+/gm, '');
   value = value.replace(/^\d+\.\s+/gm, '');
   value = value.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  value = value.replace(/\n*\[Content truncated[^\]]*\]\s*/gi, '');
   value = value.replace(/\n{3,}/g, '\n\n');
 
   return value.trim();

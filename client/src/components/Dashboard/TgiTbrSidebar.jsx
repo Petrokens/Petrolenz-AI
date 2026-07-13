@@ -4,6 +4,7 @@ import { FileStack, Home, LayoutDashboard, Moon, Sun } from 'lucide-react';
 import { DASHBOARD_HUB, TBE_TQ_DASHBOARD, TBE_TQ_REPORTS } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
+import brandMark from '@/assets/Petrokens-favicon.png';
 
 const navClass = ({ isActive }) =>
   `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
@@ -43,13 +44,22 @@ export default function TgiTbrSidebar() {
   return (
     <aside id="app-sidebar" className="flex h-screen w-[15.5rem] shrink-0 flex-col border-r border-neutral-200/90 bg-white dark:border-zinc-800 dark:bg-zinc-950">
       <div className="border-b border-neutral-200/80 px-4 py-5 dark:border-zinc-800">
-        <div className="min-w-0 leading-tight">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-zinc-500">
-            {BRAND_EYEBROW}
-          </p>
-          <p className="truncate text-[15px] font-semibold tracking-tight text-neutral-900 dark:text-zinc-50">
-            TBE &amp; TQ
-          </p>
+        <div className="flex items-center gap-2">
+          <img
+            src={brandMark}
+            alt="Petrolenz"
+            className="h-8 w-8 shrink-0 rounded-lg border border-neutral-200 bg-white object-contain dark:border-zinc-700 dark:bg-zinc-900"
+            width={32}
+            height={32}
+          />
+          <div className="min-w-0 leading-tight">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-zinc-500">
+              {BRAND_EYEBROW}
+            </p>
+            <p className="truncate text-[15px] font-semibold tracking-tight text-neutral-900 dark:text-zinc-50">
+              TBE &amp; TQ
+            </p>
+          </div>
         </div>
       </div>
 

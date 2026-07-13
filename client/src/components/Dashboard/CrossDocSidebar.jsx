@@ -16,7 +16,7 @@ import {
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
-import logo from '@/assets/logo.png';
+import brandMark from '@/assets/Petrokens-favicon.png';
 
 const navClass = ({ isActive }) =>
   `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${
@@ -66,7 +66,13 @@ export default function CrossDocSidebar() {
     >
       <div className="border-b border-[#e5eaf2] px-4 py-4 dark:border-zinc-800">
         <div className="flex items-center gap-3">
-          <img src={logo} alt="" className="h-9 w-9 shrink-0 object-contain" width={36} height={36} />
+          <img
+            src={brandMark}
+            alt="Petrolenz"
+            className="h-9 w-9 shrink-0 rounded-xl border border-[#e5eaf2] bg-white object-contain dark:border-zinc-700 dark:bg-zinc-900"
+            width={36}
+            height={36}
+          />
           <div className="min-w-0 leading-tight">
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7a8794] dark:text-zinc-500">
               {BRAND_EYEBROW}

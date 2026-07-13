@@ -3,9 +3,10 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Loader2, Paperclip, Plus, Radar, Send, ShieldAlert, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import WorkspaceComposerDropdown from '@/components/Dashboard/WorkspaceComposerDropdown';
-import { PriHealthRadar, PriLookaheadStrip, PriModeStrip } from '@/components/Dashboard/PriWorkspacePanels';
 import { callOpenRouterAPI } from '@/api/openRouter';
+import ChatMessageContent from '@/components/Common/ChatMessageContent';
 import { priWorkspacePath } from '@/lib/dashboardPaths';
+import { typeAssistantReply } from '@/utils/typeAssistantReply';
 import {
   createPriSession,
   getActivePriSessionId,
@@ -14,7 +15,6 @@ import {
   setActivePriSessionId,
 } from '@/lib/priSessionStorage';
 import { extractTextFromFile } from '@/utils/documentClassifier';
-import { toPlainChatText } from '@/utils/plainChatText';
 import {
   PRI_ANALYSIS_MODES,
   PRI_MAX_ATTACHMENT_CHARS,
@@ -22,28 +22,30 @@ import {
   PRI_RISK_DOMAINS,
   PRI_SYSTEM_PROMPT,
   PRI_WELCOME_MESSAGE,
+  getPriCasualReply,
+  getPriResponseSizeGuidance,
 } from '@/config/priConfig';
 
 function buildModePrompt(modeId) {
   const hints = {
     health:
-      'Apply Project Health Assessment: Green/Amber/Red for Engineering, Procurement, Construction, Cost, Schedule, Commissioning.',
+      'Focus area: project health (Green/Amber/Red). Scale depth to the user question — do not force a full dashboard for a narrow ask.',
     'critical-path':
-      'Apply Critical Path Risk Analysis: critical/near-critical activities, float erosion, delayed approvals, long lead threats. Predict delay probability (Low/Medium/High/Critical).',
+      'Focus area: critical path risk and float. Scale depth to the user question.',
     engineering:
-      'Apply Engineering Risk Analysis: overdue deliverables, revision frequency, open comments, design immaturity, discipline bottlenecks → procurement/construction/startup impact.',
+      'Focus area: engineering risk. Scale depth to the user question.',
     procurement:
-      'Apply Procurement Risk Analysis: late vendor responses, long lead items, manufacturing/inspection/shipping risks → schedule and cost impact.',
+      'Focus area: procurement / long-lead risk. Scale depth to the user question.',
     construction:
-      'Apply Construction Risk Analysis: productivity shortfalls, resource/material shortages, access restrictions, permit delays → area completion and MC risks.',
+      'Focus area: construction risk. Scale depth to the user question.',
     commissioning:
-      'Apply Commissioning Risk Analysis: late subsystem handovers, punch list growth, vendor support gaps, incomplete documentation → startup readiness score.',
+      'Focus area: commissioning / startup readiness risk. Scale depth to the user question.',
     cascade:
-      'Apply Risk Cascade Analysis: for each major risk determine root cause, immediate impact, downstream impact, financial/schedule impact, probability, severity, mitigation.',
+      'Focus area: risk cascade (root cause → downstream impact → mitigation). Scale depth to the user question.',
     predictive:
-      'Apply Predictive Early Warning: 30-day, 60-day, 90-day risks, completion risks, startup risks, cost overrun risks, vendor failure risks.',
+      'Focus area: 30/60/90-day early warning. Scale depth to the user question.',
     executive:
-      'Apply Executive Risk Dashboard: health scores, top 20 risks table, risk cascade matrix, delay prediction, cost overrun forecast, management action plan.',
+      'Focus area: executive risk view. Use a full dashboard only if the user asked for broad/executive status; otherwise keep it concise.',
   };
   return hints[modeId] || '';
 }
@@ -65,12 +67,12 @@ export default function PriWorkspace() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const isBusy = loading || messages.some((m) => m.typing);
   const [attachments, setAttachments] = useState([]);
   const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const skipSaveRef = useRef(true);
 
-  const hasAnalysis = messages.some((m) => m.role === 'user');
   const domainLabel = PRI_RISK_DOMAINS.find((d) => d.id === domain)?.label || domain;
   const modeLabel = PRI_ANALYSIS_MODES.find((m) => m.id === mode)?.label || mode;
 
@@ -154,18 +156,31 @@ export default function PriWorkspace() {
 
   const handleSend = async () => {
     const question = input.trim();
-    if (!question || loading) return;
-
-    const modeHint = buildModePrompt(mode);
-    const contextPrefix = [`Project type: ${projectType}`, `Risk domain focus: ${domainLabel}`, modeHint]
-      .filter(Boolean)
-      .join('\n');
+    if (!question || isBusy) return;
 
     setMessages((prev) => [
       ...prev,
       { role: 'user', content: question, timestamp: new Date().toISOString() },
     ]);
     setInput('');
+
+    const casualReply = getPriCasualReply(question);
+    if (casualReply) {
+      await typeAssistantReply(setMessages, casualReply);
+      return;
+    }
+
+    const modeHint = buildModePrompt(mode);
+    const sizeHint = getPriResponseSizeGuidance(question);
+    const contextPrefix = [
+      `Project type: ${projectType}`,
+      `Risk domain focus: ${domainLabel}`,
+      modeHint,
+      sizeHint,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
     setLoading(true);
 
     try {
@@ -177,22 +192,18 @@ export default function PriWorkspace() {
       const responseText = await callOpenRouterAPI(enrichedPrompt, attachmentContext, null, {
         systemPrompt: PRI_SYSTEM_PROMPT,
         conversationHistory: buildConversationHistory(),
-        maxTokens: 3000,
       });
 
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: toPlainChatText(responseText), timestamp: new Date().toISOString() },
-      ]);
+      setLoading(false);
+      await typeAssistantReply(setMessages, responseText);
     } catch (err) {
+      setLoading(false);
       const msg = err?.message || 'Unable to get response right now.';
       toast.error(msg);
       setMessages((prev) => [
         ...prev,
         { role: 'assistant', content: `⚠️ ${msg}`, timestamp: new Date().toISOString() },
       ]);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -224,13 +235,13 @@ export default function PriWorkspace() {
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
       <main className="flex min-h-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-rose-200/50 bg-gradient-to-r from-[#1a0a0f]/95 via-[#2d1218]/95 to-[#1f0e14]/95 px-4 py-3 text-white sm:px-5">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-rose-200/50 bg-white/50 px-4 py-3 backdrop-blur-sm dark:border-rose-900/40 dark:bg-zinc-950/50 sm:px-5">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-rose-300">
+            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-rose-600 dark:text-rose-400">
               <Radar className="h-3.5 w-3.5 shrink-0" aria-hidden />
               Risk command center
             </p>
-            <p className="truncate text-sm text-rose-100/80">
+            <p className="truncate text-sm text-neutral-500 dark:text-zinc-500">
               {domainLabel} · {modeLabel} · {projectType}
             </p>
           </div>
@@ -238,7 +249,7 @@ export default function PriWorkspace() {
             <button
               type="button"
               onClick={startNewSession}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/15"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/80 px-3 py-1.5 text-xs font-medium text-rose-800 transition hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               New scan
@@ -246,20 +257,12 @@ export default function PriWorkspace() {
             <button
               type="button"
               onClick={clearSession}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-rose-100 transition hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white/80 px-3 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 dark:border-zinc-700 dark:bg-zinc-900/80 dark:text-zinc-400"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden />
               Clear
             </button>
           </div>
-        </div>
-
-        <div className="shrink-0 space-y-3 border-b border-rose-200/40 bg-rose-50/30 px-4 py-3 dark:border-rose-900/40 dark:bg-rose-950/20 sm:px-5">
-          <div className="grid gap-3 lg:grid-cols-2">
-            <PriHealthRadar hasAnalysis={hasAnalysis} />
-            <PriLookaheadStrip hasAnalysis={hasAnalysis} />
-          </div>
-          <PriModeStrip mode={mode} onModeChange={setMode} />
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5">
@@ -283,7 +286,7 @@ export default function PriWorkspace() {
                     'You'
                   )}
                 </p>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
+                <ChatMessageContent content={message.content} typing={Boolean(message.typing)} />
               </article>
             ))}
             {loading ? (
@@ -296,7 +299,7 @@ export default function PriWorkspace() {
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-rose-200/50 bg-[#0f0f12] px-4 py-4 sm:px-5">
+        <div className="shrink-0 border-t border-rose-200/50 bg-white/60 px-4 py-4 backdrop-blur-md dark:border-rose-900/40 dark:bg-zinc-950/70 sm:px-5">
           <div className="w-full">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <WorkspaceComposerDropdown
@@ -327,7 +330,7 @@ export default function PriWorkspace() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-rose-100 transition hover:border-rose-400/50 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:border-rose-300 hover:text-rose-800 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-300"
               >
                 <Paperclip className="h-3.5 w-3.5" aria-hidden />
                 {uploading ? 'Reading…' : attachments.length > 0 ? `${attachments.length} file(s)` : 'Evidence'}
@@ -343,15 +346,15 @@ export default function PriWorkspace() {
               />
             </div>
 
-            <div className="flex items-end gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
-              <span className="mb-3 ml-2 hidden font-mono text-xs text-rose-500/70 sm:inline">pri&gt;</span>
+            <div className="flex items-end gap-2 rounded-2xl border border-rose-200/80 bg-white p-2 shadow-lg ring-1 ring-rose-100/50 dark:border-rose-800/60 dark:bg-zinc-900 dark:ring-rose-900/30">
+              <span className="mb-3 ml-2 hidden font-mono text-xs text-rose-500/80 dark:text-rose-400/70 sm:inline">pri&gt;</span>
               <textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Run risk scan — top 20 risks, 90-day forecast, cascade on long-lead procurement…"
+                placeholder="Run risk scan top 20 risks, 90-day forecast, cascade on long-lead procurement…"
                 rows={1}
-                disabled={loading}
-                className="max-h-40 min-h-[2.75rem] flex-1 resize-none bg-transparent px-2 py-2.5 text-sm text-white outline-none placeholder:text-zinc-500 disabled:opacity-60"
+                disabled={isBusy}
+                className="max-h-40 min-h-[2.75rem] flex-1 resize-none bg-transparent px-2 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 disabled:opacity-60 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
@@ -363,11 +366,11 @@ export default function PriWorkspace() {
               <button
                 type="button"
                 onClick={() => void handleSend()}
-                disabled={loading || !input.trim()}
+                disabled={isBusy || !input.trim()}
                 className="mb-0.5 flex h-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-rose-600 to-orange-600 px-4 text-sm font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-40"
                 aria-label="Run scan"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </button>
             </div>
           </div>
