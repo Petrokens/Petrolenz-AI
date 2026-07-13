@@ -1,19 +1,16 @@
 import Process from './Process';
-import { getChecklistTitlesForDepartment } from './departmentChecklistData';
+import { getReadableDocumentTypesForDepartment } from './departmentChecklistData';
 
-const hvacDocumentTypes = getChecklistTitlesForDepartment('hvac');
+const documentTypes = getReadableDocumentTypesForDepartment('hvac');
 
 export default function Hvac() {
   return (
     <Process
       pageTitle="HVAC Document QA/QC"
-      pageDescription="Upload your HVAC engineering document and generate a structured QA/QC report."
-      documentTypes={hvacDocumentTypes}
-      initialLogs={[
-        'Petrolenz Engine v4.2 Ready',
-        'Awaiting HVAC project document upload.',
-      ]}
+      pageDescription="Upload HVAC engineering documents — OCR scanner extracts text from scans and drawings."
+      documentTypes={documentTypes}
+      initialLogs={['Petrolenz Engine v4.2 Ready', 'Awaiting HVAC project document upload.']}
+      reportCategory="hvac"
     />
   );
 }
-

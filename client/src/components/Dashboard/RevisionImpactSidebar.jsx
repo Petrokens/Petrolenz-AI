@@ -11,10 +11,10 @@ import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
 import brandMark from '@/assets/Petrokens-favicon.png';
 
 const navClass = ({ isActive }) =>
-  `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
+  `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${
     isActive
-      ? 'bg-gradient-to-r from-amber-700 to-amber-600 text-white shadow-sm dark:from-amber-600 dark:to-amber-500'
-      : 'text-neutral-600 hover:bg-amber-50/80 hover:text-amber-900 dark:text-zinc-400 dark:hover:bg-amber-950/40 dark:hover:text-amber-100'
+      ? 'bg-indigo-700 text-white shadow-sm dark:bg-indigo-600'
+      : 'text-[#4a5563] hover:bg-indigo-50 hover:text-indigo-900 dark:text-zinc-400 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-100'
   }`;
 
 export default function RevisionImpactSidebar() {
@@ -48,22 +48,22 @@ export default function RevisionImpactSidebar() {
   return (
     <aside
       id="app-sidebar"
-      className="flex h-screen w-[15.5rem] shrink-0 flex-col border-r border-amber-200/60 bg-gradient-to-b from-white via-amber-50/20 to-indigo-50/15 dark:border-amber-900/50 dark:from-zinc-950 dark:via-zinc-950 dark:to-indigo-950/20"
+      className="flex h-screen w-[15.5rem] shrink-0 flex-col border-r border-indigo-100 bg-white dark:border-indigo-900/40 dark:bg-zinc-950"
     >
-      <div className="border-b border-amber-100/80 px-4 py-5 dark:border-amber-900/40">
-        <div className="flex items-center gap-2">
+      <div className="border-b border-indigo-100 px-4 py-4 dark:border-indigo-900/40">
+        <div className="flex items-center gap-3">
           <img
             src={brandMark}
             alt="Petrolenz"
-            className="h-8 w-8 shrink-0 rounded-lg border border-neutral-200 bg-white object-contain dark:border-zinc-700 dark:bg-zinc-900"
-            width={32}
-            height={32}
+            className="h-9 w-9 shrink-0 rounded-xl border border-indigo-100 bg-white object-contain dark:border-zinc-700 dark:bg-zinc-900"
+            width={36}
+            height={36}
           />
           <div className="min-w-0 leading-tight">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700/80 dark:text-amber-400/90">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-indigo-700/70 dark:text-indigo-400/80">
               {BRAND_EYEBROW}
             </p>
-            <p className="truncate text-[14px] font-semibold tracking-tight text-neutral-900 dark:text-zinc-50">
+            <p className="truncate text-[13px] font-semibold text-[#0c2340] dark:text-zinc-50">
               Revision Impact
             </p>
           </div>
@@ -71,7 +71,7 @@ export default function RevisionImpactSidebar() {
       </div>
 
       <nav className="flex-1 space-y-0.5 px-3 py-4" aria-label="Revision impact analyzer">
-        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-800/50 dark:text-amber-500/70">
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-indigo-800/45 dark:text-indigo-500/60">
           Menu
         </p>
         <NavLink to={REVISION_IMPACT_DASHBOARD} end className={navClass}>
@@ -88,11 +88,11 @@ export default function RevisionImpactSidebar() {
         </NavLink>
       </nav>
 
-      <div className="border-t border-amber-100/80 p-3 dark:border-amber-900/40">
+      <div className="mt-auto border-t border-indigo-100 p-4 dark:border-indigo-900/40">
         <button
           type="button"
           onClick={toggleTheme}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-amber-200/80 bg-white/80 px-3 py-2 text-xs font-medium text-amber-900 transition hover:bg-amber-50 dark:border-amber-800 dark:bg-zinc-900/80 dark:text-amber-100 dark:hover:bg-amber-950/50"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-[#f8fafc] px-3 py-2 text-xs font-medium text-indigo-900 transition hover:bg-indigo-50 dark:border-indigo-800 dark:bg-zinc-900/50 dark:text-indigo-100 dark:hover:bg-indigo-950/40"
         >
           {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           {darkMode ? 'Light mode' : 'Dark mode'}

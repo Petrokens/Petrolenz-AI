@@ -819,3 +819,12 @@ export const getChecklistItemsForDepartment = (departmentKey) => {
 
 export const getChecklistTitlesForDepartment = (departmentKey) =>
   getChecklistItemsForDepartment(departmentKey).map((item) => item.title);
+
+/** Dropdown-friendly titles (strip trailing checklist suffixes). */
+export const getReadableDocumentTypesForDepartment = (departmentKey) =>
+  getChecklistTitlesForDepartment(departmentKey).map((t) =>
+    String(t)
+      .replace(/\s*[–-]\s*[^–-]*CHECKLIST\s*$/i, '')
+      .replace(/\s+CHECKLIST\s*$/i, '')
+      .trim(),
+  );

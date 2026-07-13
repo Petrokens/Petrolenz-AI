@@ -103,11 +103,11 @@ function FindingsPanel({ findings, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-900/50 p-4 sm:items-center">
       <div
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-teal-200/80 bg-white shadow-2xl dark:border-teal-800 dark:bg-zinc-950"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-teal-200 bg-white shadow-2xl dark:border-teal-800 dark:bg-zinc-950"
         role="dialog"
         aria-labelledby="findings-title"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-teal-100 bg-gradient-to-r from-teal-600 via-violet-600 to-rose-500 px-5 py-4 text-white dark:border-teal-900">
+        <div className="flex items-start justify-between gap-3 border-b border-teal-100 bg-teal-700 px-5 py-4 text-white dark:border-teal-900 dark:bg-teal-800">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/80">Review complete</p>
             <h2 id="findings-title" className="mt-0.5 text-lg font-bold sm:text-xl">
@@ -149,7 +149,7 @@ function FindingsPanel({ findings, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl bg-gradient-to-r from-teal-600 to-violet-600 py-3 text-sm font-bold text-white hover:from-teal-500 hover:to-violet-500"
+            className="w-full rounded-xl bg-teal-700 py-3 text-sm font-bold text-white hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-500"
           >
             Close preview
           </button>
@@ -299,25 +299,25 @@ export default function ConstructabilityWorkspace() {
 
   return (
     <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-6 pb-10">
-      <section className="overflow-hidden rounded-2xl border border-teal-200/70 bg-white shadow-lg dark:border-teal-900/50 dark:bg-zinc-950">
-        <div className="relative border-b border-teal-100/80 px-5 py-5 dark:border-teal-900/40 sm:px-7 sm:py-6">
+      <section className="overflow-hidden rounded-2xl border border-teal-200/80 bg-white shadow-sm dark:border-teal-900/50 dark:bg-zinc-950">
+        <div className="relative border-b border-teal-100 px-5 py-5 dark:border-teal-900/40 sm:px-7 sm:py-6">
           <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-teal-500/[0.06] via-violet-500/[0.04] to-rose-500/[0.05] dark:from-teal-600/10 dark:via-violet-600/10 dark:to-rose-600/10"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-teal-500/[0.07] via-transparent to-cyan-500/[0.04] dark:from-teal-600/10 dark:to-cyan-900/10"
             aria-hidden
           />
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 via-violet-600 to-rose-500 text-white shadow-md">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm dark:bg-teal-600">
                 <HardHat className="h-6 w-6" aria-hidden />
               </span>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-zinc-50 sm:text-3xl">
+                <h1 className="text-2xl font-bold tracking-tight text-[#0c2340] dark:text-zinc-50 sm:text-3xl">
                   Constructability Review
                 </h1>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <span className="rounded-full border border-violet-300/60 bg-violet-50 px-3 py-1 text-[11px] font-semibold text-violet-800 dark:border-violet-700 dark:bg-violet-950/50 dark:text-violet-200">
+              <span className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-[11px] font-semibold text-teal-800 dark:border-teal-700 dark:bg-teal-950/50 dark:text-teal-200">
                 {enabledChecks.length} modules selected
               </span>
             </div>
@@ -325,7 +325,7 @@ export default function ConstructabilityWorkspace() {
         </div>
 
         <div
-          className="border-b border-neutral-200/80 bg-gradient-to-r from-teal-50/50 via-white to-violet-50/40 px-4 py-3 dark:border-zinc-800 dark:from-teal-950/20 dark:via-zinc-950 dark:to-violet-950/20 sm:px-6"
+          className="border-b border-neutral-200/80 bg-teal-50/40 px-4 py-3 dark:border-zinc-800 dark:bg-teal-950/15 sm:px-6"
           aria-label="Constructability workflow progress"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -361,9 +361,9 @@ export default function ConstructabilityWorkspace() {
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       done
-                        ? 'w-full bg-gradient-to-r from-teal-500 to-emerald-500'
+                        ? 'w-full bg-teal-600'
                         : active
-                          ? 'w-full bg-gradient-to-r from-violet-500 to-rose-500 motion-safe:animate-pulse'
+                          ? 'w-full bg-cyan-500 motion-safe:animate-pulse'
                           : 'w-0'
                     }`}
                   />
@@ -454,7 +454,7 @@ export default function ConstructabilityWorkspace() {
               onDrop={onDrop}
               className={`flex min-h-[14rem] flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-8 text-center transition sm:min-h-[16rem] ${
                 dragOver
-                  ? 'border-violet-500 bg-violet-50/80 dark:border-violet-400 dark:bg-violet-950/40'
+                  ? 'border-teal-500 bg-teal-50 dark:border-teal-400 dark:bg-teal-950/40'
                   : 'border-teal-300/80 bg-teal-50/30 dark:border-teal-700 dark:bg-teal-950/20'
               }`}
             >
@@ -476,7 +476,7 @@ export default function ConstructabilityWorkspace() {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-teal-600 to-violet-600 px-5 py-2.5 text-sm font-bold text-white shadow-md hover:from-teal-500 hover:to-violet-500"
+                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-500"
               >
                 <FileUp className="h-4 w-4" aria-hidden />
                 Browse files
@@ -523,7 +523,7 @@ export default function ConstructabilityWorkspace() {
                         onClick={() => toggleCheck(m.id)}
                         className={`flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition ${
                           on
-                            ? 'border-teal-400/60 bg-gradient-to-r from-teal-50/80 to-violet-50/50 dark:border-teal-700 dark:from-teal-950/30 dark:to-violet-950/20'
+                            ? 'border-teal-400/70 bg-teal-50/80 dark:border-teal-700 dark:bg-teal-950/30'
                             : 'border-neutral-200 bg-white opacity-60 dark:border-zinc-700 dark:bg-zinc-900'
                         }`}
                       >
@@ -558,7 +558,7 @@ export default function ConstructabilityWorkspace() {
               type="button"
               onClick={runReview}
               disabled={!canRun}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 via-violet-600 to-rose-500 px-5 py-4 text-base font-bold text-white shadow-lg shadow-teal-900/20 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-4 text-base font-bold text-white shadow-sm transition hover:bg-teal-600 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-teal-600 dark:hover:bg-teal-500"
             >
               {running ? (
                 <>
@@ -592,7 +592,7 @@ export default function ConstructabilityWorkspace() {
                 </button>
                 <Link
                   to={CONSTRUCTABILITY_REPORTS}
-                  className="text-center text-xs font-semibold text-violet-700 hover:underline dark:text-violet-300"
+                  className="text-center text-xs font-semibold text-teal-700 hover:underline dark:text-teal-300"
                 >
                   Open stored reviews
                 </Link>
@@ -616,7 +616,7 @@ export default function ConstructabilityWorkspace() {
       ) : null}
 
       {report?.report_markdown ? (
-        <section className="rounded-2xl border border-teal-200/70 bg-white p-5 shadow-lg dark:border-teal-900/50 dark:bg-zinc-950 sm:p-7">
+        <section className="rounded-2xl border border-teal-200/80 bg-white p-5 shadow-sm dark:border-teal-900/50 dark:bg-zinc-950 sm:p-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-neutral-900 dark:text-zinc-50">Full constructability report</h2>
             <button

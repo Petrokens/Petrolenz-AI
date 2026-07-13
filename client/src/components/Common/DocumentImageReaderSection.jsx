@@ -1,10 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  Box,
+  Calculator,
   ChevronLeft,
   ChevronRight,
   Eye,
   EyeOff,
+  FileImage,
   Layers,
   Loader2,
   ScanLine,
@@ -20,6 +23,8 @@ function configurePdfWorker(pdfjsLib) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${v}/build/pdf.worker.min.mjs`;
   }
 }
+
+const IMAGE_EXT_RE = /\.(png|jpe?g|webp|tif{1,2}|gif|bmp)$/i;
 
 /**
  * Page for trace linking. Prefer the engine prefix "Reading page X/Y" in the head of the line only.
@@ -47,9 +52,9 @@ function buildLiveEvents(logs) {
   for (const raw of logs) {
     const line = String(raw || '').trim();
     if (!line) continue;
-    const cleaned = line.replace(/^\[main\]\s*/i, '').trim();
+    const cleaned = line.replace(/^\[(?:main|support)(?:\s+\d+)?\]\s*/i, '').trim();
     if (
-      !/OCR|raster|canvas|Drawing|drawing|vision|extracted|PDF opened|Total pages|Reading page|pipeline|Page \d+/i.test(
+      !/OCR|raster|canvas|Drawing|drawing|vision|extracted|PDF opened|Image package|Total pages|Reading page|pipeline|Page \d+|3D design|calculation|document image|engineering package|engineering analysis/i.test(
         cleaned,
       )
     ) {
@@ -57,9 +62,13 @@ function buildLiveEvents(logs) {
     }
     let category = 'meta';
     if (/reading page/i.test(cleaned)) category = 'reading';
+    else if (/3D design/i.test(cleaned)) category = 'design3d';
+    else if (/calculation/i.test(cleaned)) category = 'calculation';
+    else if (/document image/i.test(cleaned)) category = 'documentImage';
     else if (/OCR/i.test(cleaned)) category = 'ocr';
-    else if (/drawing|vision|Drawing analysis/i.test(cleaned)) category = 'drawing';
-    else if (/raster|canvas/i.test(cleaned)) category = 'raster';
+    else if (/drawing|vision|engineering (package |vision )?analysis|Engineering analysis/i.test(cleaned)) {
+      category = 'drawing';
+    } else if (/raster|canvas/i.test(cleaned)) category = 'raster';
 
     out.push({
       text: cleaned,
@@ -68,6 +77,24 @@ function buildLiveEvents(logs) {
     });
   }
   return out;
+}
+
+function buildPackageStats(liveEvents) {
+  const stats = {
+    ocr: 0,
+    documentImage: 0,
+    drawing: 0,
+    design3d: 0,
+    calculation: 0,
+  };
+  for (const ev of liveEvents) {
+    if (ev.category === 'ocr' && /OCR extracted|OCR on/i.test(ev.text)) stats.ocr += 1;
+    if (ev.category === 'documentImage' && /completed/i.test(ev.text)) stats.documentImage += 1;
+    if (ev.category === 'drawing' && /completed/i.test(ev.text)) stats.drawing += 1;
+    if (ev.category === 'design3d' && /completed/i.test(ev.text)) stats.design3d += 1;
+    if (ev.category === 'calculation' && /completed/i.test(ev.text)) stats.calculation += 1;
+  }
+  return stats;
 }
 
 const categoryStyles = {
@@ -81,10 +108,25 @@ const categoryStyles = {
     iconWrap: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
     Icon: ScanLine,
   },
+  documentImage: {
+    border: 'border-l-sky-500',
+    iconWrap: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+    Icon: FileImage,
+  },
   drawing: {
     border: 'border-l-violet-500',
     iconWrap: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
     Icon: PenTool,
+  },
+  design3d: {
+    border: 'border-l-indigo-500',
+    iconWrap: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300',
+    Icon: Box,
+  },
+  calculation: {
+    border: 'border-l-orange-500',
+    iconWrap: 'bg-orange-500/15 text-orange-800 dark:text-orange-300',
+    Icon: Calculator,
   },
   raster: {
     border: 'border-l-amber-500',
@@ -99,7 +141,7 @@ const categoryStyles = {
 };
 
 /**
- * Split view: PDF page + live OCR / drawing / raster trace with icons and motion.
+ * Split view: PDF/image page + live OCR / drawing / 3D / calculation trace.
  */
 export default function DocumentImageReaderSection({
   mainDocument,
@@ -114,14 +156,18 @@ export default function DocumentImageReaderSection({
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState('');
   const [renderError, setRenderError] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const [liveFollow, setLiveFollow] = useState(true);
   const [linkPageFromLogs, setLinkPageFromLogs] = useState(true);
   const canvasRef = useRef(null);
   const renderTaskRef = useRef(null);
   const timelineRef = useRef(null);
 
-  const isPdf = Boolean(mainDocument?.name?.toLowerCase().endsWith('.pdf'));
+  const fileName = mainDocument?.name || '';
+  const isPdf = Boolean(fileName.toLowerCase().endsWith('.pdf'));
+  const isImage = Boolean(IMAGE_EXT_RE.test(fileName));
   const liveEvents = useMemo(() => buildLiveEvents(logs), [logs]);
+  const packageStats = useMemo(() => buildPackageStats(liveEvents), [liveEvents]);
   const lastLiveLine = liveEvents.length ? liveEvents[liveEvents.length - 1] : null;
 
   /** Server finished reading the file (PDF OCR path or other parsers). LLM report may still be running. */
@@ -159,13 +205,32 @@ export default function DocumentImageReaderSection({
   }, [liveEvents.length, liveFollow]);
 
   useEffect(() => {
+    if (!isImage || !mainDocument) {
+      setImageUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return '';
+      });
+      return undefined;
+    }
+    const url = URL.createObjectURL(mainDocument);
+    setImageUrl(url);
+    setNumPages(1);
+    setPageNum(1);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [mainDocument, isImage]);
+
+  useEffect(() => {
     if (!isPdf || !mainDocument) {
       setPdfDoc((prev) => {
         prev?.destroy?.().catch(() => {});
         return null;
       });
-      setNumPages(0);
-      setPageNum(1);
+      if (!isImage) {
+        setNumPages(0);
+        setPageNum(1);
+      }
       setPdfError('');
       return undefined;
     }
@@ -207,7 +272,7 @@ export default function DocumentImageReaderSection({
     return () => {
       cancelled = true;
     };
-  }, [mainDocument, isPdf]);
+  }, [mainDocument, isPdf, isImage]);
 
   const safePage = Math.min(Math.max(1, pageNum), Math.max(1, numPages));
 
@@ -274,17 +339,62 @@ export default function DocumentImageReaderSection({
     });
   }, [numPages]);
 
+  const packageChips = [
+    { key: 'ocr', label: 'OCR text', count: packageStats.ocr, Icon: ScanLine, tone: 'text-emerald-700 bg-emerald-500/10 border-emerald-500/30' },
+    {
+      key: 'documentImage',
+      label: 'Document images',
+      count: packageStats.documentImage,
+      Icon: FileImage,
+      tone: 'text-sky-700 bg-sky-500/10 border-sky-500/30',
+    },
+    {
+      key: 'drawing',
+      label: 'Drawings',
+      count: packageStats.drawing,
+      Icon: PenTool,
+      tone: 'text-violet-700 bg-violet-500/10 border-violet-500/30',
+    },
+    {
+      key: 'design3d',
+      label: '3D design',
+      count: packageStats.design3d,
+      Icon: Box,
+      tone: 'text-indigo-700 bg-indigo-500/10 border-indigo-500/30',
+    },
+    {
+      key: 'calculation',
+      label: 'Calculations',
+      count: packageStats.calculation,
+      Icon: Calculator,
+      tone: 'text-orange-800 bg-orange-500/10 border-orange-500/30',
+    },
+  ];
+
   return (
     <section className="rounded-2xl border border-[#c4d2f0] bg-white p-4 shadow-sm dark:border-[#202a57] dark:bg-[#0d1431] md:p-5">
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-[#0f1d44] dark:text-[#e9edff] md:text-lg">
-            Image reading &amp; extractor analysis
+            Engineering OCR package scanner
           </h2>
           <p className="mt-0.5 text-xs text-[#5d6f9d] dark:text-[#9aa8d6] md:text-sm">
-            Page preview stays in sync with the live trace: each line is OCR, raster, or drawing analysis as the engine
-            runs. Use zoom icons to inspect the sheet; click a line to jump to that page.
+            Live extraction via PaddleOCR / Tesseract for scanned document images, 2D drawings, 3D design views, and
+            calculation sheets. Preview stays synced with the OCR / vision trace.
           </p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {packageChips.map(({ key, label, count, Icon, tone }) => (
+            <span
+              key={key}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium ${tone} dark:border-opacity-40`}
+              title={`${label} pages analyzed`}
+            >
+              <Icon size={12} aria-hidden />
+              {label}
+              <span className="tabular-nums opacity-80">{count}</span>
+            </span>
+          ))}
         </div>
       </div>
 
@@ -292,11 +402,64 @@ export default function DocumentImageReaderSection({
         {/* Page / canvas */}
         <div className="lg:col-span-7">
           <div className="rounded-xl border border-[#d5e0f5] bg-[#f6f9ff] dark:border-[#2a3460] dark:bg-[#080d22]">
-            {!isPdf ? (
+            {!isPdf && !isImage ? (
               <div className="p-8 text-center text-sm text-[#5d6f9d] dark:text-[#9aa8d6]">
-                Upload a <strong className="text-[#2d4f8f] dark:text-[#c9d4f8]">PDF</strong> to mirror pages with the
-                extraction trace. Other formats are still processed on the server.
+                Upload a <strong className="text-[#2d4f8f] dark:text-[#c9d4f8]">PDF</strong> or{' '}
+                <strong className="text-[#2d4f8f] dark:text-[#c9d4f8]">image</strong> (PNG / JPG / WEBP / TIFF) to mirror
+                pages with the extraction trace. Other formats are still processed on the server.
               </div>
+            ) : isImage ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d5e0f5] px-2 py-2 dark:border-[#2a3460] sm:px-3">
+                  <span className="min-w-[6.5rem] text-center text-xs font-semibold text-[#35508a] dark:text-[#d2d9f8]">
+                    Document image · Page 1 / 1
+                  </span>
+                  <div className="flex items-center gap-1 rounded-lg border border-[#c4d2f0] bg-white/80 px-1 dark:border-[#2f3d6d] dark:bg-[#0d1431]/80">
+                    <button
+                      type="button"
+                      onClick={() => setScale((s) => Math.max(0.75, Math.round((s - 0.12) * 100) / 100))}
+                      className="rounded-md p-2 text-[#35508a] hover:bg-[#e8f0ff] dark:text-[#c9d4f8] dark:hover:bg-[#182553]"
+                      aria-label="Zoom out"
+                      title="Zoom out"
+                    >
+                      <ZoomOut size={18} />
+                    </button>
+                    <span className="min-w-[3rem] text-center text-[11px] font-medium tabular-nums text-[#627ab1] dark:text-[#93a2d2]">
+                      {Math.round(scale * 100)}%
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setScale((s) => Math.min(2.5, Math.round((s + 0.12) * 100) / 100))}
+                      className="rounded-md p-2 text-[#35508a] hover:bg-[#e8f0ff] dark:text-[#c9d4f8] dark:hover:bg-[#182553]"
+                      aria-label="Zoom in"
+                      title="Zoom in"
+                    >
+                      <ZoomIn size={18} />
+                    </button>
+                  </div>
+                </div>
+                <div className="relative max-h-[min(62vh,520px)] overflow-auto p-2 sm:p-3 md:p-4">
+                  <div className="relative mx-auto inline-block max-w-full rounded-lg border border-[#c4d2f0] bg-white shadow-inner dark:border-[#2a3460] dark:bg-[#0a1028]">
+                    {imageUrl ? (
+                      <img
+                        src={imageUrl}
+                        alt={fileName || 'Engineering document image'}
+                        className="mx-auto block max-w-full"
+                        style={{ transform: `scale(${scale})`, transformOrigin: 'top center' }}
+                      />
+                    ) : null}
+                    {showPdfLiveScan ? (
+                      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-lg" aria-hidden>
+                        <div
+                          className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-blue-400/25 via-cyan-400/15 to-transparent"
+                          style={{ animation: 'live-scan 2.6s ease-in-out infinite' }}
+                        />
+                        <div className="absolute inset-0 rounded-lg ring-1 ring-inset ring-blue-500/20 motion-safe:animate-pulse" />
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              </>
             ) : pdfLoading ? (
               <div className="flex items-center justify-center gap-2 p-12 text-sm text-[#5d6f9d] dark:text-[#9aa8d6]">
                 <Loader2 className="animate-spin" size={18} />
@@ -385,7 +548,7 @@ export default function DocumentImageReaderSection({
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#627ab1] dark:text-[#93a2d2]">
               <Eye size={14} className="text-blue-600 dark:text-blue-400" aria-hidden />
-              Live extraction trace
+              Live package trace
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <button
@@ -426,16 +589,16 @@ export default function DocumentImageReaderSection({
                 {isGenerating && !textExtractionDone ? (
                   <span className="inline-flex items-center gap-2">
                     <Loader2 className="animate-spin" size={16} />
-                    Waiting for OCR / raster / drawing lines from the engine…
+                    Waiting for OCR / document image / 3D / calculation lines…
                   </span>
                 ) : isGenerating && textExtractionDone ? (
                   workflow === 'tbe_tq'
                     ? 'Document text extracted. Finishing TBE & TQ report…'
                     : 'Document text extracted. Finishing QA/QC report…'
                 ) : workflow === 'tbe_tq' ? (
-                  'Run TBE & TQ analysis to stream line-by-line extraction activity here.'
+                  'Run TBE & TQ analysis to stream package OCR activity here.'
                 ) : (
-                  'Run QA/QC analysis to stream line-by-line extraction activity here.'
+                  'Run QA/QC analysis to stream OCR for document images, 3D design views, and calculations.'
                 )}
               </div>
             ) : (

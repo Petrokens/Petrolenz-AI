@@ -58,14 +58,14 @@ function formatBytes(n) {
 }
 
 function WorkflowStepCard({ step, index, total, done, active, running }) {
-  const grad = STEP_COLOR[step.color] || STEP_COLOR.amber;
+  const grad = STEP_COLOR[step.color] || STEP_COLOR.indigo;
   return (
     <div
       className={`relative flex min-h-[4.5rem] flex-col rounded-lg border px-2 py-2 text-center transition sm:min-h-[5rem] ${
         done
           ? 'border-emerald-300/60 bg-emerald-50/50 dark:border-emerald-700/50 dark:bg-emerald-950/25'
           : active
-            ? 'border-amber-400/70 bg-white shadow-sm ring-2 ring-amber-500/20 dark:border-amber-600 dark:bg-zinc-900'
+            ? 'border-indigo-400/70 bg-white shadow-sm ring-2 ring-indigo-500/20 dark:border-indigo-600 dark:bg-zinc-900'
             : 'border-neutral-200/80 bg-white/60 dark:border-zinc-700 dark:bg-zinc-900/40'
       }`}
     >
@@ -94,11 +94,11 @@ function ImpactReportPanel({ changes, deliverables, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-900/50 p-4 sm:items-center">
       <div
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-amber-200/80 bg-white shadow-2xl dark:border-amber-800 dark:bg-zinc-950"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-2xl dark:border-indigo-800 dark:bg-zinc-950"
         role="dialog"
         aria-labelledby="impact-report-title"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-amber-100 bg-gradient-to-r from-amber-600 via-orange-500 to-indigo-600 px-5 py-4 text-white dark:border-amber-900">
+        <div className="flex items-start justify-between gap-3 border-b border-indigo-100 bg-indigo-700 px-5 py-4 text-white dark:border-indigo-900 dark:bg-indigo-800">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/80">Analysis complete</p>
             <h2 id="impact-report-title" className="mt-0.5 text-lg font-bold sm:text-xl">
@@ -179,7 +179,7 @@ function ImpactReportPanel({ changes, deliverables, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl bg-gradient-to-r from-amber-600 to-indigo-600 py-3 text-sm font-bold text-white hover:brightness-105"
+            className="w-full rounded-xl bg-indigo-700 py-3 text-sm font-bold text-white hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500"
           >
             Close report
           </button>
@@ -192,11 +192,11 @@ function ImpactReportPanel({ changes, deliverables, onClose }) {
 function UploadZone({ label, sublabel, file, onPick, inputRef, accent }) {
   const border =
     accent === 'baseline'
-      ? 'border-amber-300/80 bg-amber-50/30 dark:border-amber-700 dark:bg-amber-950/20'
+      ? 'border-slate-300/90 bg-slate-50/50 dark:border-slate-600 dark:bg-slate-950/30'
       : 'border-indigo-300/80 bg-indigo-50/30 dark:border-indigo-700 dark:bg-indigo-950/20';
   return (
     <div className={`flex min-h-[10rem] flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 text-center ${border}`}>
-      <FileUp className={`mb-2 h-8 w-8 ${accent === 'baseline' ? 'text-amber-600 dark:text-amber-400' : 'text-indigo-600 dark:text-indigo-400'}`} aria-hidden />
+      <FileUp className={`mb-2 h-8 w-8 ${accent === 'baseline' ? 'text-slate-600 dark:text-slate-400' : 'text-indigo-600 dark:text-indigo-400'}`} aria-hidden />
       <span className="text-sm font-semibold text-neutral-800 dark:text-zinc-100">{label}</span>
       <span className="mt-1 text-xs text-neutral-500 dark:text-zinc-500">{sublabel}</span>
       <input ref={inputRef} type="file" className="sr-only" onChange={(e) => onPick(e.target.files?.[0] || null)} />
@@ -205,8 +205,8 @@ function UploadZone({ label, sublabel, file, onPick, inputRef, accent }) {
         onClick={() => inputRef.current?.click()}
         className={`mt-3 rounded-lg px-4 py-2 text-xs font-bold text-white ${
           accent === 'baseline'
-            ? 'bg-amber-600 hover:bg-amber-500'
-            : 'bg-indigo-600 hover:bg-indigo-500'
+            ? 'bg-slate-700 hover:bg-slate-600'
+            : 'bg-indigo-700 hover:bg-indigo-600'
         }`}
       >
         Browse file
@@ -351,25 +351,25 @@ export default function RevisionImpactWorkspace() {
 
   return (
     <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-6 pb-10">
-      <section className="overflow-hidden rounded-2xl border border-amber-200/70 bg-white shadow-lg dark:border-amber-900/50 dark:bg-zinc-950">
-        <div className="relative border-b border-amber-100/80 px-5 py-5 dark:border-amber-900/40 sm:px-7 sm:py-6">
+      <section className="overflow-hidden rounded-2xl border border-indigo-200/80 bg-white shadow-sm dark:border-indigo-900/50 dark:bg-zinc-950">
+        <div className="relative border-b border-indigo-100 px-5 py-5 dark:border-indigo-900/40 sm:px-7 sm:py-6">
           <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-amber-500/[0.06] via-orange-500/[0.04] to-indigo-500/[0.05] dark:from-amber-600/10 dark:via-orange-600/10 dark:to-indigo-600/10"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-500/[0.07] via-transparent to-slate-500/[0.04] dark:from-indigo-600/10 dark:to-slate-900/10"
             aria-hidden
           />
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-600 via-orange-500 to-indigo-600 text-white shadow-md">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-700 text-white shadow-sm dark:bg-indigo-600">
                 <FileDiff className="h-6 w-6" aria-hidden />
               </span>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-zinc-50 sm:text-3xl">
+                <h1 className="text-2xl font-bold tracking-tight text-[#0c2340] dark:text-zinc-50 sm:text-3xl">
                   Revision Impact Analyzer
                 </h1>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <span className="rounded-full border border-indigo-300/60 bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-800 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200">
+              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-800 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200">
                 {enabledDisciplines.length} disciplines selected
               </span>
             </div>
@@ -377,7 +377,7 @@ export default function RevisionImpactWorkspace() {
         </div>
 
         <div
-          className="border-b border-neutral-200/80 bg-gradient-to-r from-amber-50/50 via-white to-indigo-50/40 px-4 py-3 dark:border-zinc-800 dark:from-amber-950/20 dark:via-zinc-950 dark:to-indigo-950/20 sm:px-6"
+          className="border-b border-neutral-200/80 bg-indigo-50/40 px-4 py-3 dark:border-zinc-800 dark:bg-indigo-950/15 sm:px-6"
           aria-label="Revision impact workflow progress"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -400,9 +400,9 @@ export default function RevisionImpactWorkspace() {
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       done
-                        ? 'w-full bg-gradient-to-r from-amber-500 to-emerald-500'
+                        ? 'w-full bg-indigo-600'
                         : active
-                          ? 'w-full bg-gradient-to-r from-orange-500 to-indigo-500 motion-safe:animate-pulse'
+                          ? 'w-full bg-sky-500 motion-safe:animate-pulse'
                           : 'w-0'
                     }`}
                   />
@@ -435,7 +435,7 @@ export default function RevisionImpactWorkspace() {
               <select
                 value={comparisonMode}
                 onChange={(e) => setComparisonMode(e.target.value)}
-                className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm font-medium shadow-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-amber-800 dark:bg-zinc-900 dark:text-zinc-100"
+                className="rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-medium shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-indigo-800 dark:bg-zinc-900 dark:text-zinc-100"
               >
                 {REVISION_COMPARISON_MODES.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -509,7 +509,7 @@ export default function RevisionImpactWorkspace() {
                         onClick={() => toggleDiscipline(d.id)}
                         className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                           on
-                            ? 'border-amber-400/60 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100'
+                            ? 'border-indigo-400/70 bg-indigo-50 text-indigo-900 dark:border-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-100'
                             : 'border-neutral-200 bg-white text-neutral-500 opacity-60 dark:border-zinc-700 dark:bg-zinc-900'
                         }`}
                       >
@@ -533,7 +533,7 @@ export default function RevisionImpactWorkspace() {
               type="button"
               onClick={runAnalysis}
               disabled={!canRun}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-600 via-orange-500 to-indigo-600 px-5 py-4 text-base font-bold text-white shadow-lg shadow-amber-900/20 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 px-5 py-4 text-base font-bold text-white shadow-sm transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-indigo-600 dark:hover:bg-indigo-500"
             >
               {running ? (
                 <>
@@ -560,7 +560,7 @@ export default function RevisionImpactWorkspace() {
                 <button
                   type="button"
                   onClick={handlePrintPdf}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white py-2.5 text-sm font-semibold text-amber-900 dark:border-amber-700 dark:bg-zinc-900 dark:text-amber-200"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-300 bg-white py-2.5 text-sm font-semibold text-indigo-900 dark:border-indigo-700 dark:bg-zinc-900 dark:text-indigo-200"
                 >
                   <Printer className="h-4 w-4" aria-hidden />
                   Export PDF
@@ -595,13 +595,13 @@ export default function RevisionImpactWorkspace() {
       ) : null}
 
       {report?.report_markdown ? (
-        <section className="rounded-2xl border border-amber-200/70 bg-white p-5 shadow-lg dark:border-amber-900/50 dark:bg-zinc-950 sm:p-7">
+        <section className="rounded-2xl border border-indigo-200/80 bg-white p-5 shadow-sm dark:border-indigo-900/50 dark:bg-zinc-950 sm:p-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-neutral-900 dark:text-zinc-50">Full revision impact report</h2>
             <button
               type="button"
               onClick={handlePrintPdf}
-              className="inline-flex items-center gap-2 rounded-lg border border-amber-300 px-3 py-2 text-sm font-semibold text-amber-900 dark:border-amber-700 dark:text-amber-200"
+              className="inline-flex items-center gap-2 rounded-lg border border-indigo-300 px-3 py-2 text-sm font-semibold text-indigo-900 dark:border-indigo-700 dark:text-indigo-200"
             >
               <Printer className="h-4 w-4" aria-hidden />
               Print / PDF

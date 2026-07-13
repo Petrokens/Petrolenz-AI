@@ -37,6 +37,7 @@ const DEFAULT_ENGINEERING_DOCUMENT_TYPES = [
 
 const DEFAULT_INITIAL_LOGS = [
   'Petrolenz Engine v4.2 Ready',
+  'OCR scanner ready (PaddleOCR / Tesseract) for scanned PDFs, drawings, and images.',
   'Awaiting project document upload.',
 ];
 
@@ -462,7 +463,7 @@ export default function Process({
             </p>
             <input
               type="file"
-              accept=".pdf,.docx,.txt,.csv,.md"
+              accept=".pdf,.docx,.txt,.csv,.md,.png,.jpg,.jpeg,.webp,.tif,.tiff"
               onChange={(e) => handleProjectDocumentChange(e.target.files?.[0] || null)}
               className={
                 procurement
@@ -657,7 +658,7 @@ export default function Process({
               </label>
               <input
                 type="file"
-                accept=".pdf,.docx,.txt,.csv,.md"
+                accept=".pdf,.docx,.txt,.csv,.md,.png,.jpg,.jpeg,.webp,.tif,.tiff"
                 onChange={(e) => setSupportDocument(e.target.files?.[0] || null)}
                 className="block w-full text-sm text-gray-700 dark:text-gray-300 file:mr-4 file:rounded-md file:border-0 file:bg-gray-600 file:px-3 file:py-2 file:text-white hover:file:bg-gray-700"
               />

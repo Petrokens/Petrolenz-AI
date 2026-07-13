@@ -5,7 +5,24 @@ const mammoth = require('mammoth');
 const textract = require('textract');
 const OpenAI = require('openai');
 const { extractTextFromResponse } = require('./openaiService');
-const { runOcrOnPagePngBase64 } = require('./pdfPageImageOcrService');
+const { runOcrOnPagePngBase64, getLastOcrEngineUsed } = require('./pdfPageImageOcrService');
+
+function resolveOcrProfile(documentTypeHint = '') {
+  const hint = String(documentTypeHint || '').toLowerCase();
+  if (/p&id|pid|drawing|sld|isometric|ga\b|plot plan|layout|schematic/.test(hint)) {
+    return 'drawing';
+  }
+  if (/calc|sizing|hydraulic|stress|heat.?balance|simulation/.test(hint)) {
+    return 'calculation';
+  }
+  return 'document';
+}
+
+function ocrEngineLabel() {
+  const engine = getLastOcrEngineUsed();
+  if (engine === 'paddleocr') return 'PaddleOCR';
+  return 'Tesseract';
+}
 
 /**
  * Lazy-load canvas for pdf.js rasterization.
@@ -177,7 +194,11 @@ function getVisionClient() {
   return new OpenAI({ apiKey });
 }
 
-async function analyzeDrawingPageWithVision(base64Png, pageNumber) {
+/**
+ * Classify + extract engineering content from a rasterized page / image.
+ * Covers scanned document images, 2D drawings, 3D design views/exports, and calculation sheets.
+ */
+async function analyzeEngineeringPageWithVision(base64Png, pageNumber, options = {}) {
   const client = getVisionClient();
   if (!client) return '';
 
@@ -189,9 +210,23 @@ async function analyzeDrawingPageWithVision(base64Png, pageNumber) {
   }
   if (!imageB64) return '';
 
+  const hint = String(options.documentTypeHint || '').trim();
+  const hintLine = hint ? ` User selected document type hint: "${hint}".` : '';
+
   const prompt =
-    `Analyze this engineering drawing page ${pageNumber}. ` +
-    'Return concise plain text with: title block data, drawing type, symbols/legends, dimensions, callouts, formulas/equations, standards/codes, notes, revisions, and key warnings. ' +
+    `You are an EPC engineering document OCR/vision analyst. Analyze page/image ${pageNumber}.${hintLine}\n` +
+    'First classify the page as exactly one of: DOCUMENT_IMAGE | DRAWING | 3D_DESIGN | CALCULATION | TEXT_PAGE.\n' +
+    'Then return concise plain text using these labeled sections:\n' +
+    'Page class: <class>\n' +
+    'Summary: <1-2 sentences>\n' +
+    'Title block / identity: document no, title, rev, discipline, date, sheet (if visible)\n' +
+    'If DOCUMENT_IMAGE: extract readable body text, stamps, signatures, handwritten notes, scan quality issues\n' +
+    'If DRAWING: drawing type (P&ID/GA/iso/SLD/etc), symbols/legends, dimensions, callouts, notes, standards/codes, revisions, warnings\n' +
+    'If 3D_DESIGN: view type (isometric/perspective/section/plan from model), equipment/piping tags visible, clash or clearance callouts, north/elevation references, model export notes\n' +
+    'If CALCULATION: software/tool if shown, design basis inputs, formulas/equations, units, results/tables, code references, assumptions, acceptance criteria\n' +
+    'If TEXT_PAGE: key headings and critical numeric/spec values\n' +
+    'Key values: list important numbers, tags, sizes, pressures, temperatures, materials\n' +
+    'Warnings: unclear regions, cut-off text, low-contrast scan, missing title block\n' +
     'Do not invent values. If unsure, state unclear.';
 
   try {
@@ -213,10 +248,126 @@ async function analyzeDrawingPageWithVision(base64Png, pageNumber) {
   } catch (error) {
     const message = error?.message || String(error);
     if (process.env.NODE_ENV !== 'production' || process.env.LOG_VISION_ERRORS === '1') {
-      console.warn('[documentTextService] drawing vision analysis failed:', message);
+      console.warn('[documentTextService] engineering vision analysis failed:', message);
     }
     return '';
   }
+}
+
+/** @deprecated use analyzeEngineeringPageWithVision */
+async function analyzeDrawingPageWithVision(base64Png, pageNumber) {
+  return analyzeEngineeringPageWithVision(base64Png, pageNumber);
+}
+
+function classifyVisionPageClass(visionText) {
+  const head = String(visionText || '').slice(0, 400).toUpperCase();
+  if (/\b3D[_\s-]?DESIGN\b|\b3D MODEL\b|\bISOMETRIC VIEW\b|\bPERSPECTIVE VIEW\b/.test(head)) {
+    return '3d_design';
+  }
+  if (/\bCALCULATION\b|\bCALC SHEET\b|\bDESIGN CALC\b/.test(head)) return 'calculation';
+  if (/\bDOCUMENT[_\s-]?IMAGE\b|\bSCANNED\b|\bPHOTOCOPY\b/.test(head)) return 'document_image';
+  if (/\bDRAWING\b|\bP&ID\b|\bGA DRAWING\b/.test(head)) return 'drawing';
+  if (/\bTEXT[_\s-]?PAGE\b/.test(head)) return 'text_page';
+  return 'drawing';
+}
+
+function emitVisionCategoryProgress(emit, pageNumber, pageClass, visionText) {
+  const chars = String(visionText || '').length;
+  if (pageClass === '3d_design') {
+    emit(`Page ${pageNumber}: 3D design analysis completed (${chars} chars).`);
+  } else if (pageClass === 'calculation') {
+    emit(`Page ${pageNumber}: calculation sheet analysis completed (${chars} chars).`);
+  } else if (pageClass === 'document_image') {
+    emit(`Page ${pageNumber}: document image analysis completed (${chars} chars).`);
+  } else if (pageClass === 'text_page') {
+    emit(`Page ${pageNumber}: text-page vision analysis completed (${chars} chars).`);
+  } else {
+    emit(`Page ${pageNumber}: drawing analysis completed (${chars} chars).`);
+  }
+}
+
+async function bufferToPngBase64ForOcr(buffer, mimeHint = '') {
+  const mime = String(mimeHint || '').toLowerCase();
+  const needsConvert =
+    mime.includes('jpeg') ||
+    mime.includes('jpg') ||
+    mime.includes('webp') ||
+    mime.includes('tiff') ||
+    mime.includes('tif') ||
+    mime.includes('gif') ||
+    mime.includes('bmp');
+
+  if (!needsConvert) {
+    // Assume PNG already, or let sharp normalize.
+  }
+
+  try {
+    const out = await sharp(buffer).rotate().png({ compressionLevel: 6 }).toBuffer();
+    return out.toString('base64');
+  } catch (_error) {
+    return Buffer.from(buffer).toString('base64');
+  }
+}
+
+async function extractImageFileText(file, onProgress, options = {}) {
+  const emit = (line) => {
+    if (typeof onProgress === 'function') onProgress(line);
+  };
+  const name = file.originalname || 'image';
+  emit(`Image package opened: ${name}. Running engineering OCR + vision (document image / 3D / calculation).`);
+
+  let pageImageBase64 = '';
+  try {
+    pageImageBase64 = await bufferToPngBase64ForOcr(file.buffer, file.mimetype);
+  } catch (error) {
+    emit(`Image raster failed: ${error?.message || String(error)}`);
+    return '';
+  }
+
+  const lines = ['[PAGE 1]', '[SOURCE: standalone image]'];
+  let ocrText = '';
+  let visionText = '';
+
+  const ocrProfile = resolveOcrProfile(options.documentTypeHint);
+  emit('Reading page 1/1 (image)...');
+  emit(`Page 1: running OCR scanner on document image raster (${ocrProfile} profile)...`);
+  try {
+    ocrText = await runOcrOnPagePngBase64(pageImageBase64, { profile: ocrProfile });
+  } catch (error) {
+    emit(`Page 1: OCR failed: ${error?.message || String(error)}`);
+  }
+  if (ocrText) {
+    lines.push(`OCR text: ${ocrText}`);
+    emit(`Page 1: OCR extracted via ${ocrEngineLabel()} (${ocrText.length} chars).`);
+  } else {
+    emit('Page 1: OCR returned no text.');
+  }
+
+  const skipVision = Boolean(options.skipVision);
+  if (!skipVision) {
+    emit('Page 1: running engineering package image analysis...');
+    try {
+      visionText = await analyzeEngineeringPageWithVision(pageImageBase64, 1, {
+        documentTypeHint: options.documentTypeHint,
+      });
+    } catch (error) {
+      emit(`Page 1: vision analysis failed: ${error?.message || String(error)}`);
+    }
+    if (visionText) {
+      const pageClass = classifyVisionPageClass(visionText);
+      lines.push(`Page class: ${pageClass}`);
+      lines.push(`Engineering analysis: ${visionText}`);
+      emitVisionCategoryProgress(emit, 1, pageClass, visionText);
+    } else {
+      emit(
+        'Page 1: engineering analysis empty (check OPENAI_API_KEY / OPENAI_VISION_MODEL, or set LOG_VISION_ERRORS=1).',
+      );
+    }
+  }
+
+  const finalText = lines.join('\n');
+  emit(`PDF extraction completed. Final extracted payload size: ${finalText.length} chars.`);
+  return finalText;
 }
 
 function resolvePageWiseLimits(options = {}) {
@@ -304,13 +455,20 @@ async function extractPdfTextPageWise(buffer, onProgress, options = {}) {
     }
 
     if (runOcrOnRaster && pageImageBase64) {
+      const ocrProfile = shouldAnalyzeDrawing
+        ? resolveOcrProfile(options.documentTypeHint || 'drawing')
+        : resolveOcrProfile(options.documentTypeHint);
       if (shouldOcr) {
-        emit(`Page ${page.pageNumber}: native text low, running OCR on raster...`);
+        emit(
+          `Page ${page.pageNumber}: native text low, running OCR scanner on raster (${ocrProfile})...`,
+        );
       } else {
-        emit(`Page ${page.pageNumber}: running OCR on drawing raster...`);
+        emit(
+          `Page ${page.pageNumber}: running OCR on drawing / calculation raster (${ocrProfile})...`,
+        );
       }
       try {
-        ocrText = await runOcrOnPagePngBase64(pageImageBase64);
+        ocrText = await runOcrOnPagePngBase64(pageImageBase64, { profile: ocrProfile });
       } catch (error) {
         const msg = error?.message || String(error);
         emit(`Page ${page.pageNumber}: OCR failed: ${msg}`);
@@ -318,30 +476,38 @@ async function extractPdfTextPageWise(buffer, onProgress, options = {}) {
       }
       if (ocrText) {
         lines.push(`OCR text: ${ocrText}`);
-        emit(`Page ${page.pageNumber}: OCR extracted (${ocrText.length} chars).`);
+        emit(
+          `Page ${page.pageNumber}: OCR extracted via ${ocrEngineLabel()} (${ocrText.length} chars).`,
+        );
       } else {
         emit(`Page ${page.pageNumber}: OCR returned no text.`);
       }
     }
 
     if (shouldAnalyzeDrawing) {
-      emit(`Page ${page.pageNumber}: running drawing image analysis...`);
+      emit(
+        `Page ${page.pageNumber}: running engineering package analysis (document image / drawing / 3D design / calculation)...`,
+      );
       if (!pageImageBase64) {
-        emit(`Page ${page.pageNumber}: drawing analysis skipped (no page image — fix canvas raster above).`);
+        emit(`Page ${page.pageNumber}: engineering analysis skipped (no page image — fix canvas raster above).`);
       } else {
         try {
-          visionText = await analyzeDrawingPageWithVision(pageImageBase64, page.pageNumber);
+          visionText = await analyzeEngineeringPageWithVision(pageImageBase64, page.pageNumber, {
+            documentTypeHint: options.documentTypeHint,
+          });
         } catch (error) {
           const msg = error?.message || String(error);
-          emit(`Page ${page.pageNumber}: drawing vision request failed: ${msg}`);
+          emit(`Page ${page.pageNumber}: engineering vision request failed: ${msg}`);
           visionText = '';
         }
         if (visionText) {
-          lines.push(`Drawing analysis: ${visionText}`);
-          emit(`Page ${page.pageNumber}: drawing analysis completed.`);
+          const pageClass = classifyVisionPageClass(visionText);
+          lines.push(`Page class: ${pageClass}`);
+          lines.push(`Engineering analysis: ${visionText}`);
+          emitVisionCategoryProgress(emit, page.pageNumber, pageClass, visionText);
         } else {
           emit(
-            `Page ${page.pageNumber}: drawing analysis empty (check OPENAI_API_KEY / OPENAI_VISION_MODEL, or set LOG_VISION_ERRORS=1).`,
+            `Page ${page.pageNumber}: engineering analysis empty (check OPENAI_API_KEY / OPENAI_VISION_MODEL, or set LOG_VISION_ERRORS=1).`,
           );
         }
       }
@@ -362,6 +528,20 @@ async function extractTextFromFile(file, onProgress, options = {}) {
   const ext = path.extname(file.originalname || '').toLowerCase();
   const mime = String(file.mimetype || '').toLowerCase();
 
+  const isRasterImage =
+    mime.startsWith('image/') ||
+    ['.png', '.jpg', '.jpeg', '.webp', '.tif', '.tiff', '.gif', '.bmp'].includes(ext);
+
+  if (isRasterImage) {
+    const imageText = await extractImageFileText(file, onProgress, {
+      skipVision: Boolean(options.skipVision) || mode === 'tbe_fast',
+      documentTypeHint: options.documentTypeHint,
+    });
+    if (imageText) return imageText;
+    const fallbackImage = await extractWithTextract(file.originalname || `file${ext}`, file.buffer);
+    return fallbackImage;
+  }
+
   if (mime.includes('pdf') || ext === '.pdf') {
     if (mode === 'tbe_fast') {
       const quick = await extractPdfText(file.buffer);
@@ -381,10 +561,13 @@ async function extractTextFromFile(file, onProgress, options = {}) {
       const light = await extractPdfTextPageWise(file.buffer, onProgress, {
         maxOcrPages: TBE_FAST_OCR_MAX_PAGES,
         skipVision: true,
+        documentTypeHint: options.documentTypeHint,
       });
       if (light) return light;
     } else {
-      const pdfText = await extractPdfTextPageWise(file.buffer, onProgress);
+      const pdfText = await extractPdfTextPageWise(file.buffer, onProgress, {
+        documentTypeHint: options.documentTypeHint,
+      });
       if (pdfText) return pdfText;
     }
 

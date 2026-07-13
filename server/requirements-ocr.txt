@@ -1,0 +1,5 @@
+# Optional OCR stack for scanned EPC PDFs / drawings.
+# Install (CPU): pip install -r requirements-ocr.txt
+# Docs: https://github.com/PaddlePaddle/PaddleOCR
+paddlepaddle>=3.0.0
+paddleocr>=3.0.0

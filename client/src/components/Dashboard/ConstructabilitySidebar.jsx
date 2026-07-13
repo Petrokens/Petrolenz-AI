@@ -11,10 +11,10 @@ import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
 import brandMark from '@/assets/Petrokens-favicon.png';
 
 const navClass = ({ isActive }) =>
-  `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
+  `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${
     isActive
-      ? 'bg-gradient-to-r from-teal-700 to-teal-600 text-white shadow-sm dark:from-teal-600 dark:to-teal-500'
-      : 'text-neutral-600 hover:bg-teal-50/80 hover:text-teal-900 dark:text-zinc-400 dark:hover:bg-teal-950/40 dark:hover:text-teal-100'
+      ? 'bg-teal-700 text-white shadow-sm dark:bg-teal-600'
+      : 'text-[#4a5563] hover:bg-teal-50 hover:text-teal-900 dark:text-zinc-400 dark:hover:bg-teal-950/40 dark:hover:text-teal-100'
   }`;
 
 export default function ConstructabilitySidebar() {
@@ -48,22 +48,22 @@ export default function ConstructabilitySidebar() {
   return (
     <aside
       id="app-sidebar"
-      className="flex h-screen w-[15.5rem] shrink-0 flex-col border-r border-teal-200/60 bg-gradient-to-b from-white via-teal-50/20 to-violet-50/15 dark:border-teal-900/50 dark:from-zinc-950 dark:via-zinc-950 dark:to-violet-950/20"
+      className="flex h-screen w-[15.5rem] shrink-0 flex-col border-r border-teal-100 bg-white dark:border-teal-900/40 dark:bg-zinc-950"
     >
-      <div className="border-b border-teal-100/80 px-4 py-5 dark:border-teal-900/40">
-        <div className="flex items-center gap-2">
+      <div className="border-b border-teal-100 px-4 py-4 dark:border-teal-900/40">
+        <div className="flex items-center gap-3">
           <img
             src={brandMark}
             alt="Petrolenz"
-            className="h-8 w-8 shrink-0 rounded-lg border border-neutral-200 bg-white object-contain dark:border-zinc-700 dark:bg-zinc-900"
-            width={32}
-            height={32}
+            className="h-9 w-9 shrink-0 rounded-xl border border-teal-100 bg-white object-contain dark:border-zinc-700 dark:bg-zinc-900"
+            width={36}
+            height={36}
           />
           <div className="min-w-0 leading-tight">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-teal-700/80 dark:text-teal-400/90">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-teal-700/70 dark:text-teal-400/80">
               {BRAND_EYEBROW}
             </p>
-            <p className="truncate text-[14px] font-semibold tracking-tight text-neutral-900 dark:text-zinc-50">
+            <p className="truncate text-[13px] font-semibold text-[#0c2340] dark:text-zinc-50">
               Constructability
             </p>
           </div>
@@ -71,7 +71,7 @@ export default function ConstructabilitySidebar() {
       </div>
 
       <nav className="flex-1 space-y-0.5 px-3 py-4" aria-label="Constructability review">
-        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-teal-800/50 dark:text-teal-500/70">
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-teal-800/45 dark:text-teal-500/60">
           Menu
         </p>
         <NavLink to={CONSTRUCTABILITY_DASHBOARD} end className={navClass}>
@@ -88,11 +88,11 @@ export default function ConstructabilitySidebar() {
         </NavLink>
       </nav>
 
-      <div className="border-t border-teal-100/80 p-3 dark:border-teal-900/40">
+      <div className="mt-auto border-t border-teal-100 p-4 dark:border-teal-900/40">
         <button
           type="button"
           onClick={toggleTheme}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-teal-200/80 bg-white/80 px-3 py-2 text-xs font-medium text-teal-900 transition hover:bg-teal-50 dark:border-teal-800 dark:bg-zinc-900/80 dark:text-teal-100 dark:hover:bg-teal-950/50"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-teal-200 bg-[#f8fafc] px-3 py-2 text-xs font-medium text-teal-900 transition hover:bg-teal-50 dark:border-teal-800 dark:bg-zinc-900/50 dark:text-teal-100 dark:hover:bg-teal-950/40"
         >
           {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           {darkMode ? 'Light mode' : 'Dark mode'}

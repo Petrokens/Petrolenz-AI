@@ -1,18 +1,16 @@
-import QcReportPage from './QcReportPage';
-import { getChecklistItemsForDepartment } from './departmentChecklistData';
+import Process from './Process';
+import { getReadableDocumentTypesForDepartment } from './departmentChecklistData';
 
-const ENGINEERING_DOCUMENT_TYPES = getChecklistItemsForDepartment('mechanical-rotating')
-  .map((item) => item.title)
-  // Strip trailing "- ... CHECKLIST" suffix so the dropdown stays readable.
-  .map((t) => String(t).replace(/\s*[--]\s*[^--]*CHECKLIST\s*$/i, '').trim());
+const documentTypes = getReadableDocumentTypesForDepartment('mechanical-rotating');
 
 export default function MechanicalRotating() {
   return (
-    <QcReportPage
-      title="Mechanical Rotating Document QA/QC"
-      subtitle="Upload your engineering document and generate a structured QA/QC report."
-      engineeringDocumentTypes={ENGINEERING_DOCUMENT_TYPES}
+    <Process
+      pageTitle="Mechanical Rotating Document QA/QC"
+      pageDescription="Upload rotating equipment packages — OCR scanner extracts text from datasheets, drawings, and scans."
+      documentTypes={documentTypes}
+      initialLogs={['Petrolenz Engine v4.2 Ready', 'Awaiting Mechanical Rotating project document upload.']}
+      reportCategory="mechanical-rotating"
     />
   );
 }
-
