@@ -2,12 +2,12 @@ import { BookOpen, FileStack, Lightbulb, ShieldCheck } from 'lucide-react';
 
 const tips = [
   {
-    title: 'Phase 1 — TBE',
+    title: 'Phase 1 TBE',
     body: 'Upload your documents (MR, proposal, datasheets, drawings, AVL, commercial terms, deviations) before running.',
     icon: FileStack,
   },
   {
-    title: 'Phase 2 — TQ / CQ',
+    title: 'Phase 2 TQ / CQ',
     body: 'After TBE completes, generate numbered technical and commercial queries aligned to gaps you approved.',
     icon: BookOpen,
   },
@@ -18,7 +18,7 @@ const tips = [
   },
 ];
 
-/** Workspace guidance — shown in the runner column (swapped from the layout right rail). */
+/** Workspace guidance shown in the runner column (swapped from the layout right rail). */
 export default function TbeTqWorkspaceTips() {
   return (
     <div className="flex min-h-[20rem] flex-1 flex-col rounded-2xl border border-stone-200 bg-gradient-to-b from-stone-50 to-white dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-950 lg:min-h-[26rem]">

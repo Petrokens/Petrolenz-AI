@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createUserByAdmin } from '@/services/authService';
 import { getRoles } from '@/services/roleService';
-import { AlertCircle, CheckCircle2, Lock, Mail, ShieldCheck, Sparkles, User, UserPlus } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Lock, Mail, ShieldCheck, Info, User, UserPlus } from 'lucide-react';
 
 const FALLBACK_ROLES = [
   { id: 1, name: 'admin' },
@@ -80,7 +80,7 @@ export default function CreateUserForm() {
         </p>
         <div className="mt-4 rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-xs text-slate-600 dark:border-slate-700 dark:bg-[#1a2132] dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5 font-medium">
-            <Sparkles className="h-3.5 w-3.5 text-blue-500" />
+            <Info className="h-3.5 w-3.5 text-blue-500" />
             Tip:
           </span>{' '}
           Use official company email for better user traceability.

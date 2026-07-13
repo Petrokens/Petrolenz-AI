@@ -36,7 +36,7 @@ const DEFAULT_ENGINEERING_DOCUMENT_TYPES = [
 ];
 
 const DEFAULT_INITIAL_LOGS = [
-  'Petrolenz Engine v4.2 — Ready',
+  'Petrolenz Engine v4.2 Ready',
   'Awaiting project document upload.',
 ];
 
@@ -68,7 +68,7 @@ export default function Process({
   implicitDocumentType = 'Engineering Document',
   generateButtonLabel = 'Start QA/QC Analysis',
   generatingButtonLabel = 'Generating QA/QC Report...',
-  /** 'qaqc' | 'tbe_tq' — selects backend prompt and report header */
+  /** 'qaqc' | 'tbe_tq' selects backend prompt and report header */
   workflow = 'qaqc',
   /** Overrides the label above the document type selector (e.g. TBE workspace). */
   documentTypeFieldLabel = 'Engineering Document Type',

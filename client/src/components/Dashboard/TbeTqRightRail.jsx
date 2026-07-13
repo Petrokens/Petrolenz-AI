@@ -1,7 +1,7 @@
 import TbeTqLogPanel from '@/components/Dashboard/TbeTqLogPanel';
 import { useTbeTqShell } from '@/context/TbeTqShellContext';
 
-/** Activity log — layout right rail (swapped from workspace tips). */
+/** Activity log layout right rail (swapped from workspace tips). */
 export default function TbeTqRightRail() {
   const { shell } = useTbeTqShell();
   const logs = shell?.logs ?? [];

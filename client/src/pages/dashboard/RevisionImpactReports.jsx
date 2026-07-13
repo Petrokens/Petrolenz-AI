@@ -17,7 +17,7 @@ import {
 } from '@/utils/revisionImpactReportParser';
 
 function formatWhen(iso) {
-  if (!iso) return '—';
+  if (!iso) return '';
   const d = new Date(iso);
   return d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }
@@ -116,7 +116,7 @@ export default function RevisionImpactReports() {
           Stored revision impact analyses
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-neutral-600 dark:text-zinc-400">
-          Saved baseline vs updated comparisons — reopen change registers, export PDF, or delete old runs.
+          Saved baseline vs updated comparisons reopen change registers, export PDF, or delete old runs.
         </p>
       </header>
 

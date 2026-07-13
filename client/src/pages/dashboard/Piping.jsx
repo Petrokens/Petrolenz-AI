@@ -20,10 +20,10 @@ import {
 
 const ENGINEERING_DOCUMENT_TYPES = getChecklistItemsForDepartment('mechanical-rotating')
   .map((item) => item.title)
-  // Strip trailing "— ... CHECKLIST" suffix so the dropdown stays readable.
-  .map((t) => String(t).replace(/\s*[—-]\s*[^—-]*CHECKLIST\s*$/i, '').trim());
+  // Strip trailing "- ... CHECKLIST" suffix so the dropdown stays readable.
+  .map((t) => String(t).replace(/\s*[--]\s*[^--]*CHECKLIST\s*$/i, '').trim());
 
-const INITIAL_LOGS = ['Petrolenz Engine v4.2 — Ready', 'Awaiting project document upload.'];
+const INITIAL_LOGS = ['Petrolenz Engine v4.2 Ready', 'Awaiting project document upload.'];
 
 async function getPdfPageCount(file) {
   if (!file || !file.name?.toLowerCase().endsWith('.pdf')) return null;

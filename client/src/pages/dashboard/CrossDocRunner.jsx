@@ -86,7 +86,7 @@ async function getPdfPageCount(file) {
   }
 }
 
-/** Cross-Document Intelligence workflow — regexes match streaming log output. */
+/** Cross-Document Intelligence workflow regexes match streaming log output. */
 const CROSS_DOC_RUN_STEPS = [
   {
     key: 'package',
@@ -166,7 +166,7 @@ function inferDisciplineIdFromFileName(name) {
 }
 
 function formatProjectWhen(iso) {
-  if (!iso) return '-';
+  if (!iso) return '';
   const d = new Date(iso);
   return d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }

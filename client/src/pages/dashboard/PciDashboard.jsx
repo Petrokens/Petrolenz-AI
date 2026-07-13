@@ -5,7 +5,7 @@ import {
   CalendarClock,
   Gauge,
   LineChart,
-  Sparkles,
+  MessageSquare,
   Target,
   TrendingUp,
 } from 'lucide-react';
@@ -21,7 +21,7 @@ const CAPABILITIES = [
   {
     icon: Gauge,
     title: 'Project status assessment',
-    detail: 'Engineering, procurement, construction, commissioning — planned vs actual variance.',
+    detail: 'Engineering, procurement, construction, commissioning planned vs actual variance.',
   },
   {
     icon: Target,
@@ -75,7 +75,7 @@ export default function PciDashboard() {
               PCI module dashboard
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-neutral-600 dark:text-zinc-400">
-              Advanced EPC project controls intelligence — schedule, cost, progress, productivity, forecasting,
+              Advanced EPC project controls intelligence schedule, cost, progress, productivity, forecasting,
               and recovery across oil & gas, refinery, LNG, offshore, petrochemical, power, marine, infrastructure,
               and industrial EPC projects.
             </p>
@@ -85,7 +85,7 @@ export default function PciDashboard() {
               to={PCI_WORKSPACE}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
             >
-              <Sparkles className="h-4 w-4" aria-hidden />
+              <MessageSquare className="h-4 w-4" aria-hidden />
               Open controls workspace
               <ArrowUpRight className="h-4 w-4" aria-hidden />
             </Link>

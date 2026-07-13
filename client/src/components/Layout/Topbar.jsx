@@ -517,7 +517,7 @@ export default function Topbar() {
                   {crossDocDashboard
                     ? crossDocHasScan
                       ? crossDocSubtitle || 'Dashboard'
-                      : 'No scan — upload to begin'
+                      : 'No scan upload to begin'
                     : crossDocHasScan
                       ? crossDocSubtitle || 'Reports'
                       : 'Reports'}

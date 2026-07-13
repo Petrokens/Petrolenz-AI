@@ -10,7 +10,7 @@ export default function Hvac() {
       pageDescription="Upload your HVAC engineering document and generate a structured QA/QC report."
       documentTypes={hvacDocumentTypes}
       initialLogs={[
-        'Petrolenz Engine v4.2 — Ready',
+        'Petrolenz Engine v4.2 Ready',
         'Awaiting HVAC project document upload.',
       ]}
     />

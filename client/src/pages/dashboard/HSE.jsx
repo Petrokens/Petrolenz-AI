@@ -10,7 +10,7 @@ export default function HSE() {
       pageDescription="Upload your HSE engineering document and generate a structured QA/QC report."
       documentTypes={ENGINEERING_DOCUMENT_TYPES}
       initialLogs={[
-        'Petrolenz Engine v4.2 — Ready',
+        'Petrolenz Engine v4.2 Ready',
         'Awaiting HSE project document upload.',
       ]}
       reportCategory="hse"

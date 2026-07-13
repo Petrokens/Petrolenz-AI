@@ -57,7 +57,7 @@ const DISCIPLINE_META = {
 const SEVERITY_TABS = ['All Issues', 'Critical', 'Major', 'Minor', 'Info'];
 
 function formatWhen(iso) {
-  if (!iso) return '-';
+  if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
   return d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -65,7 +65,7 @@ function formatWhen(iso) {
 
 function formatNum(value) {
   const n = Number(value);
-  if (!Number.isFinite(n)) return '-';
+  if (!Number.isFinite(n)) return '';
   return n.toLocaleString();
 }
 
@@ -193,7 +193,7 @@ function RevisionStatusIcon({ status }) {
   return <CircleAlert className="h-4 w-4 text-amber-500" aria-label="Partially updated" />;
 }
 
-/** Cross-Document Intelligence analytics dashboard — data from stored scan reports. */
+/** Cross-Document Intelligence analytics dashboard data from stored scan reports. */
 export default function CrossDocAnalyticsDashboard() {
   const [reportId, setReportId] = useState('');
   const { data, loading, error, reload } = useCrossDocDashboard(reportId || undefined);
@@ -370,7 +370,7 @@ export default function CrossDocAnalyticsDashboard() {
 
         <div className="rounded-2xl bg-gradient-to-br from-[#1a47b8] to-[#2563eb] p-4 text-white shadow-md sm:col-span-2 lg:col-span-1 xl:col-span-1">
           <p className="text-[11px] font-bold uppercase tracking-wide text-blue-100">AI Scan Status</p>
-          <p className="mt-2 text-lg font-bold">{data.scanStatus?.label || '-'}</p>
+          <p className="mt-2 text-lg font-bold">{data.scanStatus?.label || ''}</p>
           <p className="mt-1 text-xs text-blue-100">{formatWhen(data.scanStatus?.completedAt)}</p>
           <Link
             to={CROSS_DOC_UPLOAD}

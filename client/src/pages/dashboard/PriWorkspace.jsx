@@ -348,7 +348,7 @@ export default function PriWorkspace() {
               <textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Run risk scan — top 20 risks, 90-day forecast, cascade on long-lead procurement…"
+                placeholder="Run risk scan top 20 risks, 90-day forecast, cascade on long-lead procurement…"
                 rows={1}
                 disabled={loading}
                 className="max-h-40 min-h-[2.75rem] flex-1 resize-none bg-transparent px-2 py-2.5 text-sm text-white outline-none placeholder:text-zinc-500 disabled:opacity-60"

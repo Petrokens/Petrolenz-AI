@@ -813,7 +813,7 @@ return (
                   <Paperclip className="mx-auto mb-3 h-10 w-10 text-amber-700 dark:text-amber-400 sm:h-12 sm:w-12" aria-hidden />
                   <span className="text-base font-semibold text-stone-800 dark:text-stone-100">{TBE_BID_PACKAGE_UPLOAD_LABEL}</span>
                   <span className="mt-2 text-sm text-stone-500 dark:text-zinc-500">
-                    Drag &amp; drop any files or an entire folder here — PDF, Word, Excel, CAD, images, and more
+                    Drag &amp; drop any files or an entire folder here PDF, Word, Excel, CAD, images, and more
                   </span>
                   {mainDocuments.length > 0 ? (
                     <span className="mt-1 text-xs font-medium text-amber-900 dark:text-amber-200/90">

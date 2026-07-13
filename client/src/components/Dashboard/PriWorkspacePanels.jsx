@@ -123,7 +123,7 @@ export function PriHealthRadar({ hasAnalysis }) {
                   : 'bg-neutral-200 text-neutral-500 dark:bg-zinc-800 dark:text-zinc-500'
               }`}
             >
-              {hasAnalysis ? 'Review' : '—'}
+              {hasAnalysis ? 'Review' : ''}
             </p>
           </div>
         ))}
@@ -390,7 +390,7 @@ export function PriBriefingPanel({ messages, loading, modeLabel, domainLabel }) 
             <p className="text-sm font-bold text-neutral-900 dark:text-zinc-100">No risk briefing yet</p>
             <p className="mt-2 max-w-md text-xs leading-relaxed text-neutral-500 dark:text-zinc-500">
               Load project evidence, pick an analysis mode, and run a quick scan or enter a command below. PRI will
-              deliver health scores, top risks, cascade impacts, and management actions — not generic status reporting.
+              deliver health scores, top risks, cascade impacts, and management actions not generic status reporting.
             </p>
           </div>
         ) : (
@@ -436,7 +436,7 @@ export function PriCommandBar({ input, onInputChange, onSubmit, loading }) {
             value={input}
             onChange={(e) => onInputChange(e.target.value)}
             disabled={loading}
-            placeholder="Run risk scan — e.g. top 20 risks, 90-day forecast, cascade on long-lead procurement…"
+            placeholder="Run risk scan e.g. top 20 risks, 90-day forecast, cascade on long-lead procurement…"
             className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-12 pr-4 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/20 disabled:opacity-50"
           />
         </div>

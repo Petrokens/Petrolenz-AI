@@ -8,7 +8,7 @@ import {
   Layers,
   Loader2,
   ScanLine,
-  Sparkles,
+  PenTool,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -23,7 +23,7 @@ function configurePdfWorker(pdfjsLib) {
 
 /**
  * Page for trace linking. Prefer the engine prefix "Reading page X/Y" in the head of the line only.
- * Long OCR / drawing lines often contain sheet footers like "Page 17/83" — a global /Page (\d+)\// match
+ * Long OCR / drawing lines often contain sheet footers like "Page 17/83" a global /Page (\d+)\// match
  * would hijack sync and freeze the preview on the wrong page.
  */
 function extractPageNumber(text) {
@@ -84,7 +84,7 @@ const categoryStyles = {
   drawing: {
     border: 'border-l-violet-500',
     iconWrap: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
-    Icon: Sparkles,
+    Icon: PenTool,
   },
   raster: {
     border: 'border-l-amber-500',
@@ -318,7 +318,7 @@ export default function DocumentImageReaderSection({
                       <ChevronLeft size={20} />
                     </button>
                     <span className="min-w-[6.5rem] text-center text-xs font-semibold text-[#35508a] dark:text-[#d2d9f8]">
-                      Page {safePage} / {numPages || '—'}
+                      Page {safePage} / {numPages || ''}
                     </span>
                     <button
                       type="button"

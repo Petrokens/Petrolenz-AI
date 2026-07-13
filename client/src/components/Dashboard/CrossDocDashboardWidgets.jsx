@@ -73,8 +73,7 @@ export function ExecutiveHero({ executive, scanStatus, kpis }) {
   const verdict =
     executive?.['verdict (acceptable / needs idc / high rework risk)'] ||
     executive?.verdict ||
-    scanStatus?.label ||
-    '—';
+    scanStatus?.label || '';
 
   const scoreTone =
     score == null
@@ -96,7 +95,7 @@ export function ExecutiveHero({ executive, scanStatus, kpis }) {
             Coordination score
           </p>
           <div className="mt-2 flex items-end gap-2">
-            <span className={`text-4xl font-black tabular-nums ${scoreTone}`}>{score != null ? score : '—'}</span>
+            <span className={`text-4xl font-black tabular-nums ${scoreTone}`}>{score != null ? score : ''}</span>
             {score != null ? <span className="pb-1 text-lg font-semibold text-[#7a8794]">%</span> : null}
           </div>
           {score != null ? (
@@ -264,11 +263,11 @@ export function ActionItemsTable({ items }) {
               <td className="py-2.5 pr-3 font-semibold text-[#1a47b8] dark:text-blue-300">{row.id}</td>
               <td className="py-2.5 pr-3">
                 <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-800 dark:bg-violet-950/50 dark:text-violet-300">
-                  {row.priority || '—'}
+                  {row.priority || ''}
                 </span>
               </td>
-              <td className="py-2.5 pr-3 text-[#0c2340] dark:text-zinc-200">{row.discipline || '—'}</td>
-              <td className="py-2.5 text-[#5a6b7d] dark:text-zinc-400">{row.summary || '—'}</td>
+              <td className="py-2.5 pr-3 text-[#0c2340] dark:text-zinc-200">{row.discipline || ''}</td>
+              <td className="py-2.5 text-[#5a6b7d] dark:text-zinc-400">{row.summary || ''}</td>
             </tr>
           ))}
         </tbody>
@@ -385,7 +384,7 @@ export function ReportTimeline({ reports, selectedId, onSelect }) {
                   {r.report_title || r.file_name || 'Report'}
                 </span>
                 <span className="block text-[10px] text-[#7a8794] dark:text-zinc-500">
-                  {r.created_at ? new Date(r.created_at).toLocaleDateString() : '—'}
+                  {r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}
                 </span>
               </span>
               {active ? <ArrowUpRight className="h-3.5 w-3.5 shrink-0" /> : null}

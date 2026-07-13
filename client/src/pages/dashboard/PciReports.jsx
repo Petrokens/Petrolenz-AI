@@ -62,7 +62,7 @@ export default function PciReports() {
           </span>
           <p className="mt-4 text-lg font-semibold text-neutral-900 dark:text-zinc-100">No stored analyses yet</p>
           <p className="mx-auto mt-2 max-w-sm text-sm text-neutral-500 dark:text-zinc-500">
-            Start a controls session from the workspace — each session is saved automatically in your browser.
+            Start a controls session from the workspace each session is saved automatically in your browser.
           </p>
         </div>
       ) : (

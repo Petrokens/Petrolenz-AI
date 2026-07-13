@@ -169,7 +169,7 @@ export function ProductCard({ product, index, reportCount, statsLoading, onOpen 
           <div className="mt-4 flex items-center justify-between rounded-xl border border-[#eef1f4] bg-[#f8fafc] px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900/40">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-[#7a8794]">Stored reports</span>
             <span className="text-sm font-bold tabular-nums text-[#0c2340] dark:text-zinc-100">
-              {statsLoading ? '—' : reportCount ?? 0}
+              {statsLoading ? '' : reportCount ?? 0}
             </span>
           </div>
         ) : null}
@@ -187,7 +187,7 @@ export function ProductCard({ product, index, reportCount, statsLoading, onOpen 
   );
 }
 
-/** Hub-and-spoke anchor points (viewBox 0–100) — kept in sync with NODE_LAYOUT below */
+/** Hub-and-spoke anchor points (viewBox 0–100) kept in sync with NODE_LAYOUT below */
 const PLATFORM_MAP_SPOKES = [
   { id: 'qaqc', cx: 14, cy: 18 },
   { id: 'tbe-tq', cx: 14, cy: 42 },

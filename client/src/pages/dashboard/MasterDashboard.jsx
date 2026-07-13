@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
-  Brain,
   ClipboardCheck,
   FileDiff,
   FileStack,
@@ -10,11 +9,11 @@ import {
   GitCompareArrows,
   HardHat,
   Layers,
+  MessageSquare,
   Route,
   Settings,
   Shield,
   ShieldAlert,
-  Sparkles,
   User,
 } from 'lucide-react';
 import { fetchReportDashboardStats } from '@/services/processReportService';
@@ -141,9 +140,9 @@ const PRODUCTS = [
     title: 'Engineering Copilot Intelligence',
     subtitle: 'Multidisciplinary EPC engineering assistant',
     description:
-      'Advanced AI copilot across process, mechanical, piping, civil, electrical, I&C, HSE, procurement, construction, and commissioning — with decision support, reviews, and deliverable generation.',
+      'Advanced AI copilot across process, mechanical, piping, civil, electrical, I&C, HSE, procurement, construction, and commissioning with decision support, reviews, and deliverable generation.',
     to: ECI_DASHBOARD,
-    icon: Brain,
+    icon: MessageSquare,
     badge: 'Module',
     category: 'Copilot',
     categoryClass: 'bg-indigo-100 text-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300',
@@ -160,7 +159,7 @@ const PRODUCTS = [
     title: 'Project Controls Intelligence',
     subtitle: 'Schedule, cost & progress intelligence',
     description:
-      'Advanced EPC project controls AI — validate progress, analyze critical path, earned value, forecasting, productivity, and recovery across engineering, procurement, construction, and commissioning.',
+      'Advanced EPC project controls AI validate progress, analyze critical path, earned value, forecasting, productivity, and recovery across engineering, procurement, construction, and commissioning.',
     to: PCI_DASHBOARD,
     icon: Gauge,
     badge: 'Module',
@@ -179,7 +178,7 @@ const PRODUCTS = [
     title: 'Project Risk Intelligence',
     subtitle: 'Risk prediction & early warning',
     description:
-      'Advanced EPC project risk AI — predict schedule, cost, engineering, procurement, construction, commissioning, contract, vendor, and HSE risks before impact. Top-20 ranking, cascade analysis, and management actions.',
+      'Advanced EPC project risk AI predict schedule, cost, engineering, procurement, construction, commissioning, contract, vendor, and HSE risks before impact. Top-20 ranking, cascade analysis, and management actions.',
     to: PRI_DASHBOARD,
     icon: ShieldAlert,
     badge: 'Module',
@@ -283,7 +282,7 @@ export default function MasterDashboard() {
               onClick={() => open(QA_QC_PROCESS)}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0c2340] to-[#1e4d73] px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
             >
-              <Sparkles className="h-4 w-4" aria-hidden />
+              <ClipboardCheck className="h-4 w-4" aria-hidden />
               Start QA / QC
               <ArrowUpRight className="h-4 w-4" aria-hidden />
             </button>

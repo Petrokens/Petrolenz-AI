@@ -33,7 +33,7 @@ function ProfileField({ label, value, mono, children }) {
           mono ? 'font-mono text-xs sm:text-sm' : ''
         }`}
       >
-        {children ?? value ?? '—'}
+        {children ?? value ?? ''}
       </dd>
     </div>
   );
@@ -167,7 +167,7 @@ export default function Profile() {
             <ProfileField label="Role">
               <span className="inline-flex items-center gap-1.5">
                 <Shield className="w-4 h-4 text-[#0B4D99] dark:text-blue-400 shrink-0" aria-hidden />
-                {profile.role ?? '—'}
+                {profile.role ?? ''}
               </span>
             </ProfileField>
             <ProfileField label="User ID" mono>

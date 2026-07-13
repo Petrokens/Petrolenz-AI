@@ -9,7 +9,6 @@ import {
   FileUp,
   Loader2,
   Printer,
-  Sparkles,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -286,7 +285,7 @@ export default function RevisionImpactWorkspace() {
     try {
       const receivedReport = await generateProcessReportStream(
         {
-          documentType: `Revision Impact — ${modeLabel}`,
+          documentType: `Revision Impact ${modeLabel}`,
           mainDocument: baselineFile,
           supportDocument: revisedFile,
           reportCategory: 'Revision Impact',
@@ -320,7 +319,7 @@ export default function RevisionImpactWorkspace() {
       setShowReport(true);
       toast.success(
         parsedChanges.length || parsedDeliverables.length
-          ? `Analysis complete — ${parsedChanges.length} changes, ${parsedDeliverables.length} deliverables.`
+          ? `Analysis complete ${parsedChanges.length} changes, ${parsedDeliverables.length} deliverables.`
           : 'Revision impact analysis complete.',
       );
     } catch (err) {
@@ -452,7 +451,7 @@ export default function RevisionImpactWorkspace() {
             <div className="grid gap-4 sm:grid-cols-2">
               <UploadZone
                 label="Baseline revision"
-                sublabel="Previous issue — PDF, DWG, P&ID"
+                sublabel="Previous issue PDF, DWG, P&ID"
                 file={baselineFile}
                 onPick={pickBaseline}
                 inputRef={baselineRef}
@@ -460,7 +459,7 @@ export default function RevisionImpactWorkspace() {
               />
               <UploadZone
                 label="Updated revision"
-                sublabel="New issue — PDF, DWG, P&ID"
+                sublabel="New issue PDF, DWG, P&ID"
                 file={revisedFile}
                 onPick={pickRevised}
                 inputRef={revisedRef}
@@ -489,7 +488,7 @@ export default function RevisionImpactWorkspace() {
                   type="text"
                   value={projectRef}
                   onChange={(e) => setProjectRef(e.target.value)}
-                  placeholder="e.g. CR-042 — P-101 nozzle change"
+                  placeholder="e.g. CR-042 P-101 nozzle change"
                   className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                 />
               </label>
@@ -543,7 +542,7 @@ export default function RevisionImpactWorkspace() {
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-5 w-5" aria-hidden />
+                  <FileDiff className="h-5 w-5" aria-hidden />
                   Run revision impact analysis
                 </>
               )}

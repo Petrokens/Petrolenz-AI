@@ -17,7 +17,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 
-const INITIAL_LOGS = ['Petrolenz Engine v4.2 — Ready', 'Awaiting project document upload.'];
+const INITIAL_LOGS = ['Petrolenz Engine v4.2 Ready', 'Awaiting project document upload.'];
 
 async function getPdfPageCount(file) {
   if (!file || !file.name?.toLowerCase().endsWith('.pdf')) return null;

@@ -14,7 +14,7 @@ import {
 import { parseConstructabilityFindings } from '@/utils/constructabilityReportParser';
 
 function formatWhen(iso) {
-  if (!iso) return '—';
+  if (!iso) return '';
   const d = new Date(iso);
   return d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }
@@ -112,7 +112,7 @@ export default function ConstructabilityReports() {
           Stored constructability reviews
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-neutral-600 dark:text-zinc-400">
-          Saved constructability runs from your workspace — open findings, export PDF, or delete old reviews.
+          Saved constructability runs from your workspace open findings, export PDF, or delete old reviews.
         </p>
       </header>
 

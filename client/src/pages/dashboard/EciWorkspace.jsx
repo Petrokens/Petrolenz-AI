@@ -966,7 +966,7 @@ export default function EciWorkspace() {
 
                 onChange={(e) => setInput(e.target.value)}
 
-                placeholder="Ask an engineering question — sizing, review, HAZOP action, constructability…"
+                placeholder="Ask an engineering question sizing, review, HAZOP action, constructability…"
 
                 rows={1}
 

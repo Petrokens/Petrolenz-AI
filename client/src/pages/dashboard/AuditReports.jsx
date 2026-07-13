@@ -34,7 +34,7 @@ const STATUS_OPTIONS = [
 ];
 
 function formatWhen(iso) {
-  if (!iso) return '—';
+  if (!iso) return '';
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -134,7 +134,7 @@ export default function AuditReports() {
     e.preventDefault();
     const label =
       generateLabel.trim() ||
-      `${typeLabel(generateType)} — ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+      `${typeLabel(generateType)} ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
     const id = `rpt-local-${Date.now()}`;
     const newRow = {
       id,
@@ -145,7 +145,7 @@ export default function AuditReports() {
       status: 'generating',
       createdBy: 'You',
       createdAt: new Date().toISOString(),
-      sizeLabel: '—',
+      sizeLabel: '',
     };
     setSubmitting(true);
     setReports((prev) => [newRow, ...prev]);
@@ -169,7 +169,7 @@ export default function AuditReports() {
     if (row.status !== 'ready') return;
     // Placeholder until files are served from the API
     const blob = new Blob(
-      [`Petrolenz — ${row.name}\nType: ${typeLabel(row.type)}\nPeriod: ${row.periodLabel}\nFormat: ${row.format}\n\n(This is a placeholder export. Wire your audit store to return real files.)`],
+      [`Petrolenz ${row.name}\nType: ${typeLabel(row.type)}\nPeriod: ${row.periodLabel}\nFormat: ${row.format}\n\n(This is a placeholder export. Wire your audit store to return real files.)`],
       { type: 'text/plain;charset=utf-8' }
     );
     const url = URL.createObjectURL(blob);
@@ -247,7 +247,7 @@ export default function AuditReports() {
         <div className="rounded-xl border border-[#DCEBFF] bg-white p-4 shadow-sm dark:border-[#2a2b4f] dark:bg-[#15162a]">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Last completed</p>
           <p className="mt-2 truncate text-sm font-medium text-gray-900 dark:text-gray-100">
-            {stats.lastReady ? stats.lastReady.name : '—'}
+            {stats.lastReady ? stats.lastReady.name : ''}
           </p>
           <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
             {stats.lastReady ? formatWhen(stats.lastReady.createdAt) : 'No ready reports yet'}
@@ -476,7 +476,7 @@ export default function AuditReports() {
             <ul className="mt-3 list-inside list-disc space-y-1 text-xs">
               <li>
                 <Link to={MAIN_AUDIT_LOG} className="text-[#0B4D99] underline dark:text-blue-300">
-                  Audit log — active sessions
+                  Audit log active sessions
                 </Link>
               </li>
               <li>Retention and signed URLs should be enforced server-side.</li>

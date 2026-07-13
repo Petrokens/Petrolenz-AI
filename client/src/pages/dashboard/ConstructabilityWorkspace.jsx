@@ -10,7 +10,6 @@ import {
   MapPin,
   Paperclip,
   Printer,
-  Sparkles,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -246,7 +245,7 @@ export default function ConstructabilityWorkspace() {
     try {
       const receivedReport = await generateProcessReportStream(
         {
-          documentType: `Constructability Review — ${docGroupLabel}`,
+          documentType: `Constructability Review ${docGroupLabel}`,
           mainDocument: uploadParts.mainDocument,
           supportDocuments: uploadParts.supportDocuments,
           reportCategory: 'Constructability Review',
@@ -276,7 +275,7 @@ export default function ConstructabilityWorkspace() {
       setShowFindings(true);
       toast.success(
         parsed.length
-          ? `Constructability review complete — ${parsed.length} findings.`
+          ? `Constructability review complete ${parsed.length} findings.`
           : 'Constructability review complete.',
       );
     } catch (err) {
@@ -412,7 +411,7 @@ export default function ConstructabilityWorkspace() {
                 type="text"
                 value={projectRef}
                 onChange={(e) => setProjectRef(e.target.value)}
-                placeholder="e.g. Refinery expansion — Area 12"
+                placeholder="e.g. Refinery expansion Area 12"
                 className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
               />
             </label>
@@ -462,7 +461,7 @@ export default function ConstructabilityWorkspace() {
               <Paperclip className="mx-auto mb-3 h-10 w-10 text-teal-600 dark:text-teal-400" aria-hidden />
               <span className="text-base font-semibold text-neutral-800 dark:text-zinc-100">Upload review package</span>
               <span className="mt-2 max-w-md text-sm text-neutral-500 dark:text-zinc-500">
-                PDF, DWG, 3D exports, isometrics, lifting plans — drag files or browse
+                PDF, DWG, 3D exports, isometrics, lifting plans drag files or browse
               </span>
               <input
                 ref={fileRef}
@@ -568,7 +567,7 @@ export default function ConstructabilityWorkspace() {
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-5 w-5" aria-hidden />
+                  <HardHat className="h-5 w-5" aria-hidden />
                   Run constructability review
                 </>
               )}

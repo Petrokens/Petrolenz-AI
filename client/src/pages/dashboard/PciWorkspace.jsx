@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Loader2, Paperclip, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
+import { Gauge, Loader2, Paperclip, Plus, Send, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import WorkspaceComposerDropdown from '@/components/Dashboard/WorkspaceComposerDropdown';
 import { callOpenRouterAPI } from '@/api/openRouter';
@@ -26,16 +26,16 @@ import {
 function buildModePrompt(modeId) {
   const hints = {
     status:
-      'Apply Project Status Assessment: evaluate Engineering, Procurement, Construction, Commissioning — planned vs actual vs variance. Identify ahead/on/behind schedule.',
+      'Apply Project Status Assessment: evaluate Engineering, Procurement, Construction, Commissioning planned vs actual vs variance. Identify ahead/on/behind schedule.',
     'critical-path':
       'Apply Critical Path Analysis: review critical and near-critical activities, total/free float, float erosion, emerging critical activities, and path changes.',
     progress:
       'Apply Progress Validation: compare claimed vs achieved vs earned progress. Challenge reported percentages against physical deliverables, POs, and installed quantities.',
     productivity:
       'Apply Productivity Analysis: assess engineering throughput, procurement cycle time, construction labor productivity. Identify bottlenecks and inefficiencies.',
-    eva: 'Apply Earned Value Analysis: calculate and interpret PV, EV, AC, SV, CV, SPI, CPI. Explain management implications — do not merely calculate.',
+    eva: 'Apply Earned Value Analysis: calculate and interpret PV, EV, AC, SV, CV, SPI, CPI. Explain management implications do not merely calculate.',
     forecast:
-      'Apply Forecasting Analysis: predict engineering, procurement, construction, MC, RFC, startup, and project completion — best case, most likely, worst case.',
+      'Apply Forecasting Analysis: predict engineering, procurement, construction, MC, RFC, startup, and project completion best case, most likely, worst case.',
     recovery:
       'Apply Recovery Analysis: identify fast-tracking, parallel execution, additional manpower, overtime, re-sequencing options with schedule gain and cost impact.',
     executive:
@@ -223,7 +223,7 @@ export default function PciWorkspace() {
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-emerald-200/50 bg-white/50 px-4 py-3 backdrop-blur-sm dark:border-emerald-900/40 dark:bg-zinc-950/50 sm:px-5">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-600 dark:text-emerald-400">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <Gauge className="h-3.5 w-3.5 shrink-0" aria-hidden />
               Live controls session
             </p>
             <p className="truncate text-sm text-neutral-500 dark:text-zinc-500">

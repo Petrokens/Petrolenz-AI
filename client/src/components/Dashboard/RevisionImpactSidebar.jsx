@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { FileDiff, FileStack, Home, LayoutDashboard, Moon, Sun } from 'lucide-react';
+import { FileStack, Home, LayoutDashboard, Moon, Sun } from 'lucide-react';
 import {
   REVISION_IMPACT_DASHBOARD,
   REVISION_IMPACT_REPORTS,
@@ -8,6 +8,7 @@ import {
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
+import brandMark from '@/assets/Petrokens-favicon.png';
 
 const navClass = ({ isActive }) =>
   `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
@@ -51,15 +52,19 @@ export default function RevisionImpactSidebar() {
     >
       <div className="border-b border-amber-100/80 px-4 py-5 dark:border-amber-900/40">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-600 to-indigo-600 text-white shadow-sm">
-            <FileDiff className="h-4 w-4" aria-hidden />
-          </span>
+          <img
+            src={brandMark}
+            alt="Petrolenz"
+            className="h-8 w-8 shrink-0 rounded-lg border border-neutral-200 bg-white object-contain dark:border-zinc-700 dark:bg-zinc-900"
+            width={32}
+            height={32}
+          />
           <div className="min-w-0 leading-tight">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700/80 dark:text-amber-400/90">
               {BRAND_EYEBROW}
             </p>
             <p className="truncate text-[14px] font-semibold tracking-tight text-neutral-900 dark:text-zinc-50">
-              Revision Impact AI
+              Revision Impact
             </p>
           </div>
         </div>

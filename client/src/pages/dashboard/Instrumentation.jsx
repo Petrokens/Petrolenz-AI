@@ -10,7 +10,7 @@ export default function Instrumentation() {
       pageDescription="Upload your instrumentation engineering document and generate a structured QA/QC report."
       documentTypes={instrumentationDocumentTypes}
       initialLogs={[
-        'Petrolenz Engine v4.2 — Ready',
+        'Petrolenz Engine v4.2 Ready',
         'Awaiting Instrumentation project document upload.',
       ]}
     />
