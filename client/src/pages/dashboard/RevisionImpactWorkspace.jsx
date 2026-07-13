@@ -28,6 +28,7 @@ import {
   parseRevisionImpactChanges,
   parseRevisionImpactDeliverables,
 } from '@/utils/revisionImpactReportParser';
+import { inferRevisionImpactMetaFromFile } from '@/utils/inferRevisionImpactMeta';
 
 const STEP_COLOR = {
   amber: 'from-amber-500 to-amber-600 ring-amber-500/30',
@@ -228,6 +229,8 @@ export default function RevisionImpactWorkspace() {
   const [comparisonMode, setComparisonMode] = useState('rev01');
   const [projectStage, setProjectStage] = useState('detail');
   const [projectRef, setProjectRef] = useState('');
+  const [metaDetecting, setMetaDetecting] = useState(false);
+  const [metaSource, setMetaSource] = useState('');
   const [disciplines, setDisciplines] = useState(() =>
     Object.fromEntries(REVISION_DISCIPLINES.map((d) => [d.id, true]))
   );
@@ -339,15 +342,56 @@ export default function RevisionImpactWorkspace() {
     }
   };
 
-  const pickBaseline = useCallback((f) => {
-    setBaselineFile(f);
-    if (baselineRef.current) baselineRef.current.value = '';
+  const applyMetaFromFile = useCallback(async (file) => {
+    if (!file) return;
+    setMetaDetecting(true);
+    try {
+      const meta = await inferRevisionImpactMetaFromFile(file);
+      const updates = [];
+
+      if (meta.projectStage) {
+        setProjectStage(meta.projectStage);
+        updates.push('stage');
+      }
+      if (meta.projectRef) {
+        setProjectRef(meta.projectRef);
+        updates.push('ref');
+      }
+      if (meta.comparisonMode) {
+        setComparisonMode(meta.comparisonMode);
+        updates.push('mode');
+      }
+
+      if (updates.length) {
+        setMetaSource(meta.source === 'document' ? 'document text' : 'file name');
+        toast.success('Project stage and change ref filled from upload.');
+      } else {
+        setMetaSource('');
+      }
+    } catch {
+      /* keep manual fields */
+    } finally {
+      setMetaDetecting(false);
+    }
   }, []);
 
-  const pickRevised = useCallback((f) => {
-    setRevisedFile(f);
-    if (revisedRef.current) revisedRef.current.value = '';
-  }, []);
+  const pickBaseline = useCallback(
+    (f) => {
+      setBaselineFile(f);
+      if (baselineRef.current) baselineRef.current.value = '';
+      if (f) void applyMetaFromFile(f);
+    },
+    [applyMetaFromFile],
+  );
+
+  const pickRevised = useCallback(
+    (f) => {
+      setRevisedFile(f);
+      if (revisedRef.current) revisedRef.current.value = '';
+      if (f) void applyMetaFromFile(f);
+    },
+    [applyMetaFromFile],
+  );
 
   return (
     <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-6 pb-10">
@@ -469,7 +513,12 @@ export default function RevisionImpactWorkspace() {
 
             <div className="flex flex-wrap gap-4">
               <label className="block min-w-[12rem] flex-1">
-                <span className="text-xs font-semibold text-neutral-600 dark:text-zinc-400">Project stage</span>
+                <span className="text-xs font-semibold text-neutral-600 dark:text-zinc-400">
+                  Project stage
+                  {metaDetecting ? (
+                    <span className="ml-2 font-normal text-indigo-600 dark:text-indigo-300">Detecting…</span>
+                  ) : null}
+                </span>
                 <select
                   value={projectStage}
                   onChange={(e) => setProjectStage(e.target.value)}
@@ -488,11 +537,16 @@ export default function RevisionImpactWorkspace() {
                   type="text"
                   value={projectRef}
                   onChange={(e) => setProjectRef(e.target.value)}
-                  placeholder="e.g. CR-042 P-101 nozzle change"
+                  placeholder="Auto-filled from upload (e.g. CR-042)"
                   className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                 />
               </label>
             </div>
+            {metaSource ? (
+              <p className="text-[11px] text-neutral-500 dark:text-zinc-500">
+                Auto-detected from {metaSource}. You can edit either field before running analysis.
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-5 lg:col-span-5">
