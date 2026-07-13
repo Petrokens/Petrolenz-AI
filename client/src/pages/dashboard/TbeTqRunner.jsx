@@ -517,7 +517,7 @@ export default function TbeTqRunner({
     setGenPhase('tbe_tq');
     setError('');
     setReport(null);
-    setLogs(['Unified TBE / TQ: extracting bid package and generating full report…']);
+    setLogs(['Unified TBE / TQ: full document scan (OCR + vision), then AI engine report…']);
     try {
       const uploadParts = partitionPackageUpload(mainDocuments);
       const receivedReport = await generateProcessReportStream(

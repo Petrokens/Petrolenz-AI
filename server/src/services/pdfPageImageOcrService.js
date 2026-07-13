@@ -39,8 +39,10 @@ function resolveOcrPsm(profile = 'auto') {
   if (envDefault) return envDefault;
 
   const p = String(profile || 'auto').toLowerCase();
-  // Sparse works better for P&IDs / title blocks; AUTO for dense calc sheets & scanned docs.
-  if (p === 'drawing' || p === 'sparse') return String(PSM.SPARSE_TEXT);
+  // Sparse works better for P&IDs / title blocks / plot plans.
+  if (p === 'drawing' || p === 'sparse' || p === 'plot' || p === 'layout') {
+    return String(PSM.SPARSE_TEXT);
+  }
   if (p === 'calculation' || p === 'document' || p === 'auto') return String(PSM.AUTO);
   return String(PSM.AUTO);
 }
@@ -113,6 +115,27 @@ function cleanOcrText(text) {
     .replace(/\s+\n/g, '\n')
     .replace(/[ \t]{2,}/g, ' ')
     .trim();
+}
+
+/** Detect empty / CJK-garbage OCR that should not suppress Tesseract fallback. */
+function looksLikeWeakOcr(text) {
+  const t = String(text || '').trim();
+  if (!t) return true;
+  if (t.length < 6) return true;
+  const compact = t.replace(/\s+/g, '');
+  const latin = (compact.match(/[A-Za-z0-9]/g) || []).length;
+  const cjk = (compact.match(/[\u3040-\u30ff\u3400-\u9fff]/g) || []).length;
+  // Any CJK mixed with sparse Latin is almost always a wrong-language Paddle hit on English drawings.
+  if (cjk > 0 && latin < 12) return true;
+  if (cjk > 0 && latin / (latin + cjk) < 0.75) return true;
+  if (latin < 4) return true;
+  if (compact.length >= 8 && latin / compact.length < 0.35) return true;
+  // Short section-cut noise like "A-A" / "A" without real words
+  const words = (t.match(/[A-Za-z]{3,}/g) || []).length;
+  if (latin < 16 && words < 2 && /[\-–—]/.test(t)) return true;
+  // Repeated punctuation / dashed noise common from failed drawing OCR
+  if (/^[\-–—_=+|\\\/\sA]{4,}$/i.test(t) && latin < 8) return true;
+  return false;
 }
 
 function runPaddleCliOnce(imagePath) {
@@ -214,14 +237,43 @@ async function runOcrOnPagePngBase64(base64Png, options = {}) {
       imageForOcr = raw;
     }
 
+    // English plot plans / drawings: Tesseract first (Paddle often returns CJK garbage on Latin labels).
+    const drawingFirst =
+      preference === 'auto' &&
+      /^(drawing|sparse|plot|layout)$/i.test(String(profile || ''));
+
+    if (drawingFirst) {
+      const tessText = await runTesseractOnPngBuffer(imageForOcr, profile);
+      if (tessText && !looksLikeWeakOcr(tessText)) {
+        lastOcrEngineUsed = 'tesseract';
+        return tessText;
+      }
+      if (process.env.OCR_LOG === '1' || process.env.NODE_ENV !== 'production') {
+        console.warn(
+          '[ocr] Drawing-profile Tesseract weak; trying PaddleOCR:',
+          JSON.stringify(String(tessText || '').slice(0, 80)),
+        );
+      }
+    }
+
     const tryPaddle = preference === 'paddle' || (preference === 'auto' && paddleAvailability !== false);
     if (tryPaddle) {
       try {
         const paddleText = await runPaddleOcrOnPngBuffer(imageForOcr);
         paddleAvailability = true;
-        lastOcrEngineUsed = 'paddleocr';
-        if (paddleText || preference === 'paddle') {
+        if (paddleText && !looksLikeWeakOcr(paddleText)) {
+          lastOcrEngineUsed = 'paddleocr';
           return paddleText;
+        }
+        if (preference === 'paddle') {
+          lastOcrEngineUsed = 'paddleocr';
+          return paddleText || '';
+        }
+        if (process.env.OCR_LOG === '1' || process.env.NODE_ENV !== 'production') {
+          console.warn(
+            '[ocr] PaddleOCR returned weak/garbled text; falling back to Tesseract:',
+            JSON.stringify(String(paddleText || '').slice(0, 80)),
+          );
         }
       } catch (error) {
         paddleAvailability = false;

@@ -87,7 +87,21 @@ function applyDocumentTextBudget(parts, opts = {}) {
 
 function extractionModeForWorkflow(workflow) {
   const w = String(workflow || '').toLowerCase().replace(/-/g, '_');
-  if (w === 'tbe_tq' || w === 'tbe' || w === 'tq' || w === 'tgi_tbr' || w === 'cross_doc' || w === 'crossdoc' || w === 'constructability' || w === 'cri' || w === 'revision_impact' || w === 'rii') {
+  // Full page OCR + OpenAI vision for TBE/TQ and constructability (datasheets, drawings, scanned bids).
+  // tbe_fast skips vision and often skips OCR when native PDF text looks "enough" — not suitable for real bid packages.
+  if (
+    w === 'tbe_tq' ||
+    w === 'tbe' ||
+    w === 'tq' ||
+    w === 'tgi_tbr' ||
+    w === 'constructability' ||
+    w === 'cri' ||
+    w === 'constructability_review'
+  ) {
+    return 'full';
+  }
+  // Cross-doc / revision can stay on the lighter path for large multi-file packages.
+  if (w === 'cross_doc' || w === 'crossdoc' || w === 'revision_impact' || w === 'rii') {
     return 'tbe_fast';
   }
   return 'full';

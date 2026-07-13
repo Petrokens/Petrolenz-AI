@@ -27,9 +27,11 @@ import {
 } from '@/services/processReportService';
 import { partitionPackageUpload } from '@/utils/partitionPackageUpload';
 import { parseConstructabilityFindings } from '@/utils/constructabilityReportParser';
+import { inferConstructabilityMetaFromFiles } from '@/utils/inferConstructabilityMeta';
 
 const STEP_COLOR = {
   teal: 'from-teal-500 to-teal-600 ring-teal-500/30',
+  cyan: 'from-cyan-500 to-cyan-600 ring-cyan-500/30',
   sky: 'from-sky-500 to-sky-600 ring-sky-500/30',
   violet: 'from-violet-500 to-violet-600 ring-violet-500/30',
   amber: 'from-amber-500 to-amber-600 ring-amber-500/30',
@@ -164,8 +166,9 @@ export default function ConstructabilityWorkspace() {
   const [files, setFiles] = useState([]);
   const [activeDocGroup, setActiveDocGroup] = useState('layout');
   const [projectStage, setProjectStage] = useState('detail');
+  /** Check modules start off — auto-enabled only from uploaded documents. */
   const [checks, setChecks] = useState(() =>
-    Object.fromEntries(CONSTRUCTABILITY_CHECK_MODULES.map((m) => [m.id, true]))
+    Object.fromEntries(CONSTRUCTABILITY_CHECK_MODULES.map((m) => [m.id, false]))
   );
   const [dragOver, setDragOver] = useState(false);
   const [running, setRunning] = useState(false);
@@ -176,6 +179,8 @@ export default function ConstructabilityWorkspace() {
   const [report, setReport] = useState(null);
   const [findings, setFindings] = useState([]);
   const [logs, setLogs] = useState([]);
+  const [metaDetecting, setMetaDetecting] = useState(false);
+  const [metaSource, setMetaSource] = useState('');
   const logsEndRef = useRef(null);
 
   const pushLog = useCallback((line) => {
@@ -197,21 +202,74 @@ export default function ConstructabilityWorkspace() {
     return 0;
   }, [running, activeStep, completedSteps]);
 
-  const mergeFiles = useCallback((list) => {
-    const incoming = Array.from(list || []);
-    if (!incoming.length) return;
-    setFiles((prev) => {
-      const names = new Set(prev.map((f) => f.name));
-      const next = [...prev];
-      for (const f of incoming) {
-        if (!names.has(f.name)) {
-          names.add(f.name);
-          next.push(f);
-        }
+  const applyMetaFromUploads = useCallback(async (nextFiles) => {
+    if (!nextFiles?.length) {
+      setMetaSource('');
+      return;
+    }
+    setMetaDetecting(true);
+    try {
+      const meta = await inferConstructabilityMetaFromFiles(nextFiles);
+      const updates = [];
+
+      if (meta.docGroup) {
+        setActiveDocGroup(meta.docGroup);
+        updates.push('category');
       }
-      return next;
-    });
+      if (meta.projectStage) {
+        setProjectStage(meta.projectStage);
+        updates.push('stage');
+      }
+      if (meta.projectRef) {
+        setProjectRef((prev) => (prev.trim() ? prev : meta.projectRef));
+        updates.push('ref');
+      }
+      if (meta.enabledCheckIds?.length) {
+        setChecks(() => {
+          const next = Object.fromEntries(CONSTRUCTABILITY_CHECK_MODULES.map((m) => [m.id, false]));
+          for (const id of meta.enabledCheckIds) {
+            if (id in next) next[id] = true;
+          }
+          return next;
+        });
+        updates.push('checks');
+      }
+
+      if (updates.length) {
+        setMetaSource(meta.source === 'document' ? 'document text' : 'file name');
+        toast.success('Inputs auto-selected from your uploaded documents.');
+      } else {
+        setMetaSource('');
+      }
+    } catch {
+      setMetaSource('');
+    } finally {
+      setMetaDetecting(false);
+    }
   }, []);
+
+  const mergeFiles = useCallback(
+    (list) => {
+      const incoming = Array.from(list || []);
+      if (!incoming.length) return;
+
+      setFiles((prev) => {
+        const names = new Set(prev.map((f) => f.name));
+        const next = [...prev];
+        for (const f of incoming) {
+          if (!names.has(f.name)) {
+            names.add(f.name);
+            next.push(f);
+          }
+        }
+        queueMicrotask(() => {
+          void applyMetaFromUploads(next);
+        });
+        return next;
+      });
+    },
+    [applyMetaFromUploads],
+  );
 
   const onDrop = (e) => {
     e.preventDefault();
@@ -224,6 +282,12 @@ export default function ConstructabilityWorkspace() {
   };
 
   const canRun = files.length > 0 && enabledChecks.length > 0 && !running;
+
+  const clearFiles = () => {
+    setFiles([]);
+    setMetaSource('');
+    setChecks(Object.fromEntries(CONSTRUCTABILITY_CHECK_MODULES.map((m) => [m.id, false])));
+  };
 
   const runReview = async () => {
     if (!canRun) return;
@@ -245,7 +309,7 @@ export default function ConstructabilityWorkspace() {
     try {
       const receivedReport = await generateProcessReportStream(
         {
-          documentType: `Constructability Review ${docGroupLabel}`,
+          documentType: `Constructability Review ${docGroupLabel} plot plan layout drawing`,
           mainDocument: uploadParts.mainDocument,
           supportDocuments: uploadParts.supportDocuments,
           reportCategory: 'Constructability Review',
@@ -295,8 +359,6 @@ export default function ConstructabilityWorkspace() {
     }
   };
 
-  const clearFiles = () => setFiles([]);
-
   return (
     <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-6 pb-10">
       <section className="overflow-hidden rounded-2xl border border-teal-200/80 bg-white shadow-sm dark:border-teal-900/50 dark:bg-zinc-950">
@@ -320,6 +382,16 @@ export default function ConstructabilityWorkspace() {
               <span className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-[11px] font-semibold text-teal-800 dark:border-teal-700 dark:bg-teal-950/50 dark:text-teal-200">
                 {enabledChecks.length} modules selected
               </span>
+              {metaDetecting ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-white px-3 py-1 text-[11px] font-semibold text-teal-700 dark:border-teal-800 dark:bg-zinc-900 dark:text-teal-200">
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                  Reading upload…
+                </span>
+              ) : metaSource ? (
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                  Auto-picked from {metaSource}
+                </span>
+              ) : null}
             </div>
           </div>
         </div>
@@ -371,7 +443,7 @@ export default function ConstructabilityWorkspace() {
               );
             })}
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+          <div className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
             {CONSTRUCTABILITY_WORKFLOW_STEPS.map((step, i) => (
               <WorkflowStepCard
                 key={step.key}
@@ -461,7 +533,8 @@ export default function ConstructabilityWorkspace() {
               <Paperclip className="mx-auto mb-3 h-10 w-10 text-teal-600 dark:text-teal-400" aria-hidden />
               <span className="text-base font-semibold text-neutral-800 dark:text-zinc-100">Upload review package</span>
               <span className="mt-2 max-w-md text-sm text-neutral-500 dark:text-zinc-500">
-                PDF, DWG, 3D exports, isometrics, lifting plans drag files or browse
+                PDF, DWG, 3D exports, isometrics, lifting plans — document category and check modules
+                auto-select from your uploads only
               </span>
               <input
                 ref={fileRef}
@@ -512,7 +585,11 @@ export default function ConstructabilityWorkspace() {
           <div className="space-y-5 lg:col-span-5">
             <div>
               <h2 className="text-sm font-bold text-neutral-900 dark:text-zinc-100">Check modules</h2>
-              <p className="text-xs text-neutral-500 dark:text-zinc-500">Select what the review should emphasize.</p>
+              <p className="text-xs text-neutral-500 dark:text-zinc-500">
+                {files.length
+                  ? 'Auto-selected from your uploads — adjust if needed.'
+                  : 'Upload documents to auto-select checks, or choose manually.'}
+              </p>
               <ul className="mt-3 space-y-2">
                 {CONSTRUCTABILITY_CHECK_MODULES.map((m) => {
                   const on = checks[m.id];

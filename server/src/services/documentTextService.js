@@ -9,13 +9,24 @@ const { runOcrOnPagePngBase64, getLastOcrEngineUsed } = require('./pdfPageImageO
 
 function resolveOcrProfile(documentTypeHint = '') {
   const hint = String(documentTypeHint || '').toLowerCase();
-  if (/p&id|pid|drawing|sld|isometric|ga\b|plot plan|layout|schematic/.test(hint)) {
+  if (
+    /p&id|pid|drawing|sld|isometric|ga\b|plot[\s_-]?plan|equipment[\s_-]?layout|site[\s_-]?layout|layout[\s_-]?drawing|constructability|crane[\s_-]?access|schematic/.test(
+      hint,
+    )
+  ) {
     return 'drawing';
   }
   if (/calc|sizing|hydraulic|stress|heat.?balance|simulation/.test(hint)) {
     return 'calculation';
   }
   return 'document';
+}
+
+function isPlotLayoutHint(documentTypeHint = '') {
+  const hint = String(documentTypeHint || '').toLowerCase();
+  return /plot[\s_-]?plan|equipment[\s_-]?layout|site[\s_-]?layout|layout[\s_-]?drawing|constructability|crane[\s_-]?access|laydown|lift[\s_-]?zone/.test(
+    hint,
+  );
 }
 
 function ocrEngineLabel() {
@@ -212,6 +223,15 @@ async function analyzeEngineeringPageWithVision(base64Png, pageNumber, options =
 
   const hint = String(options.documentTypeHint || '').trim();
   const hintLine = hint ? ` User selected document type hint: "${hint}".` : '';
+  const plotLayoutMode = isPlotLayoutHint(hint);
+
+  const plotLayoutExtra = plotLayoutMode
+    ? '\nPLOT PLAN / SITE LAYOUT FOCUS (mandatory when page is a plot/layout):\n' +
+      '- Identify: plot boundary, roads, crane pads, laydown areas, equipment tags, pipe racks, buildings, north arrow, scale\n' +
+      '- Spatial notes: access roads width/clearance, crane swing/radius conflicts, congested corridors, brownfield tie-in zones\n' +
+      '- Clearances: equipment-to-equipment, rack-to-equipment, maintenance pull zones, firefighting access if shown\n' +
+      '- Call out missing constructability info (no crane pad, no access road, blocked removal path)\n'
+    : '';
 
   const prompt =
     `You are an EPC engineering document OCR/vision analyst. Analyze page/image ${pageNumber}.${hintLine}\n` +
@@ -221,11 +241,12 @@ async function analyzeEngineeringPageWithVision(base64Png, pageNumber, options =
     'Summary: <1-2 sentences>\n' +
     'Title block / identity: document no, title, rev, discipline, date, sheet (if visible)\n' +
     'If DOCUMENT_IMAGE: extract readable body text, stamps, signatures, handwritten notes, scan quality issues\n' +
-    'If DRAWING: drawing type (P&ID/GA/iso/SLD/etc), symbols/legends, dimensions, callouts, notes, standards/codes, revisions, warnings\n' +
+    'If DRAWING: drawing type (P&ID/GA/iso/SLD/plot plan/layout/etc), symbols/legends, dimensions, callouts, notes, standards/codes, revisions, warnings\n' +
     'If 3D_DESIGN: view type (isometric/perspective/section/plan from model), equipment/piping tags visible, clash or clearance callouts, north/elevation references, model export notes\n' +
     'If CALCULATION: software/tool if shown, design basis inputs, formulas/equations, units, results/tables, code references, assumptions, acceptance criteria\n' +
     'If TEXT_PAGE: key headings and critical numeric/spec values\n' +
-    'Key values: list important numbers, tags, sizes, pressures, temperatures, materials\n' +
+    plotLayoutExtra +
+    'Key values: list important numbers, tags, sizes, pressures, temperatures, materials, clearances, crane radii\n' +
     'Warnings: unclear regions, cut-off text, low-contrast scan, missing title block\n' +
     'Do not invent values. If unsure, state unclear.';
 
@@ -420,23 +441,37 @@ async function extractPdfTextPageWise(buffer, onProgress, options = {}) {
     const shouldOcr =
       page.pageNumber <= limits.maxOcrPages && nativeText.length < MIN_NATIVE_TEXT_CHARS_FOR_OCR_SKIP;
 
+    const forceDrawingScan = isPlotLayoutHint(options.documentTypeHint);
     const shouldAnalyzeDrawing =
       !limits.skipVision &&
       limits.maxVisionPages > 0 &&
       page.pageNumber <= limits.maxVisionPages &&
-      (!nativeText || nativeText.length < 400);
+      (forceDrawingScan || !nativeText || nativeText.length < 400);
 
     /** OCR the canvas raster for drawing-style pages too (native text can be partial / junk). */
     const ocrWithDrawing = String(process.env.PDF_OCR_WITH_DRAWING || '1') !== '0';
-    const runOcrOnRaster = shouldOcr || (shouldAnalyzeDrawing && ocrWithDrawing);
+    const runOcrOnRaster =
+      shouldOcr || ((shouldAnalyzeDrawing || forceDrawingScan) && ocrWithDrawing);
 
     const needCanvasRaster = shouldOcr || shouldAnalyzeDrawing;
 
     let rasterScale = PDF_PAGE_RENDER_SCALE;
     if (runOcrOnRaster && shouldAnalyzeDrawing) {
-      rasterScale = Math.max(PDF_OCR_RENDER_SCALE, PDF_PAGE_RENDER_SCALE);
+      rasterScale = Math.max(
+        PDF_OCR_RENDER_SCALE,
+        PDF_PAGE_RENDER_SCALE,
+        forceDrawingScan ? 3 : 0,
+      );
     } else if (runOcrOnRaster) {
-      rasterScale = PDF_OCR_RENDER_SCALE;
+      rasterScale = forceDrawingScan
+        ? Math.max(PDF_OCR_RENDER_SCALE, 3)
+        : PDF_OCR_RENDER_SCALE;
+    }
+
+    if (forceDrawingScan && page.pageNumber === 1) {
+      emit(
+        `Page ${page.pageNumber}: plot plan / layout scanner enabled (drawing OCR + vision, scale ${rasterScale}).`,
+      );
     }
 
     if (needCanvasRaster) {

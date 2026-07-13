@@ -438,7 +438,19 @@ ENABLED CHECK MODULES (user selection — focus findings on enabled areas only)
 - temp: temporary supports, access openings, temp works
 
 INPUTS
-Extracted text from uploaded engineering package: plot plans, equipment layout, GA drawings, piping isometrics, structural steel, vendor GAs, lifting plans, construction workpacks, civil access routes.
+Extracted text from uploaded engineering package including OCR + vision of plot plans / site layouts, equipment layout, GA drawings, piping isometrics, structural steel, vendor GAs, lifting plans, construction workpacks, civil access routes.
+When OCR/vision sections mention plot boundary, roads, crane pads, laydown, racks, or equipment tags — treat those as primary evidence for spatial findings.
+
+MANDATORY PLOT PLAN / SITE LAYOUT CHECKS (when package includes plot plan, equipment layout, GA plan, or Layout & 3D category)
+Evaluate and report findings for each applicable item (use N/A only if evidence is truly absent):
+1) Site access roads — width, turning radius, delivery path to foundations / modules
+2) Crane pads & lift zones — pad location, boom swing, exclusion zones, overhead conflicts
+3) Laydown / staging areas — space for modules, spools, and temporary storage
+4) Equipment spacing & maintenance pull paths — motors, exchangers, bundles, vessels
+5) Pipe rack / structure congestion — blocked corridors after steel or large-bore install
+6) Emergency / firefighting access if shown — hydrant or access route obstruction
+7) Brownfield interfaces — tie-in pockets, live plant clearances, temporary bypass space
+8) Missing constructability annotations — no crane pad, no access road, no north/scale when critical
 
 MANDATORY MARKDOWN SECTIONS (exact headings in order)
 # SECTION 1: CONSTRUCTABILITY REVIEW HEADER
@@ -448,20 +460,21 @@ Pipe table Item | Value — rows: Review date | Project reference (from context 
 Pipe table Metric | Value — rows: Documents reviewed | Critical findings | High findings | Medium findings | Low findings | Overall constructability score (0–100%) | Verdict (Buildable / Needs redesign / High field risk)
 
 # SECTION 3: PACKAGE CLASSIFICATION
-Bullets or table: document types detected, disciplines represented, primary equipment/areas referenced.
+Bullets or table: document types detected (explicitly note plot plan / layout if present), disciplines represented, primary equipment/areas referenced, OCR/vision evidence used.
 
 # SECTION 4: CONSTRUCTABILITY FINDINGS REGISTER
 Pipe table: Finding ID | Severity (Critical / High / Medium / Low) | Category | Location | Title | Detail | Recommended action
 Minimum 8 data rows when source text supports it; use engineering judgment for realistic site issues. Reference specific tags, lines, equipment, or areas when visible in source text.
+Prefer Category values tied to plot-layout issues when applicable: Access, Crane, Erection, Maintenance, Brownfield, Welding, Fabrication.
 
 # SECTION 5: ACCESS, CRANE & LIFTING DETAIL
-Numbered findings for access paths, crane coverage, rigging, and heavy lift/removal scenarios.
+Numbered findings for access paths, crane coverage, rigging, heavy lift/removal scenarios, and plot-plan lift corridors.
 
 # SECTION 6: WELDING, NDT & MAINTENANCE ACCESS
-Welder reach, valve operability, instrument access, motor/pump removal paths.
+Welder reach, valve operability, instrument access, motor/pump removal paths (link to layout clearances when available).
 
 # SECTION 7: ERECTION SEQUENCE & BROWNFIELD CONSTRAINTS
-Install order, tie-in risks, shutdown/bypass needs, spatial conflicts with existing plant.
+Install order, tie-in risks, shutdown/bypass needs, spatial conflicts with existing plant on the plot.
 
 # SECTION 8: PRIORITIZED ACTION TRACKER
 Pipe table: Action ID | Priority | Owner discipline | Finding summary | Design change required | Target (Before IDC / Before IFC / Before construction)
@@ -478,6 +491,7 @@ OUTPUT FORMAT ENFORCEMENT (STRICT) — CONSTRUCTABILITY REVIEW
 - SECTION 1, 2, 4, 8 MUST use Markdown pipe tables with header row, --- divider, ≥1 data row.
 - Use severity strings exactly: Critical, High, Medium, Low.
 - For missing values use "N/A". Do not wrap the entire response in an outer code fence.
+- Do not invent plot dimensions; if OCR/vision is unclear, state unclear and recommend field/layout verification.
 `;
 
 const REVISION_IMPACT_MASTER_PROMPT = `
@@ -599,7 +613,7 @@ function phaseNoteForWorkflow(workflow, moduleContext = {}) {
     const docGroup = String(moduleContext.docGroup || '').trim() || 'General package';
     const projectRef = String(moduleContext.projectRef || '').trim() || 'Not specified';
     const checks = String(moduleContext.enabledChecks || '').trim() || 'all modules';
-    return `\nConstructability context — Project reference: ${projectRef} | Stage: ${stage} | Document category focus: ${docGroup} | Enabled check modules: ${checks}\n`;
+    return `\nConstructability context — Project reference: ${projectRef} | Stage: ${stage} | Document category focus: ${docGroup} | Enabled check modules: ${checks}\nApply mandatory PLOT PLAN / SITE LAYOUT checks when OCR/vision or category indicates layout/plot plan/GA plan. Prefer findings grounded in extracted tags, roads, crane pads, and clearances.\n`;
   }
   if (REVISION_IMPACT_WORKFLOWS.has(w)) {
     const stage = String(moduleContext.projectStage || '').trim() || 'Not specified';
@@ -665,11 +679,12 @@ Support document extracted text (UPDATED / new revision):
 `;
   }
 
-  const { markdown } = await completeReport({
+  const { markdown, provider } = await completeReport({
     input,
     workflow,
     onProgress,
     progressLabel: progressLabelForWorkflow(workflow),
+    allowDemo: !(useTbeFamily || useConstructability),
     reportContext: {
       documentType,
       mainDocumentName,
@@ -678,6 +693,10 @@ Support document extracted text (UPDATED / new revision):
       workflow,
     },
   });
+
+  if (typeof onProgress === 'function' && provider) {
+    onProgress(`Report engine provider: ${provider}`);
+  }
 
   return markdown;
 }

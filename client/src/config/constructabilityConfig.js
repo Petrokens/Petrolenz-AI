@@ -2,8 +2,9 @@
 
 export const CONSTRUCTABILITY_WORKFLOW_STEPS = [
   { key: 'upload', label: 'Upload package', detail: 'Layouts, models, vendor GAs', color: 'teal', re: /upload|pars|extract|ingest|document/i },
-  { key: 'classify', label: 'Classify', detail: 'Discipline & doc type', color: 'sky', re: /classif|discipline|document type|package/i },
-  { key: 'spatial', label: 'Spatial review', detail: 'Clearances & access space', color: 'violet', re: /spatial|clearance|access|layout/i },
+  { key: 'ocr', label: 'OCR scan', detail: 'Plot plan / layout drawing OCR', color: 'cyan', re: /OCR|raster|vision|plot plan|layout drawing|scanner/i },
+  { key: 'classify', label: 'Classify', detail: 'Discipline & doc type', color: 'sky', re: /classif|discipline|document type|package|SECTION 3/i },
+  { key: 'spatial', label: 'Spatial review', detail: 'Plot clearances & access', color: 'violet', re: /spatial|clearance|access|layout|crane|plot/i },
   { key: 'rules', label: 'Rule engine', detail: 'Welding, valve, crane rules', color: 'amber', re: /rule|welding|crane|valve|lift/i },
   { key: 'reason', label: 'AI reasoning', detail: 'Site practicality & sequence', color: 'rose', re: /AI engine|reason|constructability|reviewing/i },
   { key: 'report', label: 'Report', detail: 'Findings & recommendations', color: 'emerald', re: /report|persist|SECTION|complete|saved/i },

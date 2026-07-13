@@ -154,6 +154,54 @@ function parseConstructabilityContext(body = {}) {
   };
 }
 
+/**
+ * Hint used by OCR/vision — must include plot plan / layout keywords for drawing profile.
+ * Stored documentType stays file-format based; this is extraction-only.
+ */
+function resolveConstructabilityExtractionHint(constructabilityContext = {}, fileName = '', documentType = '') {
+  const group = String(constructabilityContext.docGroup || '').toLowerCase();
+  const checks = String(constructabilityContext.enabledChecks || '').toLowerCase();
+  const name = String(fileName || '').toLowerCase();
+  const parts = [
+    'constructability review',
+    'engineering drawing',
+    'scanned plot layout',
+    'plot plan',
+    'site layout drawing',
+    'equipment layout',
+  ];
+
+  if (
+    /layout|3d|plot/.test(group) ||
+    /plot[\s_-]?plan|equipment[\s_-]?layout|area[\s_-]?layout|\bga\b|general[\s_-]?arrangement/.test(name)
+  ) {
+    parts.push(
+      'crane access roads',
+      'laydown and lift zones',
+    );
+  }
+  if (/piping|iso/.test(group) || /isometric|piping|\biso\b/.test(name)) {
+    parts.push('piping isometric drawing', 'weld access');
+  }
+  if (/structural|steel/.test(group) || /structural|steel|platform/.test(name)) {
+    parts.push('structural steel drawing', 'platform access');
+  }
+  if (/construction|crane|lift|workpack/.test(group) || /lift|crane|workpack|erection/.test(name)) {
+    parts.push('lifting plan', 'erection workpack', 'crane study');
+  }
+  if (/vendor|equipment/.test(group) || /vendor|\bga\b|datasheet/.test(name)) {
+    parts.push('vendor GA drawing', 'equipment envelope');
+  }
+  if (/civil|road|access/.test(group) || /civil|road|underground/.test(name)) {
+    parts.push('civil access drawing', 'road and underground layout');
+  }
+  if (/crane|access|maint|welding|erection/.test(checks)) {
+    parts.push('constructability spatial clearances');
+  }
+  if (documentType) parts.push(String(documentType));
+  return parts.join(' ');
+}
+
 function parseRevisionImpactContext(body = {}) {
   return {
     projectStage: String(body.revisionImpactStage || body.projectStage || '').trim(),
@@ -218,9 +266,18 @@ async function buildProcessReport({
   }
 
   const extractionMode = extractionModeForWorkflow(workflow);
+  const isTbeWorkflow = workflow === 'tbe_tq' || workflow === 'tbe' || workflow === 'tq';
   if (extractionMode === 'tbe_fast') {
     emit(
-      `TBE fast extraction enabled (parallel up to ${EXTRACTION_CONCURRENCY} files; OCR capped; vision skipped on bulk package).`,
+      `Fast extraction enabled (parallel up to ${EXTRACTION_CONCURRENCY} files; OCR capped; vision skipped on bulk package).`,
+    );
+  } else if (isTbeWorkflow) {
+    emit(
+      `TBE & TQ full document scan enabled (OCR + vision on every file; parallel up to ${EXTRACTION_CONCURRENCY} files) → AI engine.`,
+    );
+  } else if (workflow === 'constructability') {
+    emit(
+      `Constructability full OCR + vision mode (plot plan / layout drawing scanner; parallel up to ${EXTRACTION_CONCURRENCY} files).`,
     );
   } else {
     emit(`Full extraction mode (parallel up to ${EXTRACTION_CONCURRENCY} files).`);
@@ -229,10 +286,17 @@ async function buildProcessReport({
   const extractOne = async (file, role, index, total) => {
     const label = role === 'main' ? 'main' : 'support';
     emit(`Extracting text from ${label} document ${index + 1}/${total}: ${file.originalname}...`);
+    const documentTypeHint =
+      workflow === 'constructability'
+        ? resolveConstructabilityExtractionHint(constructabilityContext, file.originalname, documentType)
+        : documentType;
+    if (workflow === 'constructability') {
+      emit(`[${label} ${index + 1}] OCR profile hint: plot plan / layout drawing scanner`);
+    }
     const chunk = await extractTextFromFile(
       file,
       (line) => emit(`[${label} ${index + 1}] ${line}`),
-      { mode: extractionMode, documentTypeHint: documentType },
+      { mode: extractionMode, documentTypeHint },
     );
     return {
       name: file.originalname,
@@ -251,7 +315,8 @@ async function buildProcessReport({
   ]);
 
   let budgetedParts = [...mainChunks, ...supportChunks];
-  if (extractionMode === 'tbe_fast' && budgetedParts.length) {
+  // Cap LLM payload after full OCR/vision so large bid packages still fit model limits.
+  if ((extractionMode === 'tbe_fast' || isTbeWorkflow || workflow === 'constructability') && budgetedParts.length) {
     const budget = applyDocumentTextBudget(budgetedParts, { onProgress: emit });
     budgetedParts = budget.parts;
   }
@@ -286,7 +351,11 @@ async function buildProcessReport({
     throw new Error('TQ phase requires prior TBE output. Run TBE (phase 1) first.');
   }
 
-  emit('Preparing AI & 4000 Rule Engine to LLM payload...');
+  emit(
+    isTbeWorkflow
+      ? 'All documents scanned. Sending extracted package to Petrolenz TBE & TQ AI engine...'
+      : 'Preparing AI & 4000 Rule Engine LLM payload...',
+  );
   let aiPulseCount = 0;
   const aiPulseTimer = setInterval(() => {
     aiPulseCount += 1;
@@ -996,20 +1065,27 @@ exports.downloadProcessReport = async (req, res) => {
   const tbeOnlyHeader = markdown.match(/^#\s*(.+?)\s+TBE\s+Report\s*$/im);
   const tqOnlyHeader = markdown.match(/^#\s*(.+?)\s+TQ\s+Report\s*$/im);
   const legacyTgiHeader = markdown.match(/^#\s*(.+?)\s+TGI\/TBR\s+Report\s*$/im);
+  const isConstructability =
+    /PETROLENS CONSTRUCTABILITY/i.test(markdown) ||
+    /#\s*SECTION\s+1:\s*CONSTRUCTABILITY/i.test(markdown) ||
+    /constructability/i.test(String(record.workflow || record.document_type || ''));
   let reportKind = 'qaqc';
   if (tbeTqHeader || legacyTgiHeader) reportKind = 'tbe_tq';
   else if (tqOnlyHeader) reportKind = 'tq';
   else if (tbeOnlyHeader) reportKind = 'tbe';
+  else if (isConstructability) reportKind = 'constructability';
 
   const reportCategory =
     reportKind === 'tbe_tq' || reportKind === 'tbe' || reportKind === 'tq'
       ? ''
-      : tbeTqHeader?.[1]?.trim() ||
-        legacyTgiHeader?.[1]?.trim() ||
-        tbeOnlyHeader?.[1]?.trim() ||
-        tqOnlyHeader?.[1]?.trim() ||
-        qaqcHeader?.[1]?.trim() ||
-        inferReportCategory(record.document_type);
+      : reportKind === 'constructability'
+        ? 'Constructability Review'
+        : tbeTqHeader?.[1]?.trim() ||
+          legacyTgiHeader?.[1]?.trim() ||
+          tbeOnlyHeader?.[1]?.trim() ||
+          tqOnlyHeader?.[1]?.trim() ||
+          qaqcHeader?.[1]?.trim() ||
+          inferReportCategory(record.document_type);
   let userDisplayName = 'Authorized User';
   try {
     if (req.user?.user_id) {

@@ -88,12 +88,15 @@ function getPageLayout(doc, margin) {
 /** Portrait table font — larger base size; only modest shrink for very wide tables. */
 function tableFontSize(colCount, textWidth) {
   const density = colCount / Math.max(textWidth / 72, 1);
-  let size = 11;
-  if (colCount >= 12 || density > 0.28) size = 8.5;
-  else if (colCount >= 10) size = 9;
-  else if (colCount >= 8) size = 9.5;
-  else if (colCount >= 6) size = 10;
-  else if (colCount >= 5) size = 10.5;
+  // Landscape (constructability findings) has more width — keep readable sizes for 7-col tables.
+  const widePage = textWidth >= 680;
+  let size = widePage ? 10 : 11;
+  if (colCount >= 12 || density > 0.28) size = widePage ? 8 : 8.5;
+  else if (colCount >= 10) size = widePage ? 8.5 : 9;
+  else if (colCount >= 8) size = widePage ? 9 : 9.5;
+  else if (colCount >= 7) size = widePage ? 9.5 : 10;
+  else if (colCount >= 6) size = widePage ? 9.5 : 10;
+  else if (colCount >= 5) size = widePage ? 10 : 10.5;
   else if (colCount >= 4) size = 10.5;
   return Math.max(TABLE_FONT_FLOOR, size);
 }
@@ -136,7 +139,13 @@ function computeKeyValueColumnWidths(doc, rows, textWidth, fontSize) {
   return col2 > 48 ? [col1, col2] : [Math.round(textWidth * 0.34), textWidth - Math.round(textWidth * 0.34)];
 }
 
-function ensurePortraitPage(doc, margins, addContentPage) {
+function ensurePortraitPage(doc, margins, addContentPage, preferredLayout = 'portrait') {
+  if (preferredLayout === 'landscape') {
+    if (doc.page.height > doc.page.width) {
+      addContentPage();
+    }
+    return;
+  }
   if (doc.page.width > doc.page.height) {
     addContentPage();
   }
@@ -157,8 +166,14 @@ function longestTokenWidth(doc, text, font, fontSize) {
 function classifyTableColumn(header) {
   const h = plainLine(header || '').toLowerCase();
   if (/compliance/i.test(h)) return 'compliance';
+  if (/recommended\s*action|^action$/i.test(h.trim())) return 'action';
   if (/remark|detail/i.test(h)) return 'remarks';
+  if (/finding\s*id|^id$/i.test(h.trim()) || /^cri-/i.test(h.trim())) return 'findingId';
   if (/^no\.?$|^#|^sr\.?$|^\d+$/.test(h.trim())) return 'index';
+  if (/severity/i.test(h)) return 'severity';
+  if (/^category$/i.test(h.trim()) || /\bcategory\b/i.test(h)) return 'category';
+  if (/^location$/i.test(h.trim()) || /\blocation\b/i.test(h)) return 'location';
+  if (/^title$/i.test(h.trim())) return 'title';
   if (/priority/i.test(h)) return 'priority';
   if (/^tq\s*ref\b|tq\s*reference/i.test(h)) return 'tqRef';
   if (/^topic$/i.test(h.trim()) || (/\btopic\b/i.test(h) && !/commercial/i.test(h))) return 'cqTopic';
@@ -172,6 +187,11 @@ function classifyTableColumn(header) {
 const NARROW_COLUMN_MAX_WIDTH = {
   tqRef: 68,
   cqTopic: 96,
+  findingId: 72,
+  severity: 70,
+  category: 88,
+  location: 110,
+  title: 130,
 };
 
 function measureColumnMinWidths(doc, headers, rows, textWidth, fontSize) {
@@ -197,12 +217,18 @@ function measureColumnMinWidths(doc, headers, rows, textWidth, fontSize) {
 
     if (type === 'compliance') {
       mins[i] = Math.max(mins[i], compliantW, notCompliantW, headerWords, 76);
-    } else if (type === 'remarks') {
-      mins[i] = Math.max(mins[i], headerWords, 92);
-    } else if (type === 'index') {
-      mins[i] = Math.max(mins[i], headerWords, 34);
-    } else if (type === 'priority') {
-      mins[i] = Math.max(mins[i], headerWords, importantW, criticalW, 88);
+    } else if (type === 'remarks' || type === 'action') {
+      mins[i] = Math.max(mins[i], headerWords, type === 'action' ? 100 : 92);
+    } else if (type === 'index' || type === 'findingId') {
+      mins[i] = Math.max(mins[i], headerWords, type === 'findingId' ? 48 : 34);
+    } else if (type === 'priority' || type === 'severity') {
+      mins[i] = Math.max(mins[i], headerWords, importantW, criticalW, type === 'severity' ? 70 : 88);
+    } else if (type === 'category') {
+      mins[i] = Math.max(mins[i], headerWords, 72);
+    } else if (type === 'location') {
+      mins[i] = Math.max(mins[i], headerWords, 84);
+    } else if (type === 'title') {
+      mins[i] = Math.max(mins[i], headerWords, 96);
     } else if (type === 'tqRef' || type === 'cqTopic') {
       doc.font('Helvetica').fontSize(fontSize);
       const sampleW =
@@ -229,7 +255,7 @@ function measureColumnMinWidths(doc, headers, rows, textWidth, fontSize) {
         doc.font('Helvetica').fontSize(fontSize);
         mins[i] = Math.max(mins[i], doc.widthOfString(cell.trim()) + pad);
       }
-      if (colTypes[i] === 'priority') {
+      if (colTypes[i] === 'priority' || colTypes[i] === 'severity') {
         doc.font('Helvetica').fontSize(fontSize);
         mins[i] = Math.max(mins[i], doc.widthOfString(cell.trim()) + pad, importantW, criticalW);
       }
@@ -264,12 +290,24 @@ function applyNarrowColumnCaps(widths, colTypes, textWidth, primaryIdx) {
 }
 
 function findPrimaryFlexColumnIndex(headers, colTypes) {
-  let idx = colTypes.findIndex((t) => t === 'query' || t === 'flex');
-  if (idx >= 0) return idx;
+  let idx = colTypes.findIndex((t) => t === 'remarks' || t === 'action' || t === 'query' || t === 'flex');
+  if (idx >= 0) {
+    const remarksIdx = colTypes.findIndex((t) => t === 'remarks');
+    if (remarksIdx >= 0) return remarksIdx;
+    return idx;
+  }
   let best = 0;
   let bestLen = -1;
   headers.forEach((h, i) => {
-    if (colTypes[i] === 'index' || colTypes[i] === 'priority' || colTypes[i] === 'tqRef' || colTypes[i] === 'cqTopic') {
+    if (
+      colTypes[i] === 'index' ||
+      colTypes[i] === 'findingId' ||
+      colTypes[i] === 'severity' ||
+      colTypes[i] === 'category' ||
+      colTypes[i] === 'priority' ||
+      colTypes[i] === 'tqRef' ||
+      colTypes[i] === 'cqTopic'
+    ) {
       return;
     }
     const len = plainLine(h).length;
@@ -299,13 +337,19 @@ function layoutFlexibleTableColumns(headers, mins, colTypes, textWidth) {
       .sort((a, b) => {
         const pri = {
           flex: 0,
+          remarks: 0,
+          action: 1,
           query: 1,
-          reference: 2,
-          remarks: 3,
+          title: 2,
+          location: 2,
+          reference: 3,
+          category: 4,
           compliance: 4,
           index: 5,
+          findingId: 5,
           tqRef: 5,
           cqTopic: 5,
+          severity: 6,
           priority: 6,
         };
         return (pri[a.type] ?? 2) - (pri[b.type] ?? 2) || b.slack - a.slack;
@@ -632,7 +676,7 @@ function measureRowHeight(doc, cells, colWidths, font, fontSize, colCount, colum
 }
 
 const CENTER_HEADER_RE =
-  /^(no\.?|#|s\.?\s*no\.?|sr\.?|item|ref\.?|priority|status|rank|id|verdict|yes\/no|action)$/i;
+  /^(no\.?|#|s\.?\s*no\.?|sr\.?|item|ref\.?|priority|status|rank|id|verdict|yes\/no|action|severity|category|finding\s*id)$/i;
 
 function isNumericTableCell(text) {
   const t = String(text || '').trim();
@@ -646,10 +690,17 @@ function isNumericTableCell(text) {
 function inferColumnAlignments(headers, rows) {
   const colCount = Math.max(1, headers.length);
   const aligns = [];
+  const colTypes = headers.map((h) => classifyTableColumn(h));
 
   for (let c = 0; c < colCount; c += 1) {
     const header = plainLine(headers[c] || '').trim();
     const headerKey = header.toLowerCase();
+    const type = colTypes[c];
+
+    if (type === 'findingId' || type === 'index' || type === 'severity' || type === 'category') {
+      aligns.push('center');
+      continue;
+    }
 
     if (/^no\.?$/i.test(headerKey.trim()) || CENTER_HEADER_RE.test(headerKey)) {
       aligns.push('center');
@@ -677,10 +728,14 @@ function inferColumnAlignments(headers, rows) {
     }
 
     if (
-      /^(remark|comment|description|requirement|criteria|query|reference|vendor|deviation|topic|mitigation|document|project|package|prepared|mr\s)/i.test(
+      type === 'remarks' ||
+      type === 'action' ||
+      type === 'title' ||
+      type === 'location' ||
+      /^(remark|comment|description|requirement|criteria|query|reference|vendor|deviation|topic|mitigation|document|project|package|prepared|mr\s|location|title|detail|recommended)/i.test(
         header,
       ) ||
-      /remark|comment|description|requirement|criteria|query|reference|detail/i.test(headerKey)
+      /remark|comment|description|requirement|criteria|query|reference|detail|action/i.test(headerKey)
     ) {
       aligns.push('left');
       continue;
@@ -702,7 +757,7 @@ function inferColumnAlignments(headers, rows) {
       continue;
     }
 
-    aligns.push(c === 0 ? 'left' : 'left');
+    aligns.push('left');
   }
 
   return aligns;
@@ -1060,7 +1115,7 @@ function streamProcessReportPdf(res, opts) {
   const md = markdown;
   let reportKind = 'qaqc';
   const explicit = String(opts?.reportKind || '').toLowerCase();
-  if (explicit === 'tbe' || explicit === 'tq' || explicit === 'tbe_tq') {
+  if (explicit === 'tbe' || explicit === 'tq' || explicit === 'tbe_tq' || explicit === 'constructability') {
     reportKind = explicit === 'tbe_tq' ? 'tbe_tq' : explicit;
   } else if (/TBE\s*(?:&|and)\s*TQ\s+Report/i.test(md) || /TGI\/TBR\s+Report/i.test(md)) {
     reportKind = 'tbe_tq';
@@ -1068,7 +1123,14 @@ function streamProcessReportPdf(res, opts) {
     reportKind = 'tbe';
   } else if (/#\s*.+?\s+TQ\s+Report\b/im.test(md)) {
     reportKind = 'tq';
+  } else if (
+    /PETROLENS CONSTRUCTABILITY/i.test(md) ||
+    /constructability\s+review/i.test(String(opts?.reportCategory || '')) ||
+    /#\s*SECTION\s+1:\s*CONSTRUCTABILITY/i.test(md)
+  ) {
+    reportKind = 'constructability';
   }
+  const pageLayout = reportKind === 'constructability' ? 'landscape' : 'portrait';
   const toolName =
     reportKind === 'tbe_tq'
       ? 'Petrolenz TBE & TQ Report Engine'
@@ -1076,10 +1138,16 @@ function streamProcessReportPdf(res, opts) {
         ? 'Petrolenz TBE Report Engine'
         : reportKind === 'tq'
           ? 'Petrolenz TQ Report Engine'
-          : 'Petrolenz QA/QC Report Engine';
+          : reportKind === 'constructability'
+            ? 'Petrolenz Constructability Review Engine'
+            : 'Petrolenz QA/QC Report Engine';
   const userToolLabel = `User: ${userDisplayName} | Tool: ${toolName}`;
   const headerBrand =
-    reportKind === 'tbe_tq' ? 'Petrolenz TBE / TQ System' : userToolLabel;
+    reportKind === 'tbe_tq'
+      ? 'Petrolenz TBE / TQ System'
+      : reportKind === 'constructability'
+        ? 'Petrolenz Constructability System'
+        : userToolLabel;
   const legalCompanyName = 'Petrokens Engineering and Services Pvt Ltd';
   const copyrightText = `Copyright © ${new Date().getFullYear()} ${legalCompanyName}`;
 
@@ -1090,9 +1158,11 @@ function streamProcessReportPdf(res, opts) {
         ? 'TBE Report'
         : reportKind === 'tq'
           ? 'TQ Report'
-          : reportCategory
-            ? `${reportCategory} QA/QC Report`
-            : 'QA/QC Report';
+          : reportKind === 'constructability'
+            ? 'Constructability Review Report'
+            : reportCategory
+              ? `${reportCategory} QA/QC Report`
+              : 'QA/QC Report';
   const filename =
     reportKind === 'tbe_tq'
       ? `${safeFilenamePart(id)}-tbe-tq-report.pdf`
@@ -1100,17 +1170,19 @@ function streamProcessReportPdf(res, opts) {
         ? `${safeFilenamePart(id)}-tbe-report.pdf`
         : reportKind === 'tq'
           ? `${safeFilenamePart(id)}-tq-report.pdf`
-          : `${safeFilenamePart(id)}-qa-qc-report.pdf`;
+          : reportKind === 'constructability'
+            ? `${safeFilenamePart(id)}-constructability-report.pdf`
+            : `${safeFilenamePart(id)}-qa-qc-report.pdf`;
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
 
-  const margin = 28;
+  const margin = reportKind === 'constructability' ? 24 : 28;
   const margins = pageMargins(margin);
 
   doc = new PDFDocument({
     margins,
     size: 'LETTER',
-    layout: 'portrait',
+    layout: pageLayout,
     info: {
       Title: pdfTitle,
       Author: userDisplayName,
@@ -1186,7 +1258,7 @@ function streamProcessReportPdf(res, opts) {
   };
 
   const addContentPage = () => {
-    doc.addPage({ size: 'LETTER', layout: 'portrait', margins });
+    doc.addPage({ size: 'LETTER', layout: pageLayout, margins });
     doc.x = margins.left;
     doc.y = CONTENT_START_Y;
   };
@@ -1290,7 +1362,7 @@ function streamProcessReportPdf(res, opts) {
         cursor += 1;
       }
 
-      ensurePortraitPage(doc, margins, addContentPage);
+      ensurePortraitPage(doc, margins, addContentPage, pageLayout);
       const { marginLeft, textWidth, bottomLimit } = getPageLayout(doc, margin);
       const kvFontSize = 11;
       const [col1Width, col2Width] = computeKeyValueColumnWidths(
@@ -1407,7 +1479,7 @@ function streamProcessReportPdf(res, opts) {
       const tableLines = block.lines || [];
       const { normalizedHeaders, normalizedRows, colCount } = normalizeTableBlock(tableLines);
 
-      ensurePortraitPage(doc, margins, addContentPage);
+      ensurePortraitPage(doc, margins, addContentPage, pageLayout);
 
       const buildTableMetrics = () => {
         const layout = getPageLayout(doc, margin);
