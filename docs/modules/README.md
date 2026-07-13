@@ -14,6 +14,8 @@ This folder contains workflow documentation for all **8 Petrolenz AI dashboard m
 | **Input & Output** | What goes in and what comes out |
 | **Benefits** | Value to engineering, procurement, and project teams |
 
+**Input documents (what to upload):** [inputs.md](./inputs.md)
+
 ---
 
 ## Module index
