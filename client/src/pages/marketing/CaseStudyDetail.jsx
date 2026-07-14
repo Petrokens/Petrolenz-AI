@@ -15,10 +15,12 @@ import {
 import MarketingLayout from './MarketingLayout';
 import { SectionLabel } from './components/SectionLabel';
 import YouTubeVideoModal from './components/YouTubeVideoModal';
+import DemoVideoModal from './components/DemoVideoModal';
 import { fadeUp } from './motion';
 import { MARKETING_PAGES } from './config';
 import { intelligenceModules, MODULE_ACCENTS } from './data';
 import { caseStudies, getCaseStudyBySlug } from './caseStudiesData';
+import { getDemoVideoSrc } from './demoVideos';
 
 const previewBySlug = Object.fromEntries(
   intelligenceModules.flatMap((mod) => {
@@ -775,6 +777,9 @@ export default function CaseStudyDetail() {
   const nextStudy = currentIndex < caseStudies.length - 1 ? caseStudies[currentIndex + 1] : null;
   const isProjectCaseStudy = Boolean(study.projectCaseStudy);
   const heroStats = isProjectCaseStudy ? getHeroStats(study) : [];
+  const localDemoVideoSrc = getDemoVideoSrc(study.slug);
+  const youtubeDemoUrl = study.demoVideoUrl;
+  const hasPlayableVideo = Boolean(localDemoVideoSrc || youtubeDemoUrl);
 
   return (
     <MarketingLayout showBanner={false}>
@@ -857,7 +862,7 @@ export default function CaseStudyDetail() {
                 slug={study.slug}
                 accent={accent}
                 Icon={Icon}
-                videoUrl={study.demoVideoUrl}
+                videoUrl={hasPlayableVideo ? localDemoVideoSrc || youtubeDemoUrl : null}
                 onPlayVideo={() => setVideoOpen(true)}
               />
             </motion.div>
@@ -959,12 +964,22 @@ export default function CaseStudyDetail() {
         </div>
       </section>
 
-      <YouTubeVideoModal
-        open={videoOpen}
-        videoUrl={study.demoVideoUrl}
-        title={`${study.moduleKind} demo — ${study.shortTitle}`}
-        onClose={() => setVideoOpen(false)}
-      />
+      {localDemoVideoSrc ? (
+        <DemoVideoModal
+          open={videoOpen}
+          videoSrc={localDemoVideoSrc}
+          title={`${study.moduleKind} demo — ${study.shortTitle}`}
+          slug={study.slug}
+          onClose={() => setVideoOpen(false)}
+        />
+      ) : (
+        <YouTubeVideoModal
+          open={videoOpen}
+          videoUrl={youtubeDemoUrl}
+          title={`${study.moduleKind} demo — ${study.shortTitle}`}
+          onClose={() => setVideoOpen(false)}
+        />
+      )}
     </MarketingLayout>
   );
 }

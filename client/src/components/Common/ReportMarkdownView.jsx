@@ -1,11 +1,14 @@
 import React, { useMemo } from 'react';
-import { stripStructuredDataFromMarkdown } from '@/utils/tbeReportStructured';
+import { stripStructuredDataFromMarkdown, normalizeDocumentListsInMarkdown } from '@/utils/tbeReportStructured';
 
 const MARKDOWN_TABLE_LINE = /^\s*\|.*\|\s*$/;
 const MARKDOWN_TABLE_DIVIDER = /^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*$/;
 const BOLD_KEY_VALUE_LINE = /^\s*\*\*([^*]+):\*\*\s*(.*)\s*$/;
 const SPACED_KEY_VALUE_LINE = /^([^:][^]*?)\s{2,}(.+)$/;
 const PLAIN_KEY_VALUE_LINE = /^\s*([A-Za-z][A-Za-z0-9\s/&.'-]{2,80}):\s+(.+)\s*$/;
+
+const NUMBERED_ITEM_LINE = /^\s*\d+\.\s+(.+)\s*$/;
+const DOC_LIST_LABEL_RE = /^(main|support)\s+document/i;
 
 const parseInlineMarkdown = (text) => {
   const content = String(text || '');
@@ -33,6 +36,42 @@ const parseInlineMarkdown = (text) => {
   });
 };
 
+function renderKeyValueCell(label, value) {
+  if (DOC_LIST_LABEL_RE.test(String(label || ''))) {
+    const items = String(value || '')
+      .split(/\n+/)
+      .map((line) => String(line || '').trim().replace(/^\d+\.\s+/, '').trim())
+      .filter(Boolean)
+      .filter((item) => !/^not provided$/i.test(item));
+    if (!items.length) {
+      return parseInlineMarkdown(value || 'Not provided');
+    }
+    return (
+      <ol className="m-0 list-decimal space-y-1.5 pl-5">
+        {items.map((item, itemIndex) => (
+          <li key={`doc-${itemIndex}`} className="break-words leading-snug">
+            {parseInlineMarkdown(item)}
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
+  if (String(value || '').includes('\n')) {
+    return (
+      <div className="space-y-1 whitespace-pre-wrap break-words">
+        {String(value)
+          .split('\n')
+          .map((line, lineIndex) => (
+            <div key={`kv-line-${lineIndex}`}>{parseInlineMarkdown(line)}</div>
+          ))}
+      </div>
+    );
+  }
+
+  return parseInlineMarkdown(value || '');
+}
+
 const splitTableCells = (line) =>
   String(line || '')
     .trim()
@@ -43,7 +82,7 @@ const splitTableCells = (line) =>
 
 export default function ReportMarkdownView({ markdown }) {
   const displayMarkdown = useMemo(
-    () => stripStructuredDataFromMarkdown(markdown),
+    () => normalizeDocumentListsInMarkdown(stripStructuredDataFromMarkdown(markdown)),
     [markdown],
   );
   const lines = String(displayMarkdown || '').split('\n');
@@ -84,10 +123,26 @@ export default function ReportMarkdownView({ markdown }) {
 
     const keyValueMatch = line.match(BOLD_KEY_VALUE_LINE);
     if (keyValueMatch) {
+      const label = keyValueMatch[1].trim();
+      let value = keyValueMatch[2].trim();
+      // Attach following "1. file.pdf" lines under Main/Support document rows.
+      if (DOC_LIST_LABEL_RE.test(label)) {
+        const numbered = [];
+        while (i + 1 < lines.length) {
+          const next = (lines[i + 1] || '').trim();
+          const numberedMatch = next.match(NUMBERED_ITEM_LINE);
+          if (!numberedMatch) break;
+          numbered.push(numberedMatch[1].trim());
+          i += 1;
+        }
+        if (numbered.length) {
+          value = numbered.map((name, idx) => `${idx + 1}. ${name}`).join('\n');
+        }
+      }
       blocks.push({
         type: 'keyValue',
-        label: keyValueMatch[1].trim(),
-        value: keyValueMatch[2].trim(),
+        label,
+        value,
       });
       continue;
     }
@@ -183,7 +238,7 @@ export default function ReportMarkdownView({ markdown }) {
                         {parseInlineMarkdown(row.label || '')}
                       </td>
                       <td className="border border-black px-3 py-2 align-top break-words dark:border-white">
-                        {parseInlineMarkdown(row.value || '')}
+                        {renderKeyValueCell(row.label || '', row.value || '')}
                       </td>
                     </tr>
                   ))}

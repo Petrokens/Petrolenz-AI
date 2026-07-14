@@ -14,10 +14,10 @@ import { MARKETING_PAGES } from '../config';
 import { WHY_BUSINESS_BENEFITS, WHY_ROI_VALUES } from '../data';
 
 const HERO_HIGHLIGHTS = [
-  { value: '40–70%', label: 'Less review effort' },
-  { value: '50–80%', label: 'Faster bid evaluation' },
-  { value: '20–40%', label: 'Less construction rework' },
-  { value: '20–50%', label: 'Productivity gains' },
+  { value: '40-70%', label: 'Less review effort' },
+  { value: '50-80%', label: 'Faster bid evaluation' },
+  { value: '20-40%', label: 'Less construction rework' },
+  { value: '20-50%', label: 'Productivity gains' },
 ];
 
 export function WhySection() {

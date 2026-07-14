@@ -1,5 +1,5 @@
 const PDFDocument = require('pdfkit');
-const { stripStructuredDataFromMarkdown } = require('../utils/tbeReportStructured');
+const { stripStructuredDataFromMarkdown, normalizeDocumentListsInMarkdown } = require('../utils/tbeReportStructured');
 
 function safeFilenamePart(value) {
   return String(value || 'report').replace(/[^a-zA-Z0-9-_]+/g, '-').replace(/^-|-$/g, '') || 'report';
@@ -902,7 +902,30 @@ function parseMarkdownBlocks(markdown) {
 
     const keyValueMatch = line.match(BOLD_KEY_VALUE_LINE);
     if (keyValueMatch) {
-      blocks.push({ type: 'keyValue', label: plainLine(keyValueMatch[1]), value: plainLine(keyValueMatch[2]) });
+      const label = plainLine(keyValueMatch[1]);
+      let value = plainLine(keyValueMatch[2]);
+      const isDocList = /^(main|support)\s+document/i.test(label);
+      if (isDocList) {
+        const numbered = [];
+        while (i + 1 < lines.length) {
+          const next = (lines[i + 1] || '').trim();
+          const numberedMatch = next.match(/^(\d+)\.\s+(.+)$/);
+          if (!numberedMatch) break;
+          numbered.push(plainLine(numberedMatch[2]));
+          i += 1;
+        }
+        if (numbered.length) {
+          value = numbered.map((name, idx) => `${idx + 1}. ${name}`).join('\n');
+        } else if (value.includes(';')) {
+          value = value
+            .split(';')
+            .map((part) => part.trim())
+            .filter(Boolean)
+            .map((name, idx) => `${idx + 1}. ${name}`)
+            .join('\n');
+        }
+      }
+      blocks.push({ type: 'keyValue', label, value });
       continue;
     }
 
@@ -1104,7 +1127,9 @@ function normalizePdfTitleCategory(reportCategory, reportKind) {
 function streamProcessReportPdf(res, opts) {
   let doc;
   try {
-  let markdown = stripStructuredDataFromMarkdown(String(opts?.markdown || ''));
+  let markdown = normalizeDocumentListsInMarkdown(
+    stripStructuredDataFromMarkdown(String(opts?.markdown || '')),
+  );
   markdown = markdown.replace(/^#\s*Process\s+(TBE\s*(?:&|and)\s*TQ\s+Report)\s*$/gim, '# $1');
   markdown = markdown.replace(/^#\s*Process\s+(TBE\s+Report)\s*$/gim, '# $1');
   markdown = markdown.replace(/^#\s*Process\s+(TQ\s+Report)\s*$/gim, '# $1');

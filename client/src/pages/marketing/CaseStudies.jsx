@@ -18,22 +18,13 @@ import { fadeUp } from './motion';
 import { MARKETING_PAGES } from './config';
 import { intelligenceModules, MODULE_ACCENTS } from './data';
 import { caseStudies } from './caseStudiesData';
-import eciDemoVideo from '@/assets/vid/eci.mp4';
-import pciDemoVideo from '@/assets/vid/pci.mp4';
-import priDemoVideo from '@/assets/vid/pri.mp4';
+import { getDemoVideoSrc } from './demoVideos';
 
 const HERO_STATS = [
   { icon: Globe2, label: 'Global EPC projects', value: '8' },
   { icon: TrendingUp, label: 'Modules in production', value: '8' },
   { icon: Building2, label: 'Engineering disciplines', value: 'Multi' },
 ];
-
-const DEMO_VIDEOS_BY_SLUG = {
-  edi: eciDemoVideo,
-  eci: eciDemoVideo,
-  pci: pciDemoVideo,
-  pri: priDemoVideo,
-};
 
 const previewBySlug = Object.fromEntries(
   intelligenceModules.flatMap((mod) => {
@@ -51,7 +42,7 @@ function CaseStudyModuleCard({ study, index, onPlayVideo }) {
   const moduleCode = study.slug.toUpperCase();
   const detailUrl = `${MARKETING_PAGES.caseStudies}/${study.slug}`;
   const imageLeft = index % 2 === 0;
-  const demoVideoSrc = DEMO_VIDEOS_BY_SLUG[study.slug];
+  const demoVideoSrc = getDemoVideoSrc(study.slug);
 
   return (
     <motion.article

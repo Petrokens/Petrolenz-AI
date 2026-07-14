@@ -208,10 +208,79 @@ function stripStructuredDataFromMarkdown(markdown) {
   return text.replace(/\n{3,}/g, '\n\n').trim();
 }
 
+function splitDocumentListItems(value) {
+  const raw = String(value || '').trim();
+  if (!raw || /^not provided$/i.test(raw)) return [];
+
+  if (raw.includes('\n') || /^\d+\.\s+/m.test(raw)) {
+    return raw
+      .split(/\n+/)
+      .map((line) => String(line || '').trim().replace(/^\d+\.\s+/, '').trim())
+      .filter(Boolean);
+  }
+
+  if (raw.includes(';')) {
+    return raw
+      .split(';')
+      .map((part) => part.trim())
+      .filter(Boolean);
+  }
+
+  return [raw];
+}
+
+function formatDocumentListPointWise(value) {
+  const items = splitDocumentListItems(value);
+  if (!items.length) return 'Not provided';
+  return items.map((name, idx) => `${idx + 1}. ${name}`).join('\n');
+}
+
+function normalizeDocumentListsInMarkdown(markdown) {
+  const lines = String(markdown || '').split(/\r?\n/);
+  const out = [];
+  const docLabelRe = /^\s*\*\*((?:Main|Support)\s+document(?:\(s\))?):\*\*\s*(.*)\s*$/i;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] || '';
+    const match = line.match(docLabelRe);
+    if (!match) {
+      out.push(line);
+      continue;
+    }
+
+    const label = match[1].trim();
+    let value = String(match[2] || '').trim();
+    const numbered = [];
+    while (i + 1 < lines.length) {
+      const next = String(lines[i + 1] || '').trim();
+      const numberedMatch = next.match(/^\d+\.\s+(.+)$/);
+      if (!numberedMatch) break;
+      numbered.push(numberedMatch[1].trim());
+      i += 1;
+    }
+    if (numbered.length) {
+      value = numbered.join('\n');
+    }
+
+    const pointWise = formatDocumentListPointWise(value);
+    out.push(`**${label}:**`);
+    if (pointWise === 'Not provided') {
+      out.push('Not provided');
+    } else {
+      out.push(...pointWise.split('\n'));
+    }
+  }
+
+  return out.join('\n');
+}
+
 module.exports = {
   extractStructuredFromMarkdown,
   normalizeStructured,
   stripStructuredDataFromMarkdown,
+  normalizeDocumentListsInMarkdown,
+  formatDocumentListPointWise,
+  splitDocumentListItems,
   applyDocumentTypeToCoverSheet,
   patchMarkdownDocumentType,
 };

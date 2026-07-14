@@ -78,10 +78,91 @@ export const DEMO_VIDEO_CHAPTERS = {
       text: 'Next → HAZOP actions · constructability · deliverables',
     },
   ],
+  tei: [
+    {
+      start: 0,
+      text: 'Platform hub → Launch TBE & TQ',
+    },
+    {
+      start: 18,
+      text: 'Bid desk → Upload MR · vendor package · support docs',
+    },
+    {
+      start: 45,
+      text: 'Full document scan → OCR · vision · package extract',
+    },
+    {
+      start: 80,
+      text: 'AI engine → Compliance matrix · deviations · TQ/CQ',
+    },
+    {
+      start: 120,
+      text: 'Structured report → Cover · comparison · queries',
+    },
+    {
+      start: 160,
+      text: 'Export → PDF · Excel · procurement-ready output',
+    },
+  ],
+  cri: [
+    {
+      start: 0,
+      text: 'Platform hub → Launch Constructability Review',
+    },
+    {
+      start: 16,
+      text: 'CRI workspace → Upload plot plan · layout package',
+    },
+    {
+      start: 40,
+      text: 'Check modules → Access · clash · lift · laydown',
+    },
+    {
+      start: 70,
+      text: 'Full OCR + vision scan → Drawing intelligence',
+    },
+    {
+      start: 105,
+      text: 'Findings → Site buildability · execution readiness',
+    },
+    {
+      start: 140,
+      text: 'Report → Prioritized constructability actions',
+    },
+  ],
+  rii: [
+    {
+      start: 0,
+      text: 'Platform hub → Launch Revision Impact Analyzer',
+    },
+    {
+      start: 15,
+      text: 'RII workspace → Baseline vs updated package',
+    },
+    {
+      start: 38,
+      text: 'Compare revisions → Tags · sizes · deliverables',
+    },
+    {
+      start: 68,
+      text: 'Impact map → Downstream disciplines & packages',
+    },
+    {
+      start: 100,
+      text: 'Change briefing → Dependencies · risk · MOC cues',
+    },
+    {
+      start: 130,
+      text: 'Report → Actionable revision impact summary',
+    },
+  ],
 };
 
-// Alias for eci video file mapped to EDI case study
+// Aliases for video file / case-study slug variants
 DEMO_VIDEO_CHAPTERS.eci = DEMO_VIDEO_CHAPTERS.edi;
+DEMO_VIDEO_CHAPTERS.ria = DEMO_VIDEO_CHAPTERS.rii;
+DEMO_VIDEO_CHAPTERS['tbe-tq'] = DEMO_VIDEO_CHAPTERS.tei;
+DEMO_VIDEO_CHAPTERS.tbetq = DEMO_VIDEO_CHAPTERS.tei;
 
 export function getDemoChapters(slug) {
   if (!slug) return [];

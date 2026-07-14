@@ -325,10 +325,13 @@ async function buildProcessReport({
     .filter((p) => p.role === 'main')
     .map((p) => `\n\n--- SOURCE FILE: ${p.name} ---\n\n${p.text}`);
   const mainText = mainTextParts.join('');
-  const mainDocumentLabel =
-    mains.length === 1
-      ? mains[0].originalname
-      : mains.map((m) => m.originalname).join('; ');
+  const mainNames = mains.map((m) => m.originalname);
+  const mainDocumentLabel = mainNames.join('; ');
+  const formatNumberedDocList = (names) => {
+    if (!names.length) return 'Not provided';
+    return names.map((name, idx) => `${idx + 1}. ${name}`).join('\n');
+  };
+  const mainDocumentListMarkdown = formatNumberedDocList(mainNames);
   emit(`Main document(s) parsed (${mainText?.length || 0} chars total from ${mains.length} file(s)).`);
 
   if (!String(mainText || '').trim()) {
@@ -346,6 +349,7 @@ async function buildProcessReport({
     emit(`Support document(s) parsed (${supportText.length} chars from ${supports.length} file(s)).`);
   }
   const supportDocumentNameJoined = supportNames.join('; ');
+  const supportDocumentListMarkdown = formatNumberedDocList(supportNames);
 
   if (workflow === 'tq' && tbePriorMarkdown.length < 80) {
     throw new Error('TQ phase requires prior TBE output. Run TBE (phase 1) first.');
@@ -432,8 +436,10 @@ async function buildProcessReport({
     reportHeading,
     '',
     `**Document type:** ${documentType}`,
-    `**Main document(s):** ${mainDocumentLabel}`,
-    `**Support document(s):** ${supportDocumentNameJoined || 'Not provided'}`,
+    `**Main document(s):**`,
+    mainDocumentListMarkdown,
+    `**Support document(s):**`,
+    supportDocumentListMarkdown,
     `**Generated at:** ${generatedAtIso}`,
     '',
     '---',
