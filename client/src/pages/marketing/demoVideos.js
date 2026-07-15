@@ -5,6 +5,7 @@ import criDemoVideo from '@/assets/vid/cri.mp4';
 import riiDemoVideo from '@/assets/vid/ria.mp4';
 import teiDemoVideo from '@/assets/vid/tbe-tq.mp4';
 import dqiDemoVideo from '@/assets/vid/qa&qc.mp4';
+import cdiDemoVideo from '@/assets/vid/cdi.mp4';
 
 /**
  * Local module demo recordings under `src/assets/vid`.
@@ -14,6 +15,9 @@ export const DEMO_VIDEOS_BY_SLUG = {
   dqi: dqiDemoVideo,
   'qa-qc': dqiDemoVideo,
   qaqc: dqiDemoVideo,
+  cdi: cdiDemoVideo,
+  'cross-doc': cdiDemoVideo,
+  crossdoc: cdiDemoVideo,
   edi: eciDemoVideo,
   eci: eciDemoVideo,
   pci: pciDemoVideo,

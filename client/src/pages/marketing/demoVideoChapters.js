@@ -26,6 +26,32 @@ export const DEMO_VIDEO_CHAPTERS = {
       text: 'Report → QA/QC score · issue log · export',
     },
   ],
+  cdi: [
+    {
+      start: 0,
+      text: 'Platform hub → Launch Cross-Document Intelligence',
+    },
+    {
+      start: 8,
+      text: 'CDI workspace → Coordination dashboard',
+    },
+    {
+      start: 16,
+      text: 'Knowledge graph → Entities · links · issue summary',
+    },
+    {
+      start: 28,
+      text: 'Actions → Discipline gaps · recent scans',
+    },
+    {
+      start: 38,
+      text: 'Report → Coordination cover · run header',
+    },
+    {
+      start: 48,
+      text: 'Findings → Cross-ref conflicts · severity · export',
+    },
+  ],
   pci: [
     {
       start: 0,
@@ -187,6 +213,8 @@ export const DEMO_VIDEO_CHAPTERS = {
 // Aliases for video file / case-study slug variants
 DEMO_VIDEO_CHAPTERS['qa-qc'] = DEMO_VIDEO_CHAPTERS.dqi;
 DEMO_VIDEO_CHAPTERS.qaqc = DEMO_VIDEO_CHAPTERS.dqi;
+DEMO_VIDEO_CHAPTERS['cross-doc'] = DEMO_VIDEO_CHAPTERS.cdi;
+DEMO_VIDEO_CHAPTERS.crossdoc = DEMO_VIDEO_CHAPTERS.cdi;
 DEMO_VIDEO_CHAPTERS.eci = DEMO_VIDEO_CHAPTERS.edi;
 DEMO_VIDEO_CHAPTERS.ria = DEMO_VIDEO_CHAPTERS.rii;
 DEMO_VIDEO_CHAPTERS['tbe-tq'] = DEMO_VIDEO_CHAPTERS.tei;
