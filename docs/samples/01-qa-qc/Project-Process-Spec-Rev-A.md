@@ -9,11 +9,13 @@
 | **Client** | Gulf Coast Energy Partners (GCEP) |
 | **EPC** | Petrokens Engineering FZE |
 
+
+
 ---
 
 ## 1. PURPOSE
 
-This specification defines minimum process design requirements for the BC7-GCDU project. It supplements GCEP corporate standards and international codes.
+This specification defines minimum process design requirements for the BC7-GCDU project. It supplements GCEP corporate standards and internatinal  codes.
 
 ## 2. DESIGN PRESSURE RULES
 

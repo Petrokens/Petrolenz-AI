@@ -1,5 +1,31 @@
 /** Timed demo chapters: start (seconds) + arrow-style subtitle copy. */
 export const DEMO_VIDEO_CHAPTERS = {
+  dqi: [
+    {
+      start: 0,
+      text: 'Platform hub → Launch QA / QC (DQI)',
+    },
+    {
+      start: 16,
+      text: 'QA/QC workspace → Discipline · Project · Upload',
+    },
+    {
+      start: 36,
+      text: 'Document package → Specs · drawings · datasheets',
+    },
+    {
+      start: 58,
+      text: 'Full scan → OCR · vision · technical completeness',
+    },
+    {
+      start: 82,
+      text: 'Findings → Standards gaps · cross-ref issues',
+    },
+    {
+      start: 102,
+      text: 'Report → QA/QC score · issue log · export',
+    },
+  ],
   pci: [
     {
       start: 0,
@@ -159,6 +185,8 @@ export const DEMO_VIDEO_CHAPTERS = {
 };
 
 // Aliases for video file / case-study slug variants
+DEMO_VIDEO_CHAPTERS['qa-qc'] = DEMO_VIDEO_CHAPTERS.dqi;
+DEMO_VIDEO_CHAPTERS.qaqc = DEMO_VIDEO_CHAPTERS.dqi;
 DEMO_VIDEO_CHAPTERS.eci = DEMO_VIDEO_CHAPTERS.edi;
 DEMO_VIDEO_CHAPTERS.ria = DEMO_VIDEO_CHAPTERS.rii;
 DEMO_VIDEO_CHAPTERS['tbe-tq'] = DEMO_VIDEO_CHAPTERS.tei;
