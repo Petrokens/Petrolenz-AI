@@ -2300,32 +2300,6 @@
   box-shadow: 0 32px 72px -28px rgba(15, 23, 42, 0.16);
 }
 
-.landing-about-team-card {
-  transition:
-    border-color 0.22s ease,
-    box-shadow 0.22s ease,
-    transform 0.22s ease;
-}
-
-.landing-about-team-card:hover {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--lp-hero-accent) 22%, #e2e8f0);
-  box-shadow: 0 20px 48px -22px rgba(11, 77, 153, 0.14);
-}
-
-.landing-about-team-avatar {
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
-}
-
-.landing-about-team-card:hover .landing-about-team-avatar {
-  transform: scale(1.05);
-  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.25);
-}
-
-.landing-about-team-count {
-  transition: border-color 0.22s ease, color 0.22s ease;
-}
-
 /* About — success story journey (dark zigzag timeline) */
 .landing-success-section {
   position: relative;
