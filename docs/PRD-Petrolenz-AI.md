@@ -5,7 +5,7 @@
 | Field | Detail |
 | ----- | ------ |
 | **Document** | Product Requirements Document — Petrolenz AI |
-| **Product** | Petrolenz by Petrokens |
+| **Product** | Petrolenz Product |
 | **Version** | 1.0 |
 | **Date** | June 19, 2026 |
 | **Status** | Draft for Review |
@@ -610,4 +610,4 @@ This PRD defines what Petrolenz AI must do for users, how it is structured techn
 
 ---
 
-*Document prepared by Petrokens Product Team · June 19, 2026*
+*Document prepared by Petrolenz Product Team · June 19, 2026*

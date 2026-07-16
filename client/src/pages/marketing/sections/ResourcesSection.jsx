@@ -46,7 +46,7 @@ const RESOURCE_TYPES = [
     icon: Newspaper,
     title: 'Blogs',
     description:
-      'Expert commentary from Petrokens engineers on project execution excellence, risk management, and digital engineering.',
+      'Expert commentary on project execution excellence, risk management, and digital engineering.',
     topics: ['Project Execution', 'Risk Management', 'Digital Engineering'],
     accent: '#7c3aed',
   },
@@ -198,7 +198,7 @@ export function ResourcesSection() {
                 <span className="landing-resources-hero-accent">Knowledge</span>
               </h1>
               <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg lg:mx-0">
-                The Petrolenz Resource Center, powered by Petrokens, provides industry professionals
+                The Petrolenz Resource Center provides industry professionals
                 with practical insights, technical knowledge, and best practices supporting better
                 project outcomes.
               </p>
@@ -249,7 +249,7 @@ export function ResourcesSection() {
               Knowledge for Better Project Outcomes
             </h2>
             <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
-              Curated content from Petrokens engineers and industry specialists — designed to help
+              Curated content from Petrolenz product specialists and industry experts — designed to help
               teams improve quality, reduce risk, and accelerate delivery.
             </p>
           </motion.div>

@@ -6,7 +6,7 @@
 | Field              | Detail                                        |
 | ------------------ | --------------------------------------------- |
 | **Document Title** | Business Requirements Document — Petrolenz AI |
-| **Product**        | Petrolenz by Petrokens                        |
+| **Product**        | Petrolenz Product                        |
 | **Version**        | 1.0                                           |
 | **Date**           | June 19, 2026                                 |
 | **Status**         | Draft for Review                              |
@@ -20,7 +20,7 @@
 
 | Version | Date          | Author                 | Description                                                 |
 | ------- | ------------- | ---------------------- | ----------------------------------------------------------- |
-| 1.0     | June 19, 2026 | Petrokens Product Team | Initial BRD based on platform scope and implemented modules |
+| 1.0     | June 19, 2026 | Petrolenz Product Team | Initial BRD based on platform scope and implemented modules |
 
 
 ### Related Documents
@@ -57,7 +57,7 @@
 
 ## 1. Executive Summary
 
-**Petrolenz AI** is an integrated, AI-powered engineering intelligence platform developed by **Petrokens** to address systemic quality, coordination, procurement, construction, and project-control challenges across complex capital projects in oil & gas, LNG, refining, petrochemical, offshore, power, marine, hydrogen, CCUS, and industrial infrastructure sectors.
+**Petrolenz AI** is an integrated, AI-powered engineering intelligence platform developed as **Petrolenz Product** to address systemic quality, coordination, procurement, construction, and project-control challenges across complex capital projects in oil & gas, LNG, refining, petrochemical, offshore, power, marine, hydrogen, CCUS, and industrial infrastructure sectors.
 
 Capital projects today must be delivered faster, with higher quality, lower risk, and greater cost certainty. Engineering organizations rely heavily on manual, discipline-siloed reviews, fragmented document packages, and expert-dependent decision-making. Issues discovered late in design, procurement, or construction drive rework, schedule slippage, and cost overruns.
 
@@ -221,7 +221,7 @@ Concept → Design → Procurement → Construction → Operations (intelligence
 
 | Role                      | Representative Group                               | Interest                                             | Influence |
 | ------------------------- | -------------------------------------------------- | ---------------------------------------------------- | --------- |
-| **Executive Sponsor**     | Petrokens / Client C-suite, VP Engineering         | ROI, strategic differentiation, governance           | High      |
+| **Executive Sponsor**     | Petrolenz / Client C-suite, VP Engineering         | ROI, strategic differentiation, governance           | High      |
 | **Product Owner**         | Petrolenz Product Management                       | Feature prioritization, roadmap, acceptance          | High      |
 | **Engineering Director**  | Lead Discipline Managers                           | QA/QC quality, IDC efficiency, standards compliance  | High      |
 | **Discipline Leads**      | Process, Piping, Mechanical, Electrical, I&C, etc. | Module usability, checklist accuracy, report quality | High      |
@@ -532,7 +532,7 @@ Business requirements are stated from the user and organization perspective. Eac
 | **AS-01** | Client organizations have licensed or approved use of third-party LLM APIs (OpenRouter, OpenAI, or Anthropic) or will provide API keys. |
 | **AS-02** | Users have access to engineering documents in digital form (PDF, DOCX, etc.) for upload.                                                |
 | **AS-03** | Project standards, MRs, and specifications are available as reference documents where modules require them.                             |
-| **AS-04** | Petrokens/Petrolenz rule libraries and prompts reflect industry-standard EPC practices unless customized per client.                    |
+| **AS-04** | Petrolenz rule libraries and prompts reflect industry-standard EPC practices unless customized per client.                    |
 | **AS-05** | IT infrastructure (network, storage, MongoDB database) is provisioned by the client or hosting partner for production deployment.       |
 | **AS-06** | AI outputs are advisory; qualified engineers retain accountability for final technical decisions and approvals.                         |
 | **AS-07** | English is the primary language for document analysis and report generation in the current phase.                                       |
@@ -743,7 +743,7 @@ By signing below, stakeholders confirm they have reviewed this Business Requirem
 | Name | Title                   | Organization | Signature | Date |
 | ---- | ----------------------- | ------------ | --------- | ---- |
 |      | Executive Sponsor       |              |           |      |
-|      | Product Owner           | Petrokens    |           |      |
+|      | Product Owner           | Petrolenz    |           |      |
 |      | Client Project Director |              |           |      |
 |      | IT Security Approver    |              |           |      |
 

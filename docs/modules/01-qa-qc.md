@@ -112,7 +112,7 @@ Use this **realistic EPC project package** for demos, Synthesia video B-roll, sa
 |-------|-------|
 | **Project** | BC7-GCDU — Block 7 Gas Compression & Dehydration Upgrade |
 | **Client** | Gulf Coast Energy Partners (GCEP) |
-| **EPC Contractor** | Petrokens Engineering FZE |
+| **EPC Contractor** | Example EPC Contractor |
 | **Facility** | Block 7 Central Processing Facility, Onshore UAE |
 | **Main document** | BC7-GCDU-PR-PROC-DB-0001 — Process Design Basis |
 | **Revision / Status** | Rev B — IFR (Issued for Review) |
@@ -172,7 +172,7 @@ Use this **realistic EPC project package** for demos, Synthesia video B-roll, sa
 ### Client & contractor details (on title block)
 
 - **Client:** Gulf Coast Energy Partners (GCEP) — K. Al-Hassan, Engineering Manager
-- **EPC:** Petrokens Engineering FZE — A. Rahman (Lead Process), S. Menon (Process QA)
+- **EPC:** Example EPC Contractor — A. Rahman (Lead Process), S. Menon (Process QA)
 - **Security:** Confidential — Client Property
 - **Related deliverables:** PFD-0001, P&ID-0001, HMB-0001, PSV-0001, Line List, Equipment List
 

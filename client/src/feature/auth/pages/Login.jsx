@@ -38,7 +38,7 @@ export default function LoginPage() {
           <div className="relative z-10 flex h-full flex-col">
             <img
               src={logo}
-              alt="Petrokens AI QC Solutions"
+              alt="Petrolenz AI QC Solutions"
               className="h-[62px] w-fit brightness-0 invert sm:h-[70px]"
             />
             <span className="mt-4 inline-flex w-fit rounded-full bg-[#13336f]/80 px-4 py-1.5 text-[10px] font-medium tracking-wide sm:text-xs">
@@ -50,7 +50,7 @@ export default function LoginPage() {
               <span className="text-[#64a3ff]">Verified by AI.</span> Trusted by Experts.
             </h1>
             <p className="mt-5 max-w-[540px] text-sm text-white/85 sm:text-[28px] sm:leading-[1.35] lg:text-[24px]">
-              Petrokens AI QA&QC Checker ensures accuracy, compliance, and excellence in every
+              Petrolenz AI QA&QC Checker ensures accuracy, compliance, and excellence in every
               engineering document.
             </p>
             <div className="mt-7 space-y-3.5">

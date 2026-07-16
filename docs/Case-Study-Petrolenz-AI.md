@@ -2,7 +2,7 @@
 | Case-Study-Petrolenz-AI Field | Detail                                                                                                                                                                             |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Project**                   | Petrolenz AI                                                                                                                                                                       |
-| **Organization**              | Petrokens                                                                                                                                                                          |
+| **Organization**              | Petrolenz Product                                                                                                                                                                          |
 | **Industry**                  | OCase Study: Petrolenz AI — Integrated Engineering Intelligence Platformil & Gas, LNG, Refining, Petrochemical, Offshore, Power, Marine, Hydrogen, CCUS, Industrial Infrastructure |
 | **BR-PLT-06**                 | 1.0                                                                                                                                                                                |
 | **Date**                      | June 19, 2026                                                                                                                                                                      |
@@ -17,7 +17,7 @@
 
 Capital projects in energy and industrial infrastructure must be delivered faster, with higher quality, lower risk, and greater cost certainty than ever before. Engineering organizations on large EPC (Engineering, Procurement, Construction) programs rely heavily on manual, discipline-siloed reviews, fragmented document packages, and expert-dependent decision-making. Issues discovered late in design, procurement, or construction drive rework, schedule slippage, and cost overruns.
 
-**Petrolenz AI** was developed by **Petrokens** as a unified, AI-powered engineering intelligence platform to address these systemic challenges across the full project lifecycle. The platform combines document intelligence (OCR, vision, rule engines, and large language models) with structured reporting, role-based access, audit trails, and exportable outputs to give engineering, procurement, construction, and leadership teams earlier visibility and actionable insight.
+**Petrolenz AI** was developed as **Petrolenz Product** as a unified, AI-powered engineering intelligence platform to address these systemic challenges across the full project lifecycle. The platform combines document intelligence (OCR, vision, rule engines, and large language models) with structured reporting, role-based access, audit trails, and exportable outputs to give engineering, procurement, construction, and leadership teams earlier visibility and actionable insight.
 
 The platform spans **eight intelligence modules** organized across five domains — Engineering Intelligence, Procurement Intelligence, Construction Intelligence, Project Intelligence, and Decision Intelligence — covering everything from deliverable quality assurance and technical bid evaluation to cross-document coordination, constructability review, revision impact analysis, engineering copilot support, project controls analytics, and risk intelligence.
 
@@ -27,9 +27,9 @@ The platform spans **eight intelligence modules** organized across five domains 
 
 ## Client/Organization Overview
 
-**Petrokens** is an engineering technology organization focused on delivering intelligent solutions for complex capital projects in oil & gas, LNG, refining, petrochemical, offshore, power, marine, hydrogen, CCUS, and industrial infrastructure sectors.
+**Petrolenz Product** is an engineering technology organization focused on delivering intelligent solutions for complex capital projects in oil & gas, LNG, refining, petrochemical, offshore, power, marine, hydrogen, CCUS, and industrial infrastructure sectors.
 
-Petrolenz AI serves as Petrokens' flagship product — an integrated platform designed for:
+Petrolenz AI serves as Petrolenz Product' flagship product — an integrated platform designed for:
 
 - **Engineering directors and discipline leads** who need consistent QA/QC and multidisciplinary coordination
 - **Procurement managers** who run technical bid evaluations across large vendor packages
@@ -757,7 +757,7 @@ Login → Open Workspace → Set Risk Domain & Mode → Attach Data (Optional)
 
 ## Conclusion
 
-Petrolenz AI represents a transformative approach to engineering intelligence on complex capital projects. By unifying eight specialized modules — from deliverable quality assurance and technical bid evaluation to cross-document coordination, constructability review, revision impact analysis, engineering copilot support, project controls analytics, and risk intelligence — on a single platform, Petrokens has created a comprehensive solution to systemic EPC challenges that have persisted for decades.
+Petrolenz AI represents a transformative approach to engineering intelligence on complex capital projects. By unifying eight specialized modules — from deliverable quality assurance and technical bid evaluation to cross-document coordination, constructability review, revision impact analysis, engineering copilot support, project controls analytics, and risk intelligence — on a single platform, Petrolenz Product has created a comprehensive solution to systemic EPC challenges that have persisted for decades.
 
 The platform delivers measurable value through:
 
@@ -787,4 +787,4 @@ AI does not replace engineering judgment — it amplifies it. Petrolenz AI ensur
 
 ---
 
-*Document prepared by Petrokens Product Team · June 19, 2026*
+*Document prepared by Petrolenz Product Team · June 19, 2026*

@@ -188,7 +188,7 @@ export function IndustriesSection() {
                   Built by engineers, for engineering organizations
                 </h2>
                 <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-300 lg:mx-0 lg:text-lg">
-                  Developed by Petrokens, built by engineers for engineering organizations. Every
+                  Built for engineers and engineering organizations. Every
                   capability of Petrolenz is developed specifically for industries where quality, safety,
                   reliability, and execution certainty directly impact business performance.
                 </p>
@@ -250,10 +250,10 @@ export function IndustriesSection() {
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </a>
                 <a
-                  href="mailto:info@petrolenz.com?subject=Speak%20with%20a%20Petrokens%20Specialist"
+                  href="mailto:info@petrolenz.com?subject=Speak%20with%20a%20Petrolenz%20Specialist"
                   className="inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
                 >
-                  Speak with a Petrokens Specialist
+                  Speak with a Petrolenz Specialist
                   <ChevronRight className="h-4 w-4 opacity-60" aria-hidden />
                 </a>
               </div>

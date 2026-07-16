@@ -1173,7 +1173,7 @@ function streamProcessReportPdf(res, opts) {
       : reportKind === 'constructability'
         ? 'Petrolenz Constructability System'
         : userToolLabel;
-  const legalCompanyName = 'Petrokens Engineering and Services Pvt Ltd';
+  const legalCompanyName = 'Petrolenz';
   const copyrightText = `Copyright © ${new Date().getFullYear()} ${legalCompanyName}`;
 
   const pdfTitle =

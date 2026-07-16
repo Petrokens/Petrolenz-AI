@@ -52,7 +52,7 @@ export function HeroSection() {
             </p>
             <p className="landing-hero-lead mt-3 text-pretty sm:mt-4">
               Capital projects drown in documents and data, yet decisions still rely on fragmented
-              information. Petrolenz, the EPC Intelligence Platform by Petrokens, turns that into
+              information. Petrolenz, the EPC Intelligence Platform, turns that into
               actionable insight so EPC contractors, consultants, and owner-operators improve
               quality, cut risk, and accelerate delivery.
             </p>

@@ -17,7 +17,7 @@ Demo package for Petrolenz QA/QC (Module 01): upload, video recording, Synthesia
 |-------|-------|
 | **Project** | BC7-GCDU — Block 7 Gas Compression & Dehydration Upgrade |
 | **Client** | Gulf Coast Energy Partners (GCEP) |
-| **EPC** | Petrokens Engineering FZE |
+| **EPC** | Example EPC Contractor |
 | **Facility** | Block 7 Central Processing Facility, Onshore UAE |
 | **Discipline** | Process |
 | **Document type** | Process Design Basis |

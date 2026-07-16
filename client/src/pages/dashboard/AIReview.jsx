@@ -7,7 +7,7 @@ import {
 import ReportMarkdownView from '@/components/Common/ReportMarkdownView';
 
 const MODAL_BANNER_LINES = [
-  '# PETROKENS QA/QC REPORT ENGINE',
+  '# PETROLENZ QA/QC REPORT ENGINE',
   '# WITH INTEGRATED 4000-RULE ENGINEERING QA RULE LIBRAEY',
 ];
 

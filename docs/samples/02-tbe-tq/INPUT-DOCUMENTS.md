@@ -24,7 +24,7 @@ Demo bid package for **Technical Bid Evaluation & Technical Query**. Same **BC7-
 |-------|-------|
 | **Project** | BC7-GCDU — Block 7 Gas Compression & Dehydration Upgrade |
 | **Client** | Gulf Coast Energy Partners (GCEP) |
-| **EPC** | Petrokens Engineering FZE |
+| **EPC** | Example EPC Contractor |
 | **Package** | CT-7100 Export Compressor (API 614) |
 | **Vendors** | ABC Turbomachinery (A) · Delta Compression Systems (B) |
 

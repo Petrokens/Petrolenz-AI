@@ -182,7 +182,7 @@ export default function MarketingLayout({ children, showBanner = true }) {
             <Link to={MARKETING_PAGES.home} className="flex shrink-0 items-center justify-self-start">
               <img
                 src={logo}
-                alt="Petrokens"
+                alt="Petrolenz"
                 className={`h-11 w-auto shrink-0 transition-all sm:h-12 lg:h-14 ${headerScrolled ? '' : 'brightness-0 invert'}`}
               />
             </Link>

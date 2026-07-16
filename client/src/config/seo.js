@@ -7,14 +7,13 @@ export const SITE_ORIGIN = 'https://petrolenz-ai.onrender.com';
 
 export const SITE = {
   name: 'Petrolenz AI',
-  legalName: 'Petrokens Engineering & Technology',
+  legalName: 'Petrolenz',
   tagline: 'AI-Powered EPC Project Intelligence Platform',
   defaultTitle: 'Petrolenz AI | EPC Engineering, Procurement & Construction Intelligence',
   defaultDescription:
-    'Petrolenz AI by Petrokens delivers intelligent QA/QC, technical bid evaluation (TBE/TQ), cross-document intelligence, constructability review, revision impact, and project risk solutions for oil & gas, petrochemical, refinery, and energy EPC projects.',
+    'Petrolenz AI delivers intelligent QA/QC, technical bid evaluation (TBE/TQ), cross-document intelligence, constructability review, revision impact, and project risk solutions for oil & gas, petrochemical, refinery, and energy EPC projects.',
   defaultKeywords: [
     'Petrolenz',
-    'Petrokens',
     'EPC software',
     'engineering procurement construction',
     'EPC project delivery',
@@ -38,8 +37,8 @@ export const SITE = {
     'energy infrastructure',
   ].join(', '),
   locale: 'en_US',
-  twitterHandle: '@Petrokens',
-  contactEmail: 'info@petrokens.com',
+  twitterHandle: '@Petrolenz',
+  contactEmail: 'info@petrolenz.com',
   ogImagePath: '/logo.png',
 };
 
@@ -137,7 +136,7 @@ const STATIC_PAGES = {
   [MARKETING_PAGES.home]: {
     title: 'Petrolenz AI | Engineering Intelligence for Better EPC Project Outcomes',
     description:
-      'Transform EPC project execution with Petrolenz — the intelligence platform by Petrokens. Turn fragmented engineering documents and project data into actionable insights to improve quality, reduce risk, and accelerate delivery.',
+      'Transform EPC project execution with Petrolenz — the EPC intelligence product. Turn fragmented engineering documents and project data into actionable insights to improve quality, reduce risk, and accelerate delivery.',
     keywords: `${SITE.defaultKeywords}, engineering intelligence, better project outcomes, EPC execution`,
     path: '/',
     ogType: 'website',
@@ -185,7 +184,7 @@ const STATIC_PAGES = {
   [MARKETING_PAGES.resources]: {
     title: 'Resources | Advancing Engineering & Project Excellence Through Knowledge',
     description:
-      'The Petrolenz Resource Center by Petrokens offers white papers, case studies, industry insights, webinars, and best practices for engineering quality, procurement, and digital project delivery.',
+      'The Petrolenz Resource Center offers white papers, case studies, industry insights, webinars, and best practices for engineering quality, procurement, and digital project delivery.',
     keywords:
       'EPC resources, engineering white papers, project intelligence guides, Petrolenz resources, industry insights',
     path: MARKETING_PAGES.resources,
@@ -201,17 +200,17 @@ const STATIC_PAGES = {
   [MARKETING_PAGES.aboutUs]: {
     title: 'About Us | Empowering Engineering & Project Execution',
     description:
-      'Petrokens is a technology-driven engineering company. Our flagship platform, Petrolenz, helps EPC contractors, consultants, and owner operators make better decisions through integrated project intelligence.',
+      'Petrolenz is an AI-powered EPC intelligence product that helps contractors, consultants, and owner operators make better decisions through integrated project intelligence.',
     keywords:
-      'about Petrokens, Petrolenz AI company, EPC engineering team, project intelligence leadership',
+      'about Petrolenz, Petrolenz AI product, EPC engineering team, project intelligence leadership',
     path: MARKETING_PAGES.aboutUs,
   },
   [MARKETING_PAGES.contactUs]: {
     title: 'Contact Us | Discuss Your Engineering & Project Intelligence Journey',
     description:
-      'Contact Petrokens to evaluate Petrolenz, request a demo, or explore productivity improvements for your EPC engineering, procurement, and construction programs worldwide.',
+      'Contact the Petrolenz team to evaluate the platform, request a demo, or explore productivity improvements for your EPC engineering, procurement, and construction programs worldwide.',
     keywords:
-      'contact Petrolenz, EPC demo request, engineering platform inquiry, Petrokens contact, project intelligence consultation',
+      'contact Petrolenz, EPC demo request, engineering platform inquiry, Petrolenz product contact, project intelligence consultation',
     path: MARKETING_PAGES.contactUs,
   },
   '/login': {

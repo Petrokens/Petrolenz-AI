@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
           <div className="relative z-10 flex h-full flex-col">
             <img
               src={logo}
-              alt="Petrokens AI QC Solutions"
+              alt="Petrolenz AI QC Solutions"
               className="h-[62px] w-fit brightness-0 invert sm:h-[70px]"
             />
             <span className="mt-6 inline-flex w-fit rounded-full bg-[#153579]/80 px-4 py-1.5 text-[10px] font-medium tracking-wide sm:text-xs">

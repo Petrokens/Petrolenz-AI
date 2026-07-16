@@ -17,7 +17,7 @@ export function HomeWhySection() {
               Built for Real-World Engineering Workflows
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Unlike generic enterprise software, Petrolenz is built by Petrokens around real
+              Unlike generic enterprise software, Petrolenz Product is built around real
               engineering workflows and construction challenges, backed by decades of industry
               experience for measurable value.
             </p>

@@ -27,7 +27,7 @@ const WHY_DIFFERENTIATORS = [
   {
     icon: Briefcase,
     title: 'Industry Expertise',
-    description: 'Petrokens brings deep understanding of complex capital projects.',
+    description: 'Petrolenz Product brings deep understanding of complex capital projects.',
   },
   {
     icon: Lightbulb,
@@ -67,10 +67,10 @@ export function AboutSection() {
                 <span className="landing-about-hero-accent">Engineering and Project Execution</span>
               </h1>
               <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg lg:mx-0">
-                Petrokens is a technology-driven engineering company transforming how industrial
-                projects are planned, executed, and delivered. Our flagship platform, Petrolenz,
-                enables organizations to make better decisions and achieve superior business outcomes
-                through project intelligence.
+                Petrolenz is an AI-powered EPC intelligence product transforming how industrial
+                projects are planned, executed, and delivered. The platform enables organizations to
+                make better decisions and achieve superior business outcomes through project
+                intelligence.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
                 <Link
@@ -81,7 +81,7 @@ export function AboutSection() {
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
                 <a
-                  href="mailto:info@petrolenz.com?subject=Speak%20With%20Petrokens%20Experts"
+                  href="mailto:info@petrolenz.com?subject=Speak%20With%20Petrolenz%20Experts"
                   className="landing-footer-cta-secondary inline-flex items-center gap-2 rounded-xl border bg-white px-6 py-3.5 text-sm font-semibold transition hover:gap-2.5"
                 >
                   Speak with experts
@@ -89,12 +89,12 @@ export function AboutSection() {
                 </a>
               </div>
               <div className="landing-about-hero-brand-bar mt-8 inline-flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-white/80 px-4 py-3 shadow-sm backdrop-blur-sm">
-                <img src={logo} alt="Petrokens" className="h-8 w-auto" />
+                <img src={logo} alt="Petrolenz" className="h-8 w-auto" />
                 <span className="text-left text-xs leading-snug text-slate-500">
                   <span className="block font-bold uppercase tracking-wider text-slate-700">
-                    Petrokens
+                    Petrolenz
                   </span>
-                  Chennai, India · Developer of Petrolenz™
+                  EPC Intelligence Product
                 </span>
               </div>
             </motion.div>
@@ -135,10 +135,10 @@ export function AboutSection() {
               Built around engineering realities
             </h2>
             <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
-              Petrokens developed Petrolenz on a simple belief: engineering organizations deserve
-              technology built around engineering realities. Unlike generic software providers, we
-              understand real project workflows, technical requirements, and execution demands,
-              creating solutions that deliver measurable business value.
+              Petrolenz Product is built on a simple belief: engineering organizations deserve
+              technology built around engineering realities. Unlike generic software providers, the
+              platform understands real project workflows, technical requirements, and execution
+              demands, creating solutions that deliver measurable business value.
             </p>
           </motion.div>
         </div>
@@ -188,11 +188,11 @@ export function AboutSection() {
         </div>
       </section>
 
-      {/* Why Petrolenz & Petrokens */}
+      {/* Why Petrolenz */}
       <section className="scroll-mt-28 bg-white py-16 sm:py-20">
         <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
           <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
-            <SectionLabel>Why Petrolenz & Petrokens</SectionLabel>
+            <SectionLabel>Why Petrolenz</SectionLabel>
             <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
               Engineering intelligence with industry depth
             </h2>
@@ -229,8 +229,8 @@ export function AboutSection() {
               The people behind Petrolenz
             </h2>
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-              Petrolenz is built by the Petrokens team — leadership with deep EPC industry insight,
-              and engineers who deliver AI, security, and full-stack platform excellence.
+              Petrolenz is built by a dedicated product team — leadership with deep EPC industry
+              insight, and engineers who deliver AI, security, and full-stack platform excellence.
             </p>
           </motion.div>
 
@@ -327,9 +327,9 @@ export function AboutSection() {
                   Worldwide support across the project lifecycle
                 </h2>
                 <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                  Petrokens supports clients worldwide through engineering services, digital
-                  transformation consulting, Petrolenz implementation, and managed services. Our
-                  core expertise spans the disciplines that drive complex capital projects.
+                  Petrolenz Product supports clients worldwide through digital transformation,
+                  Petrolenz implementation, and managed services. Core expertise spans the
+                  disciplines that drive complex capital projects.
                 </p>
               </div>
 
@@ -366,8 +366,8 @@ export function AboutSection() {
               outcomes.
             </p>
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600">
-              Petrokens is committed to helping clients execute projects with greater confidence,
-              visibility, and success using Petrolenz.
+              Petrolenz Product is committed to helping clients execute projects with greater
+              confidence, visibility, and success.
             </p>
           </motion.blockquote>
         </div>
@@ -384,8 +384,8 @@ export function AboutSection() {
               Ready to learn more?
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-              Discover how Petrolenz transforms project execution—or speak directly with Petrokens
-              experts about your engineering and delivery challenges.
+              Discover how Petrolenz transforms project execution—or speak directly with Petrolenz
+              product specialists about your engineering and delivery challenges.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -396,10 +396,10 @@ export function AboutSection() {
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               <a
-                href="mailto:info@petrolenz.com?subject=Speak%20With%20Petrokens%20Experts"
+                href="mailto:info@petrolenz.com?subject=Speak%20With%20Petrolenz%20Experts"
                 className="landing-footer-cta-secondary inline-flex items-center gap-2 rounded-xl border bg-white px-6 py-3.5 text-sm font-semibold transition hover:gap-2.5"
               >
-                Speak with Petrokens experts
+                Speak with Petrolenz experts
                 <ChevronRight className="h-4 w-4 opacity-60" aria-hidden />
               </a>
             </div>

@@ -393,7 +393,7 @@ export const WHY_PILLARS = [
   {
     icon: Briefcase,
     title: 'Industry expertise',
-    description: 'Reflects decades of Petrokens experience delivering complex capital projects.',
+    description: 'Reflects decades of experience delivering complex capital projects with Petrolenz Product.',
   },
   {
     icon: BarChart3,

@@ -20,7 +20,7 @@ export function IntroducingSection() {
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-12">
           <motion.div {...fadeUp}>
             <SectionLabel mutedLines tone="hero">
-              Introducing Petrolenz by Petrokens
+              Introducing Petrolenz
             </SectionLabel>
             <h2 className="landing-showcase-heading mt-3 text-2xl font-bold tracking-tight text-[color:var(--lp-hero-ink)] sm:text-3xl">
               One Integrated Intelligence Platform

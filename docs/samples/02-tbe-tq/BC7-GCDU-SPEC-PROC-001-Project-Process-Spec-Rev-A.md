@@ -7,7 +7,7 @@
 | **Revision** | A |
 | **Status** | IFA — Issued for Approval |
 | **Client** | Gulf Coast Energy Partners (GCEP) |
-| **EPC** | Petrokens Engineering FZE |
+| **EPC** | Example EPC Contractor |
 
 ---
 

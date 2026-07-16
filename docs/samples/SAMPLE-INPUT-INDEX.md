@@ -27,7 +27,7 @@ Master tracker for demo / test input packages. **Module 01 is complete**; module
 |-------|-------|
 | **Project** | BC7-GCDU — Block 7 Gas Compression & Dehydration Upgrade |
 | **Client** | Gulf Coast Energy Partners (GCEP) |
-| **EPC** | Petrokens Engineering FZE |
+| **EPC** | Example EPC Contractor |
 | **Facility** | Block 7 Central Processing Facility, Onshore UAE |
 | **Key equipment** | CT-7100 compressor, V-7101 scrubber, DEH-7200 TEG, PSV-7102 |
 

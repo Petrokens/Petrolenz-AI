@@ -8,7 +8,7 @@
 | **Status** | IFA — Issued for Approval |
 | **Package** | CT-7100 Export Compressor Train (3-stage, electric drive) |
 | **Client** | Gulf Coast Energy Partners (GCEP) |
-| **EPC** | Petrokens Engineering FZE |
+| **EPC** | Example EPC Contractor |
 | **Date** | 01 Jun 2026 |
 
 **Prepared by:** R. Kapoor, Lead Mechanical  

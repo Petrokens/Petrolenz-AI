@@ -183,7 +183,7 @@ export default function LoginForm() {
         </span>
       </p>
       <p className="mt-2 text-center text-[11px] text-[#9aa3b3]">
-        © {new Date().getFullYear()} Petrokens. All rights reserved.
+        © {new Date().getFullYear()} Petrolenz. All rights reserved.
       </p>
     </div>
   );

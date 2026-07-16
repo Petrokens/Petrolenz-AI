@@ -12,7 +12,7 @@ HEADER = """# PROCESS DESIGN BASIS
 |-------|-------|
 | **Project** | BC7-GCDU — Block 7 Gas Compression & Dehydration Upgrade |
 | **Client** | Gulf Coast Energy Partners (GCEP) |
-| **EPC Contractor** | Petrokens Engineering FZE |
+| **EPC Contractor** | Example EPC Contractor |
 | **Facility** | Block 7 Central Processing Facility, Onshore UAE |
 | **Document No.** | BC7-GCDU-PR-PROC-DB-0001 |
 | **Revision** | B |
@@ -49,10 +49,10 @@ PAGES.append("""<!-- PAGE 1 -->
 |-----|-----------|------|
 | GCEP | K. Al-Hassan | Client Engineering Manager |
 | GCEP | M. Okafor | Operations Representative |
-| Petrokens | A. Rahman | Lead Process |
-| Petrokens | S. Menon | Process QA Lead |
-| Petrokens | R. Kapoor | Piping Lead |
-| Petrokens | L. Fernandez | Mechanical Lead |
+| Example Org | A. Rahman | Lead Process |
+| Example Org | S. Menon | Process QA Lead |
+| Example Org | R. Kapoor | Piping Lead |
+| Example Org | L. Fernandez | Mechanical Lead |
 
 ### 1.2 Related Documents
 
@@ -1008,7 +1008,7 @@ PAGES.append("""<!-- PAGE 30 -->
 
 ### 30.3 Confidentiality
 
-This document contains proprietary information of Gulf Coast Energy Partners and Petrokens Engineering. Unauthorized reproduction or disclosure is prohibited.
+This document contains proprietary information of Gulf Coast Energy Partners and Example EPC Contractor. Unauthorized reproduction or disclosure is prohibited.
 
 ---
 

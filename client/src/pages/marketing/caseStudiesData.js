@@ -45,7 +45,7 @@ const caseStudiesBySlug = [
     },
     projectBackground: {
       intro:
-        'Petrokens was responsible for multidisciplinary detailed engineering for a 300 KLPD Ethanol Plant covering:',
+        'The project team was responsible for multidisciplinary detailed engineering for a 300 KLPD Ethanol Plant covering:',
       disciplines: [
         'Process Engineering',
         'Mechanical Engineering',
@@ -77,7 +77,7 @@ const caseStudiesBySlug = [
     },
     implementation: {
       intro:
-        'Petrokens deployed Deliverable Quality Intelligence (DQI) to perform automated technical reviews across:',
+        'Petrolenz Product deployed Deliverable Quality Intelligence (DQI) to perform automated technical reviews across:',
       deliverables: [
         { label: 'P&IDs', count: 82 },
         { label: 'Datasheets', count: '1,135' },
@@ -432,7 +432,7 @@ const caseStudiesBySlug = [
     },
     projectBackground: {
       intro:
-        'Petrokens executed multidisciplinary detailed engineering for a new compressor station facility comprising:',
+        'The project team executed multidisciplinary detailed engineering for a new compressor station facility comprising:',
       disciplines: [
         'Process Systems',
         'Compression Facilities',
@@ -636,7 +636,7 @@ const caseStudiesBySlug = [
     },
     projectBackground: {
       intro:
-        'Petrokens executed concept engineering for a new chemical blending facility involving:',
+        'The project team executed concept engineering for a new chemical blending facility involving:',
       disciplines: [
         'Process Design',
         'Equipment Sizing',

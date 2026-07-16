@@ -1,6 +1,6 @@
 # Petrolenz AI — Global Business View
 
-**Product:** Petrolenz by Petrokens  
+**Product:** Petrolenz Product  
 **Document type:** Business / GTM — company sectors, prospect leads & interest  
 **Scope:** Worldwide energy & industrial capital-project market  
 **Date:** July 15, 2026  

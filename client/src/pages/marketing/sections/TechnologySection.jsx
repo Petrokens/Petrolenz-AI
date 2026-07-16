@@ -78,7 +78,7 @@ const CORE_FEATURES = [
   {
     title: 'Engineering Knowledge Engine',
     description:
-      'Built by Petrokens around real engineering workflows, terminology, and discipline interfaces.',
+      'Built around real engineering workflows, terminology, and discipline interfaces.',
     icon: Network,
     accent: '#2563eb',
     accentSoft: 'rgba(37, 99, 235, 0.12)',
@@ -211,7 +211,7 @@ export function TechnologySection() {
                 Most systems store information—Petrolenz understands it
               </h2>
               <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
-                Developed by Petrokens, Petrolenz transforms information into intelligence,
+                Petrolenz Product transforms information into intelligence,
                 intelligence into decisions, and decisions into project performance.
               </p>
             </div>

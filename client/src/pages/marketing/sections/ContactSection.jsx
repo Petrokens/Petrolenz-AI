@@ -73,13 +73,13 @@ const CONTACT_CHANNELS = [
   {
     icon: CalendarClock,
     title: 'Schedule Consultation',
-    description: 'Strategic discussion with Petrokens specialists.',
+    description: 'Strategic discussion with Petrolenz product specialists.',
     href: 'mailto:info@petrolenz.com?subject=Schedule%20a%20Consultation',
     accent: '#0b4d99',
   },
   {
     icon: Mail,
-    title: 'Email Petrokens',
+    title: 'Email Petrolenz',
     description: 'info@petrolenz.com',
     href: 'mailto:info@petrolenz.com',
     accent: '#0891b2',
@@ -194,9 +194,9 @@ export function ContactSection() {
                 Journey
               </h1>
               <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg lg:mx-0">
-                Whether evaluating Petrolenz or seeking productivity improvements, our specialists at
-                Petrokens are ready to help EPC contractors, consultants, and industrial enterprises
-                worldwide.
+                Whether evaluating Petrolenz or seeking productivity improvements, our Petrolenz
+                product specialists are ready to help EPC contractors, consultants, and industrial
+                enterprises worldwide.
               </p>
 
               <ul className="mt-8 inline-flex flex-col gap-3 text-left sm:gap-3.5">
@@ -205,8 +205,8 @@ export function ContactSection() {
                     <MapPin className="h-4 w-4" aria-hidden />
                   </span>
                   <span>
-                    <span className="block font-semibold text-slate-800">Developer headquarters</span>
-                    Petrokens, Chennai, India
+                    <span className="block font-semibold text-slate-800">Product</span>
+                    Petrolenz Product
                   </span>
                 </li>
                 <li className="landing-contact-hero-fact flex items-center gap-3 text-sm text-slate-600">
@@ -261,7 +261,7 @@ export function ContactSection() {
           <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
             <SectionLabel>How we can help</SectionLabel>
             <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Speak with Petrokens specialists
+              Speak with Petrolenz specialists
             </h2>
             <p className="mt-4 text-base leading-relaxed text-slate-600">
               Choose the engagement path that best fits your objectives—from a tailored platform
@@ -288,7 +288,7 @@ export function ContactSection() {
               icon={Users}
               accent="#0b4d99"
               title="Schedule a Consultation"
-              description="Our specialists at Petrokens work closely with leaders to understand current challenges and identify opportunities."
+              description="Our Petrolenz product specialists work closely with leaders to understand current challenges and identify opportunities."
               topics={[
                 'Engineering Excellence',
                 'Digital Transformation',
@@ -312,8 +312,8 @@ export function ContactSection() {
                 Submit your request
               </h2>
               <p className="mt-4 text-base leading-relaxed text-slate-600">
-                Share your details and our team will respond with the right Petrokens specialist
-                for your industry, region, and area of interest.
+                Share your details and our team will respond with the right Petrolenz product
+                specialist for your industry, region, and area of interest.
               </p>
               <ul className="mt-8 space-y-4">
                 <li className="flex items-start gap-3 text-sm text-slate-600">
@@ -342,8 +342,7 @@ export function ContactSection() {
                 <li className="flex items-start gap-3 text-sm text-slate-600">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" aria-hidden />
                   <span>
-                    <span className="font-semibold text-slate-800">Headquarters:</span> Petrokens,
-                    Chennai, India
+                    <span className="font-semibold text-slate-800">Product:</span> Petrolenz Product
                   </span>
                 </li>
               </ul>
@@ -508,8 +507,8 @@ export function ContactSection() {
                   Global coverage, local expertise
                 </h2>
                 <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-300">
-                  Petrokens supports organizations worldwide with platform expertise, implementation
-                  guidance, and engineering intelligence consulting.
+                  Petrolenz Product supports organizations worldwide with platform expertise,
+                  implementation guidance, and engineering intelligence consulting.
                 </p>
               </div>
 
@@ -517,9 +516,9 @@ export function ContactSection() {
                 <div className="landing-contact-info-tile rounded-2xl border border-white/10 bg-white/[0.06] p-5 text-center backdrop-blur-sm">
                   <MapPin className="mx-auto h-5 w-5 text-[#93c5fd]" aria-hidden />
                   <p className="mt-3 text-xs font-bold uppercase tracking-wider text-[#93c5fd]">
-                    Developer headquarters
+                    Product
                   </p>
-                  <p className="mt-2 text-sm font-medium text-white">Petrokens, Chennai, India</p>
+                  <p className="mt-2 text-sm font-medium text-white">Petrolenz Product</p>
                 </div>
                 <div className="landing-contact-info-tile rounded-2xl border border-white/10 bg-white/[0.06] p-5 text-center backdrop-blur-sm">
                   <Globe2 className="mx-auto h-5 w-5 text-[#93c5fd]" aria-hidden />
@@ -577,7 +576,7 @@ export function ContactSection() {
                 Customer support
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-                Petrokens provides comprehensive support for Petrolenz, including platform support,
+                Petrolenz Product provides comprehensive support, including platform support,
                 technical assistance, implementation, and training.
               </p>
               <a
@@ -617,7 +616,7 @@ export function ContactSection() {
                 href="mailto:info@petrolenz.com?subject=Partnership%20Inquiry"
                 className="landing-footer-cta-secondary mt-6 inline-flex items-center gap-2 rounded-xl border bg-slate-50 px-5 py-3 text-sm font-semibold transition hover:gap-2.5"
               >
-                Contact Petrokens Sales
+                Contact Petrolenz Sales
                 <ChevronRight className="h-4 w-4 opacity-60" aria-hidden />
               </a>
             </motion.div>
@@ -638,7 +637,7 @@ export function ContactSection() {
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
               The future of project delivery belongs to organizations that transform information into
-              intelligence. Let Petrokens show you how Petrolenz can help.
+              intelligence. Let Petrolenz show you how the platform can help.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-600">
@@ -662,7 +661,7 @@ export function ContactSection() {
               </span>
               <span className="hidden h-4 w-px bg-slate-300 sm:inline" aria-hidden />
               <span>
-                <span className="font-semibold text-slate-800">Developed by:</span> Petrokens
+                <span className="font-semibold text-slate-800">Product:</span> Petrolenz Product
               </span>
             </div>
 
@@ -685,7 +684,7 @@ export function ContactSection() {
                 href="mailto:info@petrolenz.com?subject=Sales%20Inquiry"
                 className="landing-footer-cta-secondary inline-flex items-center gap-2 rounded-xl border bg-white px-5 py-3.5 text-sm font-semibold transition hover:gap-2.5"
               >
-                Contact Petrokens Sales
+                Contact Petrolenz Sales
                 <ChevronRight className="h-4 w-4 opacity-60" aria-hidden />
               </a>
               <a

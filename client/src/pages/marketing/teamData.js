@@ -3,7 +3,7 @@ export const TEAM_GROUPS = [
     id: 'leadership',
     label: 'Leadership',
     description:
-      'Vision, strategy, and technology direction for Petrolenz and Petrokens.',
+      'Vision, strategy, and technology direction for Petrolenz Product.',
   },
   {
     id: 'technology',
@@ -21,7 +21,7 @@ export const TEAM_MEMBERS = [
     discipline: 'Leadership',
     initials: 'MG',
     accent: '#0b4d99',
-    bio: 'Leads Petrokens with a vision to transform EPC project delivery through engineering intelligence. Drives Petrolenz product strategy, client partnerships, and organizational growth across global capital projects.',
+    bio: 'Leads Petrolenz Product with a vision to transform EPC project delivery through engineering intelligence. Drives product strategy, client partnerships, and growth across global capital projects.',
     focus: ['Company vision', 'Product strategy', 'Client partnerships'],
   },
   {

@@ -77,13 +77,12 @@ export function MarketingFooter() {
               <Link to={MARKETING_PAGES.home} className="inline-block">
                 <img
                   src={logo}
-                  alt="Petrokens"
+                  alt="Petrolenz"
                   className="h-10 w-auto brightness-0 invert sm:h-11"
                 />
               </Link>
               <p className="landing-footer-muted mt-4 max-w-xs text-sm leading-relaxed">
-                PETROLENZ™ — the EPC Intelligence Platform developed by Petrokens for engineering
-                organizations worldwide.
+                PETROLENZ™ — the EPC Intelligence Platform for engineering organizations worldwide.
               </p>
               <ul className="mt-5 flex flex-wrap gap-2">
                 {FOOTER_WORKSPACES.map((ws) => (
@@ -138,14 +137,14 @@ export function MarketingFooter() {
                 </li>
                 <li className="landing-footer-contact-link">
                   <MapPin className="h-4 w-4 shrink-0" aria-hidden />
-                  <span>Petrokens, Chennai, India</span>
+                  <span>Petrolenz Product</span>
                 </li>
               </ul>
               <Link
                 to={MARKETING_PAGES.contactUs}
                 className="landing-footer-link-cta mt-5 inline-flex items-center gap-1.5 text-sm font-semibold transition hover:gap-2"
               >
-                Contact Petrokens
+                Contact Petrolenz
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
@@ -171,7 +170,7 @@ export function MarketingFooter() {
       <div className="landing-footer-bottom">
         <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-3 px-5 py-5 text-center sm:flex-row sm:text-left lg:px-10">
           <p className="landing-footer-muted text-xs">
-            © {new Date().getFullYear()} Petrokens. All rights reserved. PETROLENZ™ — The EPC
+            © {new Date().getFullYear()} Petrolenz. All rights reserved. PETROLENZ™ — The EPC
             Intelligence Platform.
           </p>
           <p className="landing-footer-muted text-xs">

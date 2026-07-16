@@ -2,7 +2,7 @@
 
 ## About Petrolenz
 
-**Petrolenz** by **Petrokens** is an integrated intelligence platform for EPC and industrial capital projects. It unifies engineering, procurement, construction, project controls, and risk intelligence in one place — continuously analyzing deliverables, bid packages, revisions, and project data so teams can identify issues earlier, make faster decisions, and deliver with greater confidence.
+**Petrolenz** by **Petrolenz Product** is an integrated intelligence platform for EPC and industrial capital projects. It unifies engineering, procurement, construction, project controls, and risk intelligence in one place — continuously analyzing deliverables, bid packages, revisions, and project data so teams can identify issues earlier, make faster decisions, and deliver with greater confidence.
 
 **Who uses it** — Engineering, procurement, construction, project controls, and leadership teams on oil & gas, refining, LNG, petrochemical, offshore, and industrial EPC programs.
 
