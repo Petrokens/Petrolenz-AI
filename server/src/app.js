@@ -14,6 +14,16 @@ const sidebarRoutes = require('./routes/content/sidebarRoutes');
 const healthRoutes = require('./routes/healthRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const demoRequestRoutes = require('./routes/demoRequestRoutes');
+const {
+  qaqcRouter,
+  tbeTqRouter,
+  cdiRouter,
+  criRouter,
+  riiRouter,
+  eciRouter,
+  pciRouter,
+  priRouter,
+} = require('./routes/modules');
 
 const app = express();
 
@@ -76,6 +86,16 @@ app.use('/api/qc', qcRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/sidebar', sidebarRoutes);
 app.use('/api/content/sidebar', sidebarRoutes);
+
+// 8 Petrolenz product modules (module-wise APIs)
+app.use('/api/qaqc', qaqcRouter);
+app.use('/api/tbe-tq', tbeTqRouter);
+app.use('/api/cdi', cdiRouter);
+app.use('/api/cri', criRouter);
+app.use('/api/rii', riiRouter);
+app.use('/api/eci', eciRouter);
+app.use('/api/pci', pciRouter);
+app.use('/api/pri', priRouter);
 
 const path = require('path');
 app.use('/reports', express.static(path.join(__dirname, 'reports')));
