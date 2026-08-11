@@ -63,14 +63,16 @@ app.use(
 );
 app.use(cookieParser());
 
-// Optional Swagger (server should run even if docs missing)
+// Optional Swagger UI (server should run even if docs missing)
 try {
   // eslint-disable-next-line global-require, import/no-extraneous-dependencies
   const swaggerUi = require('swagger-ui-express');
   // eslint-disable-next-line global-require
   const swaggerSpec = require('./docs/swagger');
+  // eslint-disable-next-line global-require
+  const swaggerUiOptions = require('./docs/swaggerUiOptions');
   app.get('/api-docs.json', (req, res) => res.json(swaggerSpec));
-  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
 } catch (e) {
   // Swagger is optional (missing ./docs/swagger or dependency)
 }

@@ -28,13 +28,17 @@ function processReportMultipart(extraProperties = {}) {
   };
 }
 
-function documentModulePaths({ basePath, tag, workflow, extraPaths = {} }) {
+function documentModulePaths({ basePath, tag, workflow, moduleShort = '', extraPaths = {} }) {
+  const about = moduleShort
+    ? `${moduleShort}\n\nWorkflow is fixed to \`${workflow}\`.`
+    : `Module-wise API. Workflow is fixed to \`${workflow}\`.`;
+
   return {
     [`${basePath}/process-report`]: {
       post: {
         tags: [tag],
         summary: `Generate ${tag} report (JSON)`,
-        description: `Module-wise API. Workflow is fixed to \`${workflow}\`.`,
+        description: about,
         security: [{ bearerAuth: [] }],
         requestBody: processReportMultipart(),
         responses: {
@@ -60,7 +64,7 @@ function documentModulePaths({ basePath, tag, workflow, extraPaths = {} }) {
       post: {
         tags: [tag],
         summary: `Generate ${tag} report (SSE stream)`,
-        description: `Streams events: log, report, error, done. Workflow fixed to \`${workflow}\`.`,
+        description: `${about}\n\nStreams events: log, report, error, done.`,
         security: [{ bearerAuth: [] }],
         requestBody: processReportMultipart(),
         responses: {
@@ -80,6 +84,7 @@ function documentModulePaths({ basePath, tag, workflow, extraPaths = {} }) {
       get: {
         tags: [tag],
         summary: `List ${tag} reports`,
+        description: moduleShort || undefined,
         security: [{ bearerAuth: [] }],
         responses: {
           200: {
@@ -186,13 +191,17 @@ function documentModulePaths({ basePath, tag, workflow, extraPaths = {} }) {
   };
 }
 
-function chatModulePaths({ basePath, tag, moduleKey }) {
+function chatModulePaths({ basePath, tag, moduleKey, moduleShort = '' }) {
+  const about = moduleShort
+    ? `${moduleShort}\n\nOptional \`systemPrompt\`; server applies **${moduleKey.toUpperCase()}** default if omitted.`
+    : `Module-wise AI API for **${moduleKey.toUpperCase()}**. Optional systemPrompt; server applies module default if omitted.`;
+
   return {
     [`${basePath}/chat`]: {
       post: {
         tags: [tag],
         summary: `${tag} chat / analysis`,
-        description: `Module-wise AI API for **${moduleKey.toUpperCase()}**. Optional systemPrompt; server applies module default if omitted.`,
+        description: about,
         security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,

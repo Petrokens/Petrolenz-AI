@@ -20,6 +20,7 @@ const permissions = require('./modules/permissions');
 const documents = require('./modules/documents');
 const sidebar = require('./modules/sidebar');
 const demoRequests = require('./modules/demoRequests');
+const moduleMeta = require('./modules/_moduleMeta');
 
 const PORT = process.env.PORT || 5000;
 
@@ -64,33 +65,49 @@ function countApisByTag(pathMap) {
 const { byTag, overall } = countApisByTag(paths);
 const c = (tag) => byTag[tag] || 0;
 
-const productTotal =
-  c('1. QA/QC') +
-  c('2. TBE & TQ') +
-  c('3. CDI (Cross-Doc)') +
-  c('4. CRI (Constructability)') +
-  c('5. RII (Revision Impact)') +
-  c('6. ECI (Engineering Copilot)') +
-  c('7. PCI (Project Controls)') +
-  c('8. PRI (Project Risk)');
+const PRODUCT_TAGS = [
+  '1. QA/QC',
+  '2. TBE & TQ',
+  '3. CDI (Cross-Doc)',
+  '4. CRI (Constructability)',
+  '5. RII (Revision Impact)',
+  '6. ECI (Engineering Copilot)',
+  '7. PCI (Project Controls)',
+  '8. PRI (Project Risk)',
+];
 
-const platformTotal =
-  c('Health') +
-  c('Auth') +
-  c('Users') +
-  c('Roles') +
-  c('Permissions') +
-  c('Documents') +
-  c('Sidebar') +
-  c('Demo Requests');
+const PLATFORM_TAGS = [
+  'Health',
+  'Auth',
+  'Users',
+  'Roles',
+  'Permissions',
+  'Documents',
+  'Sidebar',
+  'Demo Requests',
+];
+
+const productTotal = PRODUCT_TAGS.reduce((sum, tag) => sum + c(tag), 0);
+const platformTotal = PLATFORM_TAGS.reduce((sum, tag) => sum + c(tag), 0);
+
+const productRows = PRODUCT_TAGS.map((tag, i) => {
+  const m = moduleMeta[tag];
+  return `| ${i + 1} | ${m.title} | \`${m.basePath}\` | **${c(tag)}** |`;
+}).join('\n');
 
 const swaggerSpec = {
   openapi: '3.0.3',
   info: {
     title: 'Petrolenz AI API',
     version: '1.0.0',
+    contact: {
+      name: 'Petrolenz AI',
+      url: 'https://petrolenz-ai.onrender.com',
+    },
     description: `
 # Petrolenz AI — Module APIs
+
+Interactive OpenAPI docs for the 8 product modules and platform services.
 
 **Overall total APIs: ${overall}**  
 (Product modules: **${productTotal}** · Platform modules: **${platformTotal}**)
@@ -99,15 +116,15 @@ const swaggerSpec = {
 
 | # | Module | Base path | APIs |
 |---|--------|-----------|------|
-| 1 | QA/QC | \`/api/qaqc\` | **${c('1. QA/QC')}** |
-| 2 | TBE & TQ | \`/api/tbe-tq\` | **${c('2. TBE & TQ')}** |
-| 3 | CDI | \`/api/cdi\` | **${c('3. CDI (Cross-Doc)')}** |
-| 4 | CRI | \`/api/cri\` | **${c('4. CRI (Constructability)')}** |
-| 5 | RII | \`/api/rii\` | **${c('5. RII (Revision Impact)')}** |
-| 6 | ECI | \`/api/eci\` | **${c('6. ECI (Engineering Copilot)')}** |
-| 7 | PCI | \`/api/pci\` | **${c('7. PCI (Project Controls)')}** |
-| 8 | PRI | \`/api/pri\` | **${c('8. PRI (Project Risk)')}** |
+${productRows}
 | | **Product subtotal** | | **${productTotal}** |
+
+### What each module does
+
+${PRODUCT_TAGS.map((tag) => {
+  const m = moduleMeta[tag];
+  return `**${m.title}** (\`${m.basePath}\`) — ${m.short}`;
+}).join('\n\n')}
 
 ## Platform Modules (${platformTotal} APIs)
 
@@ -131,9 +148,12 @@ const swaggerSpec = {
 | Platform Modules | **${platformTotal}** |
 | **Overall total** | **${overall}** |
 
-## Auth
-1. \`POST /api/auth/login\` → copy \`accessToken\`
-2. Click **Authorize** → Bearer token
+## How to authorize
+
+1. Expand **Auth** → \`POST /api/auth/login\`
+2. Try it out with email + password → copy \`accessToken\`
+3. Click **Authorize** (lock icon) → paste token as Bearer
+4. Protected module APIs will send the token automatically
 `.trim(),
   },
   servers: [
@@ -141,22 +161,21 @@ const swaggerSpec = {
     { url: 'https://petrolenz-ai.onrender.com', description: 'Production' },
   ],
   tags: [
-    { name: '1. QA/QC', description: `Document Quality Intelligence — ${c('1. QA/QC')} APIs` },
-    { name: '2. TBE & TQ', description: `Technical Bid Evaluation & TQ/CQ — ${c('2. TBE & TQ')} APIs` },
-    { name: '3. CDI (Cross-Doc)', description: `Cross Document Intelligence — ${c('3. CDI (Cross-Doc)')} APIs` },
-    { name: '4. CRI (Constructability)', description: `Construction Review Intelligence — ${c('4. CRI (Constructability)')} APIs` },
-    { name: '5. RII (Revision Impact)', description: `Revision Impact Intelligence — ${c('5. RII (Revision Impact)')} APIs` },
-    { name: '6. ECI (Engineering Copilot)', description: `Engineering Decision Intelligence chat — ${c('6. ECI (Engineering Copilot)')} APIs` },
-    { name: '7. PCI (Project Controls)', description: `Project Controls Intelligence chat — ${c('7. PCI (Project Controls)')} APIs` },
-    { name: '8. PRI (Project Risk)', description: `Project Risk Intelligence chat — ${c('8. PRI (Project Risk)')} APIs` },
-    { name: 'Health', description: `modules/health.js — ${c('Health')} APIs` },
-    { name: 'Auth', description: `modules/auth.js — ${c('Auth')} APIs` },
-    { name: 'Users', description: `modules/users.js — ${c('Users')} APIs` },
-    { name: 'Roles', description: `modules/roles.js — ${c('Roles')} APIs` },
-    { name: 'Permissions', description: `modules/permissions.js — ${c('Permissions')} APIs` },
-    { name: 'Documents', description: `modules/documents.js — ${c('Documents')} APIs` },
-    { name: 'Sidebar', description: `modules/sidebar.js — ${c('Sidebar')} APIs` },
-    { name: 'Demo Requests', description: `modules/demoRequests.js — ${c('Demo Requests')} APIs` },
+    ...PRODUCT_TAGS.map((tag) => {
+      const m = moduleMeta[tag];
+      return {
+        name: tag,
+        description: `**${m.title}** — ${m.short}\n\nBase path: \`${m.basePath}\` · **${c(tag)}** APIs`,
+      };
+    }),
+    { name: 'Health', description: `Server health check — **${c('Health')}** API` },
+    { name: 'Auth', description: `Login, refresh, password reset — **${c('Auth')}** APIs` },
+    { name: 'Users', description: `User management — **${c('Users')}** APIs` },
+    { name: 'Roles', description: `Role management — **${c('Roles')}** APIs` },
+    { name: 'Permissions', description: `Permission catalog — **${c('Permissions')}** APIs` },
+    { name: 'Documents', description: `Document upload — **${c('Documents')}** API` },
+    { name: 'Sidebar', description: `App sidebar content — **${c('Sidebar')}** APIs` },
+    { name: 'Demo Requests', description: `Public demo request form — **${c('Demo Requests')}** API` },
   ],
   paths,
   components: {
