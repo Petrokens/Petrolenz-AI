@@ -9,6 +9,7 @@ import {
   printProcessReportPdf,
 } from '@/services/processReportService';
 import TbeTqReportModal from '@/components/TbeTq/TbeTqReportModal';
+import ConfirmDialog from '@/components/Common/ConfirmDialog';
 
 function formatWhen(iso) {
   if (!iso) return '';
@@ -24,6 +25,8 @@ export default function TbeTqReports() {
   const [activeReport, setActiveReport] = useState(null);
   const [pdfPreview, setPdfPreview] = useState(null);
   const [pdfPreviewLoadingId, setPdfPreviewLoadingId] = useState(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -86,15 +89,23 @@ export default function TbeTqReports() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this report? This cannot be undone.')) return;
+  const handleDelete = (id) => {
+    setPendingDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDeleteId) return;
+    setDeleting(true);
     try {
-      await deleteProcessReport(id);
-      setHistory((prev) => prev.filter((h) => h.id !== id));
-      if (activeReport?.id === id) setActiveReport(null);
+      await deleteProcessReport(pendingDeleteId);
+      setHistory((prev) => prev.filter((h) => h.id !== pendingDeleteId));
+      if (activeReport?.id === pendingDeleteId) setActiveReport(null);
       toast.success('Report deleted.');
+      setPendingDeleteId(null);
     } catch (err) {
       toast.error(err?.response?.data?.error || err?.message || 'Delete failed');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -242,6 +253,18 @@ export default function TbeTqReports() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Delete report?"
+        message="Delete this report? This cannot be undone."
+        confirmLabel={deleting ? 'Deleting…' : 'Delete'}
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onClose={() => {
+          if (!deleting) setPendingDeleteId(null);
+        }}
+      />
     </div>
   );
 }

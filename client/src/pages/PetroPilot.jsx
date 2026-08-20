@@ -23,7 +23,7 @@ const QUICK_PROMPTS = [
   'Summarize key NFPA compliance gaps.',
   'What QA/QC risks exist in this document?',
   'Draft action items for the fire protection team.',
-  'Outline inputs needed before issuing IFR.',
+  'Outline inouts needed before issuing IFR.'  
 ];
 
 export function PetroPilot() {

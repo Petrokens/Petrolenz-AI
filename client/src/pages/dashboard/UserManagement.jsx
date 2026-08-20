@@ -14,6 +14,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import ConfirmDialog from '@/components/Common/ConfirmDialog';
 import { fetchRoles, fetchUsers, updateUser, deleteUser } from '@/services/usersService';
 import { MAIN_CREATE_USER } from '@/lib/dashboardPaths';
 
@@ -55,6 +57,7 @@ export default function UserManagement() {
   const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [pendingUser, setPendingUser] = useState(null);
   const [formError, setFormError] = useState(null);
 
   const load = useCallback(async () => {
@@ -160,15 +163,18 @@ export default function UserManagement() {
     }
   };
 
-  const handleDelete = async (u) => {
-    const ok = window.confirm(
-      `Remove user "${u.username}" (${u.email})? They will no longer be able to sign in.`
-    );
-    if (!ok) return;
-    setDeletingId(u.user_id);
+  const handleDelete = (u) => {
+    setPendingUser(u);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingUser) return;
+    setDeletingId(pendingUser.user_id);
     setError(null);
     try {
-      await deleteUser(u.user_id);
+      await deleteUser(pendingUser.user_id);
+      toast.success(`User "${pendingUser.username}" deleted.`);
+      setPendingUser(null);
       await load();
     } catch (err) {
       const msg =
@@ -177,6 +183,7 @@ export default function UserManagement() {
         err?.message ||
         'Delete failed.';
       setError(msg);
+      toast.error(msg);
     } finally {
       setDeletingId(null);
     }
@@ -573,6 +580,22 @@ export default function UserManagement() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(pendingUser)}
+        title="Delete user?"
+        message={
+          pendingUser
+            ? `Remove user "${pendingUser.username}" (${pendingUser.email})? They will no longer be able to sign in.`
+            : ''
+        }
+        confirmLabel={deletingId ? 'Deleting…' : 'Delete'}
+        loading={Boolean(deletingId)}
+        onConfirm={confirmDelete}
+        onClose={() => {
+          if (!deletingId) setPendingUser(null);
+        }}
+      />
     </div>
   );
 }

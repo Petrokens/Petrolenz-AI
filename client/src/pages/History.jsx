@@ -280,7 +280,7 @@ export function History() {
                 value={filters.minScore}
                 onChange={(e) => setFilters({ ...filters, minScore: e.target.value })}
                 size="small"
-                inputProps={{ min: 0, max: 100 }}
+                inputProps={{ min: 0, max: 100 }} 
               />
               <TextField
                 type="number"
@@ -418,5 +418,6 @@ export function History() {
       </Dialog>
     </Container>
   );
+
 }
 

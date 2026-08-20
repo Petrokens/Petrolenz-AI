@@ -3,6 +3,7 @@ import { Eye, FileText, HardHat, Loader2, Printer, Trash2, X } from 'lucide-reac
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import ReportMarkdownView from '@/components/Common/ReportMarkdownView';
+import ConfirmDialog from '@/components/Common/ConfirmDialog';
 import { CONSTRUCTABILITY_DASHBOARD } from '@/lib/dashboardPaths';
 import {
   deleteProcessReport,
@@ -27,6 +28,8 @@ export default function ConstructabilityReports() {
   const [activeReport, setActiveReport] = useState(null);
   const [pdfPreview, setPdfPreview] = useState(null);
   const [pdfPreviewLoadingId, setPdfPreviewLoadingId] = useState(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -89,15 +92,23 @@ export default function ConstructabilityReports() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this constructability review? This cannot be undone.')) return;
+  const handleDelete = (id) => {
+    setPendingDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDeleteId) return;
+    setDeleting(true);
     try {
-      await deleteProcessReport(id);
-      if (activeReport?.id === id) setActiveReport(null);
+      await deleteProcessReport(pendingDeleteId);
+      if (activeReport?.id === pendingDeleteId) setActiveReport(null);
       toast.success('Report deleted.');
+      setPendingDeleteId(null);
       await load();
     } catch (err) {
       toast.error(err?.response?.data?.error || err?.message || 'Delete failed');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -262,6 +273,18 @@ export default function ConstructabilityReports() {
           <iframe title="PDF preview" src={pdfPreview.url} className="min-h-0 flex-1 w-full rounded-lg border-0 bg-white" />
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Delete review?"
+        message="Delete this constructability review? This cannot be undone."
+        confirmLabel={deleting ? 'Deleting…' : 'Delete'}
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onClose={() => {
+          if (!deleting) setPendingDeleteId(null);
+        }}
+      />
     </div>
   );
 }

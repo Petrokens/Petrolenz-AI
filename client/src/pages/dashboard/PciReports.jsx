@@ -6,6 +6,7 @@ import { PCI_ANALYSIS_MODES, PCI_EPC_AREAS } from '@/config/pciConfig';
 import { PCI_WORKSPACE, pciWorkspacePath } from '@/lib/dashboardPaths';
 import { deletePciSession, hasPciUserMessages, listPciSessions } from '@/lib/pciSessionStorage';
 import { printSessionReport } from '@/utils/printSessionReport';
+import ConfirmDialog from '@/components/Common/ConfirmDialog';
 
 function formatSessionDate(iso) {
   if (!iso) return '';
@@ -20,6 +21,7 @@ function formatSessionDate(iso) {
 
 export default function PciReports() {
   const [sessions, setSessions] = useState([]);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const refresh = useCallback(() => {
     setSessions(listPciSessions());
@@ -30,8 +32,13 @@ export default function PciReports() {
   }, [refresh]);
 
   const handleDelete = (id, title) => {
-    if (!window.confirm(`Delete session "${title}"?`)) return;
-    deletePciSession(id);
+    setPendingDelete({ id, title });
+  };
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    deletePciSession(pendingDelete.id);
+    setPendingDelete(null);
     refresh();
     toast.success('Session deleted');
   };
@@ -147,6 +154,14 @@ export default function PciReports() {
           })}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete session?"
+        message={pendingDelete ? `Delete session "${pendingDelete.title || 'Untitled'}"?` : ''}
+        onConfirm={confirmDelete}
+        onClose={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

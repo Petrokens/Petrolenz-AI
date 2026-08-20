@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { fetchRoles, createRole, updateRole, deleteRole } from '@/services/rolesService';
 import { fetchUsers } from '@/services/usersService';
+import hotToast from 'react-hot-toast';
+import ConfirmDialog from '@/components/Common/ConfirmDialog';
 import { MAIN_PERMISSIONS, MAIN_USERS } from '@/lib/dashboardPaths';
 
 const SYSTEM_ROLE_ID = 1;
@@ -75,6 +77,7 @@ export default function RoleManagement() {
   const [formError, setFormError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [pendingRole, setPendingRole] = useState(null);
   const [toast, setToast] = useState(null);
   const [lastLoadedAt, setLastLoadedAt] = useState(null);
   const createInputRef = useRef(null);
@@ -294,20 +297,24 @@ export default function RoleManagement() {
     }
   };
 
-  const handleDelete = async (r) => {
+  const handleDelete = (r) => {
     if (r.id === SYSTEM_ROLE_ID) return;
     const nUsers = userCountByRole.get(r.id) || 0;
     if (nUsers > 0) {
       setError(`Cannot delete "${r.name}" while ${nUsers} user(s) still have this role. Reassign them in User management first.`);
       return;
     }
-    const ok = window.confirm(`Delete role "${r.name}" (ID ${r.id})? This cannot be undone.`);
-    if (!ok) return;
-    setDeletingId(r.id);
+    setPendingRole(r);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingRole) return;
+    setDeletingId(pendingRole.id);
     setError(null);
     try {
-      await deleteRole(r.id);
-      setToast('Role deleted.');
+      await deleteRole(pendingRole.id);
+      hotToast.success('Role deleted.');
+      setPendingRole(null);
       await load();
     } catch (err) {
       const msg =
@@ -918,6 +925,22 @@ export default function RoleManagement() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(pendingRole)}
+        title="Delete role?"
+        message={
+          pendingRole
+            ? `Delete role "${pendingRole.name}" (ID ${pendingRole.id})? This cannot be undone.`
+            : ''
+        }
+        confirmLabel={deletingId ? 'Deleting…' : 'Delete'}
+        loading={Boolean(deletingId)}
+        onConfirm={confirmDelete}
+        onClose={() => {
+          if (!deletingId) setPendingRole(null);
+        }}
+      />
     </div>
   );
 }

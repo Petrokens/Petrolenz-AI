@@ -6,6 +6,7 @@ import { PRI_ANALYSIS_MODES, PRI_RISK_DOMAINS } from '@/config/priConfig';
 import { PRI_WORKSPACE, priWorkspacePath } from '@/lib/dashboardPaths';
 import { deletePriSession, hasPriUserMessages, listPriSessions } from '@/lib/priSessionStorage';
 import { printSessionReport } from '@/utils/printSessionReport';
+import ConfirmDialog from '@/components/Common/ConfirmDialog';
 
 function formatSessionDate(iso) {
   if (!iso) return '';
@@ -20,6 +21,7 @@ function formatSessionDate(iso) {
 
 export default function PriReports() {
   const [sessions, setSessions] = useState([]);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const refresh = useCallback(() => {
     setSessions(listPriSessions());
@@ -30,8 +32,13 @@ export default function PriReports() {
   }, [refresh]);
 
   const handleDelete = (id, title) => {
-    if (!window.confirm(`Delete session "${title}"?`)) return;
-    deletePriSession(id);
+    setPendingDelete({ id, title });
+  };
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    deletePriSession(pendingDelete.id);
+    setPendingDelete(null);
     refresh();
     toast.success('Session deleted');
   };
@@ -147,6 +154,14 @@ export default function PriReports() {
           })}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete session?"
+        message={pendingDelete ? `Delete session "${pendingDelete.title || 'Untitled'}"?` : ''}
+        onConfirm={confirmDelete}
+        onClose={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

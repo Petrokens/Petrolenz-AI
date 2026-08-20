@@ -3,6 +3,7 @@ import { Eye, FileDiff, FileText, Loader2, Printer, Trash2, X } from 'lucide-rea
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import ReportMarkdownView from '@/components/Common/ReportMarkdownView';
+import ConfirmDialog from '@/components/Common/ConfirmDialog';
 import { REVISION_IMPACT_DASHBOARD } from '@/lib/dashboardPaths';
 import {
   deleteProcessReport,
@@ -30,6 +31,8 @@ export default function RevisionImpactReports() {
   const [activeReport, setActiveReport] = useState(null);
   const [pdfPreview, setPdfPreview] = useState(null);
   const [pdfPreviewLoadingId, setPdfPreviewLoadingId] = useState(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,15 +95,23 @@ export default function RevisionImpactReports() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this revision impact analysis? This cannot be undone.')) return;
+  const handleDelete = (id) => {
+    setPendingDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDeleteId) return;
+    setDeleting(true);
     try {
-      await deleteProcessReport(id);
-      if (activeReport?.id === id) setActiveReport(null);
+      await deleteProcessReport(pendingDeleteId);
+      if (activeReport?.id === pendingDeleteId) setActiveReport(null);
       toast.success('Report deleted.');
+      setPendingDeleteId(null);
       await load();
     } catch (err) {
       toast.error(err?.response?.data?.error || err?.message || 'Delete failed');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -268,6 +279,18 @@ export default function RevisionImpactReports() {
           <iframe title="PDF preview" src={pdfPreview.url} className="min-h-0 flex-1 w-full rounded-lg border-0 bg-white" />
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Delete analysis?"
+        message="Delete this revision impact analysis? This cannot be undone."
+        confirmLabel={deleting ? 'Deleting…' : 'Delete'}
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onClose={() => {
+          if (!deleting) setPendingDeleteId(null);
+        }}
+      />
     </div>
   );
 }

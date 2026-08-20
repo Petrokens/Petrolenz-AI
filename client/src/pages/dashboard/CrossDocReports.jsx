@@ -9,6 +9,7 @@ import {
   printProcessReportPdf,
 } from '@/services/processReportService';
 import ReportMarkdownView from '@/components/Common/ReportMarkdownView';
+import ConfirmDialog from '@/components/Common/ConfirmDialog';
 
 function formatWhen(iso) {
   if (!iso) return '';
@@ -24,6 +25,8 @@ export default function CrossDocReports() {
   const [activeReport, setActiveReport] = useState(null);
   const [pdfPreview, setPdfPreview] = useState(null);
   const [pdfPreviewLoadingId, setPdfPreviewLoadingId] = useState(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -78,15 +81,23 @@ export default function CrossDocReports() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this stored report?')) return; 
+  const handleDelete = (id) => {
+    setPendingDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDeleteId) return;
+    setDeleting(true);
     try {
-      await deleteProcessReport(id);
+      await deleteProcessReport(pendingDeleteId);
       toast.success('Report deleted');
-      if (activeReport?.id === id) setActiveReport(null);
+      if (activeReport?.id === pendingDeleteId) setActiveReport(null);
+      setPendingDeleteId(null);
       await load();
     } catch (err) {
       toast.error(err?.response?.data?.error || err?.message || 'Delete failed');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -220,6 +231,18 @@ export default function CrossDocReports() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Delete report?"
+        message="Delete this stored report?"
+        confirmLabel={deleting ? 'Deleting…' : 'Delete'}
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onClose={() => {
+          if (!deleting) setPendingDeleteId(null);
+        }}
+      />
     </div>
   );
 }

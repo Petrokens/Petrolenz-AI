@@ -22,6 +22,8 @@ import {
   deletePermission,
 } from '@/services/permissionsService';
 import { fetchRoles, updateRole } from '@/services/rolesService';
+import hotToast from 'react-hot-toast';
+import ConfirmDialog from '@/components/Common/ConfirmDialog';
 import { MAIN_ROLES, MAIN_USERS } from '@/lib/dashboardPaths';
 
 const KEY_PATTERN = /^[a-z][a-z0-9._-]{1,62}$/;
@@ -101,6 +103,7 @@ export default function AccessControl() {
   const [formError, setFormError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [pendingPerm, setPendingPerm] = useState(null);
   const [savingRoleId, setSavingRoleId] = useState(null);
   const createKeyRef = useRef(null);
   const matrixWrapRef = useRef(null);
@@ -369,19 +372,18 @@ export default function AccessControl() {
     }
   };
 
-  const handleDeletePerm = async (p) => {
-    const n = rolesUsingPermission(roles, p.id);
-    const ok = window.confirm(
-      n > 0
-        ? `Delete permission "${p.key}"? It will be removed from ${n} role(s) that still reference it.`
-        : `Delete permission "${p.key}"?`
-    );
-    if (!ok) return;
-    setDeletingId(p.id);
+  const handleDeletePerm = (p) => {
+    setPendingPerm(p);
+  };
+
+  const confirmDeletePerm = async () => {
+    if (!pendingPerm) return;
+    setDeletingId(pendingPerm.id);
     setError(null);
     try {
-      await deletePermission(p.id);
-      setToast('Permission deleted.');
+      await deletePermission(pendingPerm.id);
+      hotToast.success('Permission deleted.');
+      setPendingPerm(null);
       await load();
     } catch (err) {
       setError(err?.response?.data?.error || err?.response?.data?.message || err?.message || 'Delete failed.');
@@ -1246,6 +1248,24 @@ export default function AccessControl() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(pendingPerm)}
+        title="Delete permission?"
+        message={
+          pendingPerm
+            ? rolesUsingPermission(roles, pendingPerm.id) > 0
+              ? `Delete permission "${pendingPerm.key}"? It will be removed from ${rolesUsingPermission(roles, pendingPerm.id)} role(s) that still reference it.`
+              : `Delete permission "${pendingPerm.key}"?`
+            : ''
+        }
+        confirmLabel={deletingId ? 'Deleting…' : 'Delete'}
+        loading={Boolean(deletingId)}
+        onConfirm={confirmDeletePerm}
+        onClose={() => {
+          if (!deletingId) setPendingPerm(null);
+        }}
+      />
     </div>
   );
 }

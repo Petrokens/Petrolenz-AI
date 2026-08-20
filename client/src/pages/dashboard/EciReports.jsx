@@ -6,6 +6,7 @@ import { ECI_DISCIPLINES, ECI_RESPONSE_MODES } from '@/config/eciConfig';
 import { eciWorkspacePath, ECI_WORKSPACE } from '@/lib/dashboardPaths';
 import { deleteEciSession, hasEciUserMessages, listEciSessions } from '@/lib/eciSessionStorage';
 import { printSessionReport } from '@/utils/printSessionReport';
+import ConfirmDialog from '@/components/Common/ConfirmDialog';
 
 function formatSessionDate(iso) {
   if (!iso) return '';
@@ -20,6 +21,7 @@ function formatSessionDate(iso) {
 
 export default function EciReports() {
   const [sessions, setSessions] = useState([]);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const refresh = useCallback(() => {
     setSessions(listEciSessions());
@@ -30,8 +32,13 @@ export default function EciReports() {
   }, [refresh]);
 
   const handleDelete = (id, title) => {
-    if (!window.confirm(`Delete session "${title}"?`)) return;
-    deleteEciSession(id);
+    setPendingDelete({ id, title });
+  };
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    deleteEciSession(pendingDelete.id);
+    setPendingDelete(null);
     refresh();
     toast.success('Session deleted');
   };
@@ -149,6 +156,14 @@ export default function EciReports() {
           })}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete session?"
+        message={pendingDelete ? `Delete session "${pendingDelete.title || 'Untitled'}"?` : ''}
+        onConfirm={confirmDelete}
+        onClose={() => setPendingDelete(null)}
+      />
     </div>
   );
 }
