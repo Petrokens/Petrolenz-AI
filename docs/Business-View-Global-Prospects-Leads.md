@@ -35,6 +35,8 @@ This document gives a **business view** of Petrolenz AI opportunity across compa
 
 ---
 
+
+
 ## 3. Prospect Lead Types & Buying Roles
 
 
@@ -53,6 +55,8 @@ This document gives a **business view** of Petrolenz AI opportunity across compa
 
 
 ---
+
+
 
 ## 4. Global Prospect Leads Master Table (50+ Rows)
 
@@ -127,7 +131,11 @@ Columns:
 | 60  | Americas      | USA              | Marine / Ports        | Owner Engineering        | Port & vessel support                 | Coordination quality        | CDI, CRI        | 67%        | Suspect    | P3       | Medium              | Adjacent sector             |
 
 
+
+
 ---
+
+
 
 ## 5. Interest % Roll-up by Region
 
@@ -144,6 +152,8 @@ Columns:
 
 
 ---
+
+
 
 ## 6. Interest % by Module (Planning View)
 
@@ -162,6 +172,8 @@ Columns:
 
 ---
 
+
+
 ## 7. Recommended Pursuit Order (Next 90 Days)
 
 1. **P1 Qualified:** Qatar LNG, Saudi refining packages, UAE owner/EPC, India EPC, Australia LNG, USA Gulf Coast, UK/Norway offshore, Mozambique LNG, Brazil offshore, Global PMC.
@@ -171,6 +183,8 @@ Columns:
 5. **Partner path:** PMC consultants + EDMS/PLM integrators for multi-country rollouts.
 
 ---
+
+
 
 ## 8. Unique Product or Not?
 
@@ -196,6 +210,8 @@ Columns:
 
 ---
 
+
+
 ## 9. Future Clients & Profit Predictions
 
 Planning forecast from July 2026. Figures are **internal estimates** (conservative / base / stretch). “Paying clients” = contracted enterprise / EPC / owner accounts (pilots that convert count).
@@ -215,6 +231,8 @@ Examples: **$1M ≈ ₹9.6 Cr** | **$1 Cr ≈ $104k**. INR shown in **₹ Crore 
 | **5 years**  | 90–120                        | 150–220               | 280–350                  | Global EPC / owner standard tool; partner-led enterprise rollouts |
 
 
+
+
 ### 9.2 Profit Predictions (USD + INR)
 
 Assumptions (base case): avg. contract value rises over time as clients add modules; margin improves with scale; profit = estimated operating profit after delivery/support cost (not audited).
@@ -231,6 +249,8 @@ Assumptions (base case): avg. contract value rises over time as clients add modu
 | **5 years**  | $35M – $55M        | ₹336 Cr – ₹528 Cr   | $14M – $22M       | ₹134 Cr – ₹211 Cr   | ~38–42% |
 
 
+
+
 #### B) Conservative → Stretch range (USD and INR)
 
 
@@ -243,6 +263,8 @@ Assumptions (base case): avg. contract value rises over time as clients add modu
 | **5 years**  | $20M → $85M                      | ₹192 Cr → ₹816 Cr                | $7M → $35M                      | ₹67 Cr → ₹336 Cr                |
 
 
+
+
 ### 9.3 Client Mix & Profit Driver Snapshot
 
 
@@ -253,6 +275,8 @@ Assumptions (base case): avg. contract value rises over time as clients add modu
 | 1 year   | Multi-country EPC / NOC programs | 3–5 modules               | Annual subscriptions + enterprise seats |
 | 3 years  | Platform standard on major CAPEX | Full suite                | Recurring SaaS / enterprise contracts   |
 | 5 years  | Global installed base + partners | Full suite + integrations | Scale, renewals, PMC/partner channel    |
+
+
 
 
 ### 9.4 Simple Trajectory (Base Case) — USD + INR
@@ -269,6 +293,8 @@ Assumptions (base case): avg. contract value rises over time as clients add modu
 
 ---
 
+
+
 ## 10. Qualification Checklist (per prospect)
 
 - [ ] Sector matches Petrolenz target industries  
@@ -280,6 +306,8 @@ Assumptions (base case): avg. contract value rises over time as clients add modu
 - [ ] Interest % ≥ 75% **or** strategic account (region / logo)
 
 ---
+
+
 
 ## 11. Related Documents
 
