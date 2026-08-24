@@ -9,6 +9,10 @@ export const MARKETING_PAGES = {
   caseStudies: '/resources/case-studies',
   aboutUs: '/about-us',
   contactUs: '/contact-us',
+  termsAndConditions: '/terms-and-conditions',
+  privacyPolicy: '/privacy-policy',
+  disclaimer: '/disclaimer',
+  legalSecurity: '/legal-and-security',
 };
 
 export const navLinks = [
@@ -69,4 +73,12 @@ export const navLinks = [
 export const FOOTER_WORKSPACES = [
   { label: 'QA / QC', description: 'Deliverable quality', to: '/login' },
   { label: 'TBE / TQ', description: 'Bid evaluation desk', to: '/login' },
+];
+
+export const FOOTER_LEGAL_LINKS = [
+  { to: MARKETING_PAGES.termsAndConditions, label: 'Terms & Conditions' },
+  { to: MARKETING_PAGES.privacyPolicy, label: 'Privacy Policy' },
+  { to: MARKETING_PAGES.disclaimer, label: 'Disclaimer' },
+  { to: MARKETING_PAGES.legalSecurity, label: 'Legal & Security' },
+  { to: MARKETING_PAGES.contactUs, label: 'Contact' },
 ];

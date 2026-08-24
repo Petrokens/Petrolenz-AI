@@ -22,6 +22,10 @@ import CaseStudies from '@/pages/marketing/CaseStudies';
 import CaseStudyDetail from '@/pages/marketing/CaseStudyDetail';
 import AboutUs from '@/pages/marketing/AboutUs';
 import ContactUs from '@/pages/marketing/ContactUs';
+import TermsAndConditions from '@/pages/marketing/TermsAndConditions';
+import PrivacyPolicy from '@/pages/marketing/PrivacyPolicy';
+import Disclaimer from '@/pages/marketing/Disclaimer';
+import LegalSecurity from '@/pages/marketing/LegalSecurity';
 import ForgotPasswordPage from '../feature/auth/pages/ForgotPassword';
 import CreateUserPage from '../feature/admin/pages/CreateUser';
 
@@ -360,6 +364,10 @@ function AppRoutesInner() {
       <Route path="/resources/case-studies/:slug" element={<MarketingRoute><CaseStudyDetail /></MarketingRoute>} />
       <Route path="/about-us" element={<MarketingRoute><AboutUs /></MarketingRoute>} />
       <Route path="/contact-us" element={<MarketingRoute><ContactUs /></MarketingRoute>} />
+      <Route path="/terms-and-conditions" element={<MarketingRoute><TermsAndConditions /></MarketingRoute>} />
+      <Route path="/privacy-policy" element={<MarketingRoute><PrivacyPolicy /></MarketingRoute>} />
+      <Route path="/disclaimer" element={<MarketingRoute><Disclaimer /></MarketingRoute>} />
+      <Route path="/legal-and-security" element={<MarketingRoute><LegalSecurity /></MarketingRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </>

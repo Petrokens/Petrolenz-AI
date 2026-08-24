@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, ChevronRight, Globe2, Mail, MapPin } from 'lucide-react';
 import logo from '@/assets/logo.png';
-import { FOOTER_WORKSPACES, MARKETING_PAGES, navLinks } from '../config';
+import { FOOTER_WORKSPACES, FOOTER_LEGAL_LINKS, MARKETING_PAGES, navLinks } from '../config';
 import { fadeUp } from '../motion';
 
 const FOOTER_COLUMNS = [
@@ -71,7 +71,7 @@ export function MarketingFooter() {
       {/* Main footer — full width */}
       <div className="landing-footer-main">
         <div className="mx-auto max-w-[1280px] px-5 py-12 sm:py-14 lg:px-10 lg:py-16">
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1fr] lg:gap-8 xl:gap-12">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1fr_1fr] lg:gap-8 xl:gap-10">
             {/* Brand */}
             <div className="sm:col-span-2 lg:col-span-1">
               <Link to={MARKETING_PAGES.home} className="inline-block">
@@ -113,6 +113,20 @@ export function MarketingFooter() {
                 </ul>
               </nav>
             ))}
+
+            {/* Legal */}
+            <nav aria-label="Legal">
+              <p className="landing-footer-label">Legal</p>
+              <ul className="mt-4 space-y-2.5">
+                {FOOTER_LEGAL_LINKS.map((link) => (
+                  <li key={link.to}>
+                    <Link to={link.to} className="landing-footer-nav-link text-sm">
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
 
             {/* Connect */}
             <div>

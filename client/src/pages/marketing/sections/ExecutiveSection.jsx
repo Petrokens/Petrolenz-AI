@@ -2,8 +2,11 @@ import { motion } from 'framer-motion';
 import { ArrowRight, TrendingUp } from 'lucide-react';
 import { fadeUp } from '../motion';
 import { SectionLabel } from '../components/SectionLabel';
+import { useDemoRequest } from '../context/DemoRequestContext';
 
 export function ExecutiveSection() {
+  const { openDemoRequest } = useDemoRequest();
+
   return (
     <section className="landing-why-section scroll-mt-28 py-12 sm:py-16">
       <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
@@ -32,13 +35,14 @@ export function ExecutiveSection() {
             </div>
 
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <a
-                href="mailto:info@petrolenz.com?subject=Petrolenz%20Demonstration%20Request"
+              <button
+                type="button"
+                onClick={() => openDemoRequest('executive-cta')}
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-slate-900 shadow-lg shadow-black/20 transition hover:bg-slate-100"
               >
                 Request Petrolenz Demonstration
                 <ArrowRight className="h-4 w-4" aria-hidden />
-              </a>
+              </button>
             </div>
           </div>
         </motion.div>

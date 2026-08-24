@@ -24,6 +24,7 @@ import { SectionLabel } from '../components/SectionLabel';
 import { EcosystemExplorer } from '../components/EcosystemExplorer';
 import { MARKETING_PAGES } from '../config';
 import { ecosystemDomains } from '../data';
+import { useDemoRequest } from '../context/DemoRequestContext';
 
 const DEPLOYMENT_OPTIONS = [
   { icon: Cloud, label: 'Cloud', description: 'Managed SaaS with global availability' },
@@ -102,6 +103,8 @@ const STAKEHOLDERS = [
 ];
 
 export function PlatformSection() {
+  const { openDemoRequest } = useDemoRequest();
+
   return (
     <>
       {/* Hero — intelligence pipeline (centered flow diagram) */}
@@ -170,13 +173,14 @@ export function PlatformSection() {
             transition={{ ...fadeUp.transition, delay: 0.2 }}
             className="mt-10 flex flex-wrap items-center justify-center gap-3"
           >
-            <a
-              href="mailto:info@petrolenz.com?subject=Petrolenz%20Demonstration%20Request"
+            <button
+              type="button"
+              onClick={() => openDemoRequest('platform-hero-cta')}
               className="landing-footer-cta-btn inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:gap-2.5"
             >
               Request demonstration
               <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
+            </button>
             <Link
               to={MARKETING_PAGES.solutions}
               className="landing-footer-cta-secondary inline-flex items-center gap-2 rounded-xl border bg-white px-6 py-3.5 text-sm font-semibold transition hover:gap-2.5"
@@ -463,13 +467,14 @@ export function PlatformSection() {
               </div>
 
               <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-                <a
-                  href="mailto:info@petrolenz.com?subject=Petrolenz%20Demonstration%20Request"
+                <button
+                  type="button"
+                  onClick={() => openDemoRequest('platform-executive-cta')}
                   className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-slate-900 shadow-lg shadow-black/20 transition hover:bg-slate-100"
                 >
                   Request Petrolenz Demonstration
                   <ArrowRight className="h-4 w-4" aria-hidden />
-                </a>
+                </button>
                 <a
                   href="mailto:info@petrolenz.com?subject=Executive%20Consultation%20Request"
                   className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/10"

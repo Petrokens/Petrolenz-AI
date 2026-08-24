@@ -7,7 +7,7 @@ import '@/pages/Landing.css';
 import { MARKETING_PAGES, navLinks } from './config';
 import { MarketingFooter } from './components/MarketingFooter';
 import { PageBanner } from './components/PageBanner';
-import { DemoRequestModal } from './components/DemoRequestModal';
+import { DemoRequestProvider } from './context/DemoRequestContext';
 
 
 function NavWords({ label }) {
@@ -145,7 +145,6 @@ export default function MarketingLayout({ children, showBanner = true }) {
   const activeNav = navLinks.find((link) => isNavLinkActive(link, pathname)) ?? null;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [demoModalOpen, setDemoModalOpen] = useState(false);
   const headerScrolled = scrolled || !isHome;
 
   useEffect(() => {
@@ -163,6 +162,7 @@ export default function MarketingLayout({ children, showBanner = true }) {
   }, [pathname]);
 
   return (
+    <DemoRequestProvider>
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -209,20 +209,6 @@ export default function MarketingLayout({ children, showBanner = true }) {
               className="flex shrink-0 items-center justify-end justify-self-end gap-2 sm:gap-3"
               whileHover={{ scale: 1 }}
             >
-              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="hidden sm:block">
-                <button
-                  type="button"
-                  onClick={() => setDemoModalOpen(true)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-black transition ${
-                    headerScrolled
-                      ? 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
-                      : 'border-white/30 bg-white/10 text-white backdrop-blur-sm hover:bg-white/15'
-                  }`}
-                >
-                  Get Demo
-                </button>
-              </motion.div>
-
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="hidden sm:block">
                 <Link
                   to="/login"
@@ -336,16 +322,6 @@ export default function MarketingLayout({ children, showBanner = true }) {
                   </Link>
                 ),
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setDemoModalOpen(true);
-                }}
-                className="mt-2 inline-flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3.5 text-sm font-black text-slate-800"
-              >
-                Get Demo
-              </button>
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
@@ -366,12 +342,7 @@ export default function MarketingLayout({ children, showBanner = true }) {
       {children}
 
       <MarketingFooter />
-
-      <DemoRequestModal
-        open={demoModalOpen}
-        onClose={() => setDemoModalOpen(false)}
-        source="header-get-demo"
-      />
     </motion.div>
+    </DemoRequestProvider>
   );
 }

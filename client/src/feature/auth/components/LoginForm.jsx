@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { loginUser } from '../../../services/authService';
 import { useSessionAuth } from '@/context/SessionAuthContext';
 import { toast } from 'react-hot-toast';
@@ -99,20 +99,15 @@ export default function LoginForm() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-xs sm:text-sm">
-          <label className="flex items-center gap-2 text-[#4b5563]">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-[#d1d5db] accent-[#5b82ff]"
-            />
-            <span>Remember me</span>
-          </label>
-          <Link to="/forgot-password" className="font-medium text-[#5b82ff] hover:underline">
-            Forgot password?
-          </Link>
-        </div>
+        <label className="flex items-center gap-2 text-xs text-[#4b5563] sm:text-sm">
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+            className="h-3.5 w-3.5 rounded border-[#d1d5db] accent-[#5b82ff]"
+          />
+          <span>Remember me</span>
+        </label>
 
         <button
           type="submit"

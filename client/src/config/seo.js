@@ -213,6 +213,30 @@ const STATIC_PAGES = {
       'contact Petrolenz, EPC demo request, engineering platform inquiry, Petrolenz product contact, project intelligence consultation',
     path: MARKETING_PAGES.contactUs,
   },
+  [MARKETING_PAGES.termsAndConditions]: {
+    title: 'Terms & Conditions | Petrolenz AI',
+    description: 'Terms governing access to and use of the Petrolenz EPC Intelligence Platform and related services.',
+    keywords: 'Petrolenz terms, EPC platform terms, software terms of use',
+    path: MARKETING_PAGES.termsAndConditions,
+  },
+  [MARKETING_PAGES.privacyPolicy]: {
+    title: 'Privacy Policy | Petrolenz AI',
+    description: 'How Petrolenz collects, uses, stores, and protects personal and project information.',
+    keywords: 'Petrolenz privacy, data protection, EPC platform privacy policy',
+    path: MARKETING_PAGES.privacyPolicy,
+  },
+  [MARKETING_PAGES.disclaimer]: {
+    title: 'Disclaimer | Petrolenz AI',
+    description: 'Important limitations regarding Petrolenz platform outputs, content, and engineering decisions.',
+    keywords: 'Petrolenz disclaimer, AI engineering disclaimer, platform liability',
+    path: MARKETING_PAGES.disclaimer,
+  },
+  [MARKETING_PAGES.legalSecurity]: {
+    title: 'Legal & Security | Petrolenz AI',
+    description: 'Enterprise governance, compliance posture, and security practices for the Petrolenz platform.',
+    keywords: 'Petrolenz security, EPC platform compliance, enterprise data protection',
+    path: MARKETING_PAGES.legalSecurity,
+  },
   '/login': {
     title: 'Sign In | Petrolenz AI EPC Workspace',
     description:

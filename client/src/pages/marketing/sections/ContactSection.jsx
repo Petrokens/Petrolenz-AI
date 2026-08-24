@@ -184,7 +184,7 @@ export function ContactSection() {
       {/* Hero — light split layout (distinct from dark-panel heroes on other pages) */}
       <section className="landing-contact-hero scroll-mt-28 pt-28 pb-12 sm:pb-16 lg:pb-20">
         <div className="landing-contact-hero__mesh" aria-hidden />
-        <div className="relative mx-auto max-w-[1280px] px-5 lg:px-10">
+        <div className="relative mx-auto w-full px-5 sm:px-8 lg:px-12 xl:px-16">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-14 xl:gap-16">
             <motion.div {...fadeUp} className="text-center lg:text-left">
               <SectionLabel tone="hero">Contact us</SectionLabel>
@@ -257,7 +257,7 @@ export function ContactSection() {
 
       {/* Engagement options */}
       <section className="scroll-mt-28 bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+        <div className="mx-auto w-full px-5 sm:px-8 lg:px-12 xl:px-16">
           <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
             <SectionLabel>How we can help</SectionLabel>
             <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -304,7 +304,7 @@ export function ContactSection() {
 
       {/* Contact form */}
       <section className="scroll-mt-28 bg-[#f4f7fc] py-16 sm:py-20">
-        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+        <div className="mx-auto w-full px-5 sm:px-8 lg:px-12 xl:px-16">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-14">
             <motion.div {...fadeUp}>
               <SectionLabel>Contact form</SectionLabel>
@@ -492,7 +492,7 @@ export function ContactSection() {
 
       {/* Regional support */}
       <section className="scroll-mt-28 bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+        <div className="mx-auto w-full px-5 sm:px-8 lg:px-12 xl:px-16">
           <motion.div
             {...fadeUp}
             className="landing-about-global relative overflow-hidden rounded-[1.35rem] border border-[#222a3b]/60"
@@ -563,7 +563,7 @@ export function ContactSection() {
 
       {/* Customer support & partnerships */}
       <section className="scroll-mt-28 bg-[#f4f7fc] py-16 sm:py-20">
-        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+        <div className="mx-auto w-full px-5 sm:px-8 lg:px-12 xl:px-16">
           <div className="grid gap-8 lg:grid-cols-2">
             <motion.div
               {...fadeUp}
@@ -626,7 +626,7 @@ export function ContactSection() {
 
       {/* Start the conversation */}
       <section className="scroll-mt-28 pb-16 sm:pb-24">
-        <div className="mx-auto max-w-[1280px] px-5 lg:px-10">
+        <div className="mx-auto w-full px-5 sm:px-8 lg:px-12 xl:px-16">
           <motion.div
             {...fadeUp}
             className="landing-about-cta rounded-[1.35rem] border border-slate-200/90 bg-gradient-to-br from-slate-50 to-blue-50/50 p-8 text-center shadow-[0_28px_64px_-32px_rgba(15,23,42,0.12)] sm:p-10 lg:p-12"
