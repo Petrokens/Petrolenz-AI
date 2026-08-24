@@ -7,7 +7,19 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: [
+          'Roboto',
+          'system-ui',
+          '-apple-system',
+          'Segoe UI',
+          'Helvetica Neue',
+          'Arial',
+          'Noto Sans',
+          'Liberation Sans',
+          'sans-serif',
+        ],
+        heading: ['Raleway', 'sans-serif'],
+        nav: ['Poppins', 'sans-serif'],
         serif: ['Lora', 'ui-serif', 'Georgia', 'Times New Roman', 'serif'],
       },
       colors: {

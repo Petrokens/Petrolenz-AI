@@ -2,7 +2,7 @@ import AppRoutes from './routes';
 import { Toaster } from 'react-hot-toast';
 
 const toastBaseStyle = {
-  fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+  fontFamily: '"Roboto", system-ui, -apple-system, "Segoe UI", sans-serif',
   marginTop: '72px',
   borderRadius: '14px',
   padding: '14px 16px',

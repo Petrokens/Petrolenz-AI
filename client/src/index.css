@@ -4,7 +4,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--default-font);
+  --font-heading: var(--heading-font);
+  --font-nav: var(--nav-font);
   --font-serif: "Lora", ui-serif, Georgia, "Times New Roman", serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -55,6 +57,9 @@
 }
 
 :root {
+  --default-font: "Roboto", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --heading-font: "Raleway", sans-serif;
+  --nav-font: "Poppins", sans-serif;
   --color-white: #FFFFFF;
   --color-gray-light: #CBD4DB;
   --color-blue-primary: #0B4D99;
@@ -132,7 +137,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  font-family: var(--font-sans);
+  font-family: var(--default-font);
   background: #f4f4f5;
   color: #171717;
 }
@@ -140,6 +145,15 @@ body {
 .dark body {
   background: var(--dash-bg);
   color: var(--dash-text);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--heading-font);
 }
 
 #root {

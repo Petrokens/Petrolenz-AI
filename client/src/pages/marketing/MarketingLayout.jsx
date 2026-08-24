@@ -166,10 +166,10 @@ export default function MarketingLayout({ children, showBanner = true }) {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="landing-page font-sans min-h-screen bg-[#f4f7fc] text-slate-900 antialiased"
+      className="landing-page min-h-screen bg-[#f4f7fc] text-slate-900 antialiased"
     >
       <header
-        className={`landing-header font-sans fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
+        className={`landing-header font-nav fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
           headerScrolled ? 'landing-header--scrolled' : 'landing-header--hero'
         }`}
       >

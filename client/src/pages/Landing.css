@@ -1,5 +1,6 @@
 /* PETROLENZ landing — scoped visual layer */
 .landing-page {
+  font-family: var(--default-font);
   scroll-padding-top: 5.5rem;
   /* Dark sections — product grid palette */
   --lp-brand-ink: #222b3c;
@@ -1898,8 +1899,12 @@
 
 /* —— Header —— */
 .landing-header,
-.landing-header-mobile {
-  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+.landing-header-mobile,
+.landing-header-nav,
+.landing-nav-link,
+.landing-nav-link-mobile,
+.landing-nav-dropdown {
+  font-family: var(--nav-font);
 }
 
 .landing-header-inner {
