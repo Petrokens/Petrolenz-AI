@@ -9,6 +9,7 @@ import {
   GitCompareArrows,
   HardHat,
   History,
+  Info,
   KeyRound,
   LayoutDashboard,
   Lock,
@@ -34,6 +35,7 @@ import {
   MAIN_AUDIT_REPORTS,
   MAIN_CREATE_USER,
   MAIN_ENV_SETTINGS,
+  MAIN_INFO,
   MAIN_PERMISSIONS,
   MAIN_PROFILE,
   MAIN_ROLES,
@@ -148,6 +150,10 @@ export default function MasterHubSidebar() {
           <NavLink to={DASHBOARD_HUB} end className={navClass}>
             <LayoutDashboard className="h-[18px] w-[18px] shrink-0 opacity-90" />
             Product hub
+          </NavLink>
+          <NavLink to={MAIN_INFO} className={navClass}>
+            <Info className="h-[18px] w-[18px] shrink-0 opacity-90" />
+            About
           </NavLink>
         </nav>
 

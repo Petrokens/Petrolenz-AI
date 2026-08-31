@@ -76,9 +76,9 @@ export const DASHBOARD_PAGES = {
   ),
   '/dashboard/info': ws(
     '/dashboard/info',
-    'AI-Based Engineering QA/QC Tool',
-    'Learn about Petrolenz AI — NLP and computer vision powered QA/QC for piping, process, mechanical, electrical, instrumentation, and civil deliverables.',
-    'Petrolenz QA QC, engineering document validation, AI engineering tool',
+    'EPC Intelligence Platform',
+    'Learn about Petrolenz — the EPC intelligence platform with eight modules for engineering QA/QC, bid evaluation, cross-document coordination, constructability, revision impact, and AI copilots for engineering, controls, and risk.',
+    'Petrolenz, EPC intelligence, QA QC, TBE TQ, constructability, project controls, project risk',
   ),
   '/dashboard/system-status': ws(
     '/dashboard/system-status',
