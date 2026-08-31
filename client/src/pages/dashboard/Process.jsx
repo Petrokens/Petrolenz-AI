@@ -918,7 +918,7 @@ export default function Process({
                   ref={reportMarkdownAnchorRef}
                   className="scroll-mt-4 rounded-xl border border-[#e2e9fb] bg-white p-4 shadow-sm dark:border-[#212e5c] dark:bg-[#0a1028]"
                 >
-                  <ReportMarkdownView markdown={report.report_markdown} />
+                  <ReportMarkdownView markdown={report.report_markdown} variant="document" />
                 </div>
               </div>
             </div>

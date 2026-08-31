@@ -4,91 +4,9 @@ import {
   fetchProcessReport,
   printProcessReportPdf,
 } from '@/services/processReportService';
-import ReportMarkdownView from '@/components/Common/ReportMarkdownView';
+import QaQcReportViewModal from '@/components/Common/QaQcReportViewModal';
 
-const MODAL_BANNER_LINES = [
-  '# PETROLENZ QA/QC REPORT ENGINE',
-  '# WITH INTEGRATED 4000-RULE ENGINEERING QA RULE LIBRAEY',
-];
-
-function extractDynamicValue(markdown, regex, fallback = '') {
-  const match = String(markdown || '').match(regex);
-  return match?.[1]?.trim() || fallback;
-}
-
-function stripHtmlTags(text) {
-  return String(text || '').replace(/<\/?[^>]+>/g, '').trim();
-}
-
-function toHumanDateTime(dateInput) {
-  const dt = dateInput ? new Date(dateInput) : new Date();
-  const day = String(dt.getDate()).padStart(2, '0');
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const month = months[dt.getMonth()];
-  const year = dt.getFullYear();
-  const hh = String(dt.getHours()).padStart(2, '0');
-  const mm = String(dt.getMinutes()).padStart(2, '0');
-  return `${day}-${month}-${year} ${hh}:${mm} UTC`;
-}
-
-function buildFooterBlock(report, markdown) {
-  const generatedAt =
-    stripHtmlTags(extractDynamicValue(markdown, /\*\*Report Generated:\*\*\s*([^\n]+)/i)) ||
-    stripHtmlTags(extractDynamicValue(markdown, /\*\*Generated at:\*\*\s*([^\n]+)/i)) ||
-    toHumanDateTime(report?.created_at);
-  const engineLineRaw =
-    extractDynamicValue(
-      markdown,
-      /^(?!\s*#)([^\n]*QA\/QC\s*Report\s*Engine[^\n]*(?:Rule\s*Library|Batch\s*Execution)[^\n]*)$/im,
-    ) || 'Petrolens QA/QC Report Engine v4.2 | Rule Library: 4,000 Rules | Batch Execution: 40/40';
-  const engineText = stripHtmlTags(engineLineRaw).replace(/\*\*/g, '').trim();
-  const engineLabel = extractDynamicValue(
-    engineText,
-    /^([^|]*QA\/QC\s*Report\s*Engine[^|]*)/i,
-    'Petrolens QA/QC Report Engine v4.2',
-  );
-  const engineMeta = engineText.includes('|')
-    ? engineText.split('|').slice(1).join('|').trim()
-    : 'Rule Library: 4,000 Rules | Batch Execution: 40/40';
-  const confidentialityText =
-    stripHtmlTags(extractDynamicValue(markdown, /\*\*Confidentiality:\*\*\s*([^\n]+)/i)) ||
-    'Project-Sensitive | Distribution: Authorized Personnel Only';
-
-  return [
-    '---',
-    '',
-    `**Report Generated:** ${generatedAt}`,
-    `**${engineLabel}:** ${engineMeta}`,
-    `**Confidentiality:** ${confidentialityText}`,
-  ].join('\n');
-}
-
-function normalizePreviewMarkdown(report) {
-  const raw = stripHtmlTags(String(report?.report_markdown || '')).trim();
-  if (!raw) return '';
-
-  const detectedBanner1 = extractDynamicValue(raw, /^#\s*(.+QA\/QC REPORT ENGINE.*)$/im);
-  const detectedBanner2 = extractDynamicValue(raw, /^#\s*(WITH INTEGRATED.*RULE.*)$/im);
-  const dynamicBannerLines = [
-    `# ${detectedBanner1 || MODAL_BANNER_LINES[0].replace(/^#\s*/, '')}`,
-    `# ${detectedBanner2 || MODAL_BANNER_LINES[1].replace(/^#\s*/, '')}`,
-  ];
-  const hasBanner = /QA\/QC REPORT ENGINE/i.test(raw) && /WITH INTEGRATED .*RULE/i.test(raw);
-  const withBanner = hasBanner ? raw : `${dynamicBannerLines.join('\n')}\n\n${raw}`;
-
-  const hasFooter = /\*\*Report Generated:\*\*/i.test(withBanner) && /\*\*Confidentiality:\*\*/i.test(withBanner);
-  if (hasFooter) return withBanner;
-
-  return `${withBanner}\n\n${buildFooterBlock(report, withBanner)}\n`;
-}
-
-function getPreviewTitle(report, markdown) {
-  const fromHeading = extractDynamicValue(markdown, /^#\s*(.+QA\/QC\s+Report.*)$/im);
-  if (fromHeading) return fromHeading;
-  if (report?.main_document_name) return `${report.main_document_name} QA/QC Report`;
-  if (report?.document_type) return `${report.document_type} QA/QC Report`;
-  return 'QA/QC Report Preview';
-}
+const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 function truncateText(text, maxLen) {
   const value = String(text || '').trim();
@@ -97,8 +15,6 @@ function truncateText(text, maxLen) {
 }
 
 /** Short label for table cells; full list in tooltip when truncated or multi-file. */
-const PAGE_SIZE_OPTIONS = [10, 25, 50];
-
 function formatCheckedFileLabel(fileName) {
   const raw = String(fileName || '').trim();
   if (!raw || raw === '-') return { display: '', title: '' };
@@ -125,6 +41,7 @@ export default function AIReview() {
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewReport, setPreviewReport] = useState(null);
+  const [previewCheckedBy, setPreviewCheckedBy] = useState('');
   const [previewLoading, setPreviewLoading] = useState(false);
 
   useEffect(() => {
@@ -160,20 +77,12 @@ export default function AIReview() {
     return `${start}–${end} of ${pagination.total}`;
   }, [history.length, pagination.total, rowOffset]);
 
-  const previewMarkdown = useMemo(
-    () => (previewReport ? normalizePreviewMarkdown(previewReport) : ''),
-    [previewReport],
-  );
-  const previewTitle = useMemo(
-    () => getPreviewTitle(previewReport, previewMarkdown),
-    [previewReport, previewMarkdown],
-  );
-
-  const handleView = async (id) => {
+  const handleView = async (row) => {
     try {
       setPreviewLoading(true);
       setPreviewOpen(true);
-      const report = await fetchProcessReport(id);
+      setPreviewCheckedBy(row.checked_by || '');
+      const report = await fetchProcessReport(row.id);
       setPreviewReport(report);
     } catch (err) {
       setPreviewReport(null);
@@ -181,6 +90,12 @@ export default function AIReview() {
     } finally {
       setPreviewLoading(false);
     }
+  };
+
+  const closePreview = () => {
+    setPreviewOpen(false);
+    setPreviewReport(null);
+    setPreviewCheckedBy('');
   };
 
   const formatDateTime = (isoString) => {
@@ -291,47 +206,49 @@ export default function AIReview() {
                 history.map((row, index) => {
                   const checkedFile = formatCheckedFileLabel(row.file_name);
                   return (
-                  <tr key={row.id} className="border-t dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-gray-700 dark:text-gray-300">{rowOffset + index + 1}</td>
-                    <td className="max-w-0 px-4 py-3">
-                      <span
-                        className="inline-block max-w-full truncate rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
-                        title={row.document_type || undefined}
-                      >
-                        {row.document_type || ''}
-                      </span>
-                    </td>
-                    <td className="max-w-0 px-4 py-3">
-                      <span
-                        className="block truncate font-medium text-gray-900 dark:text-gray-100"
-                        title={checkedFile.title || row.file_name || undefined}
-                      >
-                        {checkedFile.display}
-                      </span>
-                    </td>
-                    <td className="max-w-0 truncate whitespace-nowrap px-4 py-3" title={row.checked_by || undefined}>
-                      {row.checked_by || ''}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs sm:text-sm">{formatDateTime(row.created_at)}</td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleView(row.id)}
-                          className="rounded-md bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-700 transition-colors"
+                    <tr key={row.id} className="border-t dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/40">
+                      <td className="whitespace-nowrap px-4 py-3 font-medium text-gray-700 dark:text-gray-300">
+                        {rowOffset + index + 1}
+                      </td>
+                      <td className="max-w-0 px-4 py-3">
+                        <span
+                          className="inline-block max-w-full truncate rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+                          title={row.document_type || undefined}
                         >
-                          View
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handlePrintRow(row.id)}
-                          className="rounded-md border border-gray-300 px-3 py-1.5 hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700 transition-colors"
+                          {row.document_type || ''}
+                        </span>
+                      </td>
+                      <td className="max-w-0 px-4 py-3">
+                        <span
+                          className="block truncate font-medium text-gray-900 dark:text-gray-100"
+                          title={checkedFile.title || row.file_name || undefined}
                         >
-                          Print
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                          {checkedFile.display}
+                        </span>
+                      </td>
+                      <td className="max-w-0 truncate whitespace-nowrap px-4 py-3" title={row.checked_by || undefined}>
+                        {row.checked_by || ''}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs sm:text-sm">{formatDateTime(row.created_at)}</td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleView(row)}
+                            className="rounded-md bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-700 transition-colors"
+                          >
+                            View
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handlePrintRow(row.id)}
+                            className="rounded-md border border-gray-300 px-3 py-1.5 hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700 transition-colors"
+                          >
+                            Print
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })
               ) : (
@@ -390,45 +307,14 @@ export default function AIReview() {
         </div>
       </div>
 
-      {previewOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button
-            type="button"
-            aria-label="Close preview"
-            className="absolute inset-0 bg-black/50"
-            onClick={() => {
-              setPreviewOpen(false);
-              setPreviewReport(null);
-            }}
-          />
-          <div className="relative flex max-h-[85vh] w-full max-w-5xl flex-col rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900">
-            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-gray-700">
-              <h2 className="font-semibold text-gray-900 dark:text-gray-100">{previewTitle}</h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setPreviewOpen(false);
-                  setPreviewReport(null);
-                }}
-                className="rounded px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-800"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="max-h-[78vh] overflow-auto p-4 [scrollbar-width:thin] [scrollbar-color:#9ca3af_transparent] [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-400/90 dark:[&::-webkit-scrollbar-thumb]:bg-gray-600/90">
-              {previewLoading ? (
-                <div className="text-sm text-gray-500 dark:text-gray-400">Loading preview...</div>
-              ) : previewReport ? (
-                <div className="rounded-lg border border-black bg-gray-50 p-4 dark:border-white dark:bg-gray-950">
-                  <ReportMarkdownView markdown={previewMarkdown} />
-                </div>
-              ) : (
-                <div className="text-sm text-gray-500 dark:text-gray-400">Preview unavailable.</div>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <QaQcReportViewModal
+        open={previewOpen}
+        report={previewReport}
+        loading={previewLoading}
+        checkedBy={previewCheckedBy}
+        onClose={closePreview}
+        onPrint={handlePrintRow}
+      />
     </div>
   );
 }

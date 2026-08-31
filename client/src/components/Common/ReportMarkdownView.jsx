@@ -80,7 +80,8 @@ const splitTableCells = (line) =>
     .split('|')
     .map((cell) => cell.trim());
 
-export default function ReportMarkdownView({ markdown }) {
+export default function ReportMarkdownView({ markdown, variant = 'default' }) {
+  const isDocument = variant === 'document';
   const displayMarkdown = useMemo(
     () => normalizeDocumentListsInMarkdown(stripStructuredDataFromMarkdown(markdown)),
     [markdown],
@@ -181,7 +182,13 @@ export default function ReportMarkdownView({ markdown }) {
   }
 
   return (
-    <div className="space-y-4 text-sm text-gray-800 dark:text-gray-200">
+    <div
+      className={
+        isDocument
+          ? 'space-y-5 text-sm leading-relaxed text-[#1f3569] dark:text-[#d6defe]'
+          : 'space-y-4 text-sm text-gray-800 dark:text-gray-200'
+      }
+    >
       {blocks.map((block, index) => {
         if (block.type === 'divider') {
           return <hr key={`divider-${index}`} className="border-gray-200 dark:border-gray-700" />;
@@ -190,7 +197,14 @@ export default function ReportMarkdownView({ markdown }) {
         if (block.type === 'heading') {
           if (block.level === 1) {
             return (
-              <h3 key={`h1-${index}`} className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">
+              <h3
+                key={`h1-${index}`}
+                className={
+                  isDocument
+                    ? 'border-b border-[#d5e0f5] pb-2 text-xl font-semibold tracking-tight text-[#153063] dark:border-[#2a3460] dark:text-[#edf1ff]'
+                    : 'text-2xl font-semibold tracking-tight text-gray-900 dark:text-white'
+                }
+              >
                 {block.text}
               </h3>
             );
@@ -199,14 +213,25 @@ export default function ReportMarkdownView({ markdown }) {
             return (
               <h4
                 key={`h2-${index}`}
-                className="border-t border-black/70 pt-3 text-2xl font-bold uppercase tracking-tight text-gray-900 dark:border-white/70 dark:text-white"
+                className={
+                  isDocument
+                    ? 'pt-1 text-lg font-semibold text-[#1b3368] dark:text-[#e7ecff]'
+                    : 'border-t border-black/70 pt-3 text-2xl font-bold uppercase tracking-tight text-gray-900 dark:border-white/70 dark:text-white'
+                }
               >
                 {block.text}
               </h4>
             );
           }
           return (
-            <h5 key={`h3-${index}`} className="text-lg font-semibold text-gray-900 dark:text-white">
+            <h5
+              key={`h3-${index}`}
+              className={
+                isDocument
+                  ? 'text-base font-semibold text-[#29457b] dark:text-[#d6defd]'
+                  : 'text-lg font-semibold text-gray-900 dark:text-white'
+              }
+            >
               {block.text}
             </h5>
           );
@@ -226,18 +251,47 @@ export default function ReportMarkdownView({ markdown }) {
           }
 
           return (
-            <div key={`kv-group-${index}`} className="overflow-x-auto rounded-sm border border-black dark:border-white">
-              <table className="w-full table-fixed border-collapse text-base">
+            <div
+              key={`kv-group-${index}`}
+              className={
+                isDocument
+                  ? 'overflow-hidden rounded-xl border border-[#d5e0f5] bg-[#fbfcff] dark:border-[#2a3460] dark:bg-[#0a1028]'
+                  : 'overflow-x-auto rounded-sm border border-black dark:border-white'
+              }
+            >
+              <table
+                className={
+                  isDocument
+                    ? 'w-full table-fixed border-collapse text-sm'
+                    : 'w-full table-fixed border-collapse text-base'
+                }
+              >
                 <tbody>
                   {keyValueGroup.map((row, rowIndex) => (
                     <tr
                       key={`kv-row-${index}-${rowIndex}`}
-                      className="bg-white even:bg-gray-50 dark:bg-gray-900 dark:even:bg-gray-800/50"
+                      className={
+                        isDocument
+                          ? 'border-b border-[#e2e9fb] last:border-b-0 dark:border-[#212e5c]'
+                          : 'bg-white even:bg-gray-50 dark:bg-gray-900 dark:even:bg-gray-800/50'
+                      }
                     >
-                      <td className="w-[32%] border border-black px-3 py-2 align-top font-semibold text-gray-900 dark:border-white dark:text-gray-100">
+                      <td
+                        className={
+                          isDocument
+                            ? 'w-[34%] px-4 py-3 align-top text-xs font-semibold uppercase tracking-wide text-[#627ab1] dark:text-[#93a2d2]'
+                            : 'w-[32%] border border-black px-3 py-2 align-top font-semibold text-gray-900 dark:border-white dark:text-gray-100'
+                        }
+                      >
                         {parseInlineMarkdown(row.label || '')}
                       </td>
-                      <td className="border border-black px-3 py-2 align-top break-words dark:border-white">
+                      <td
+                        className={
+                          isDocument
+                            ? 'px-4 py-3 align-top break-words text-[#1f3a73] dark:text-[#e6ebff]'
+                            : 'border border-black px-3 py-2 align-top break-words dark:border-white'
+                        }
+                      >
                         {renderKeyValueCell(row.label || '', row.value || '')}
                       </td>
                     </tr>
@@ -266,14 +320,31 @@ export default function ReportMarkdownView({ markdown }) {
           const rows = rowLines.map(splitTableCells);
 
           return (
-            <div key={`table-${index}`} className="overflow-x-auto rounded-sm border border-black dark:border-white">
-              <table className="w-full table-fixed border-collapse text-base">
-                <thead className="bg-gray-100 dark:bg-gray-800">
+            <div
+              key={`table-${index}`}
+              className={
+                isDocument
+                  ? 'overflow-x-auto rounded-xl border border-[#d5e0f5] dark:border-[#2a3460]'
+                  : 'overflow-x-auto rounded-sm border border-black dark:border-white'
+              }
+            >
+              <table
+                className={
+                  isDocument
+                    ? 'w-full table-fixed border-collapse text-sm'
+                    : 'w-full table-fixed border-collapse text-base'
+                }
+              >
+                <thead className={isDocument ? 'bg-[#eef3ff] dark:bg-[#121d46]' : 'bg-gray-100 dark:bg-gray-800'}>
                   <tr>
                     {headers.map((header, headerIndex) => (
                       <th
                         key={`th-${index}-${headerIndex}`}
-                        className="border border-black px-3 py-2 text-left font-semibold text-gray-900 dark:border-white dark:text-gray-100"
+                        className={
+                          isDocument
+                            ? 'border-b border-[#d5e0f5] px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-[#3c5a95] dark:border-[#2a3460] dark:text-[#c9d3f8]'
+                            : 'border border-black px-3 py-2 text-left font-semibold text-gray-900 dark:border-white dark:text-gray-100'
+                        }
                       >
                         {parseInlineMarkdown(header)}
                       </th>
@@ -284,12 +355,20 @@ export default function ReportMarkdownView({ markdown }) {
                   {rows.map((row, rowIndex) => (
                     <tr
                       key={`tr-${index}-${rowIndex}`}
-                      className="bg-white even:bg-gray-50 dark:bg-gray-900 dark:even:bg-gray-800/50"
+                      className={
+                        isDocument
+                          ? 'border-b border-[#e2e9fb] last:border-b-0 even:bg-[#fbfcff] dark:border-[#212e5c] dark:even:bg-[#0a1028]'
+                          : 'bg-white even:bg-gray-50 dark:bg-gray-900 dark:even:bg-gray-800/50'
+                      }
                     >
                       {headers.map((_, colIndex) => (
                         <td
                           key={`td-${index}-${rowIndex}-${colIndex}`}
-                          className="border border-black px-3 py-2 align-top break-words dark:border-white"
+                          className={
+                            isDocument
+                              ? 'px-4 py-3 align-top break-words text-[#1f3a73] dark:text-[#e6ebff]'
+                              : 'border border-black px-3 py-2 align-top break-words dark:border-white'
+                          }
                         >
                           {parseInlineMarkdown(row[colIndex] || '')}
                         </td>
