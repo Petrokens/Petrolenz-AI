@@ -7,6 +7,10 @@ import {
 import ReportMarkdownView from '../../components/Common/ReportMarkdownView';
 import DocumentImageReaderSection from '../../components/Common/DocumentImageReaderSection';
 import {
+  inferDocumentTypeFromFile,
+  inferDocumentTypeFromHaystack,
+} from '../../utils/inferQaQcDocumentType';
+import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
@@ -80,7 +84,10 @@ export default function Process({
 } = {}) {
   const procurement = workspaceSkin === 'procurement';
   const [documentType, setDocumentType] = useState('');
+  const [documentTypeSource, setDocumentTypeSource] = useState('');
+  const [isDetectingType, setIsDetectingType] = useState(false);
   const [isDocTypeOpen, setIsDocTypeOpen] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [mainDocument, setMainDocument] = useState(null);
   const [supportDocument, setSupportDocument] = useState(null);
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
@@ -95,6 +102,8 @@ export default function Process({
   const docTypeDropdownRef = useRef(null);
   const consoleBodyRef = useRef(null);
   const reportMarkdownAnchorRef = useRef(null);
+  const inferSeqRef = useRef(0);
+  const fileInputRef = useRef(null);
 
   const resolvedDocumentType = showDocumentTypeSelector ? documentType : implicitDocumentType;
   const canGenerate = Boolean(resolvedDocumentType && mainDocument && !isGenerating);
@@ -105,16 +114,60 @@ export default function Process({
 
   const terminalOutput = useMemo(() => logs.join('\n'), [logs]);
 
+  const applyInferredDocumentType = (result, seq) => {
+    if (seq !== inferSeqRef.current) return;
+    setIsDetectingType(false);
+    if (!showDocumentTypeSelector) return;
+    if (!result?.type) {
+      setDocumentTypeSource((prev) => (prev === 'detecting' ? '' : prev));
+      return;
+    }
+    setDocumentType(result.type);
+    setDocumentTypeSource('auto');
+    const origin = result.source === 'document' ? 'document text' : 'file name';
+    pushLog(`Detected document type: ${result.type} (${origin}).`);
+  };
+
   const handleProjectDocumentChange = (file) => {
+    const seq = ++inferSeqRef.current;
     setMainDocument(file || null);
     setSupportDocument(null);
     setError('');
+    setIsDetectingType(false);
 
-    const key = file?.name || '';
+    if (!file) {
+      setDocumentType('');
+      setDocumentTypeSource('');
+      return;
+    }
+
+    const key = file.name || '';
     if (key && key !== supportModalSeenForMain) {
       setSupportModalSeenForMain(key);
       setIsSupportModalOpen(true);
     }
+
+    if (!showDocumentTypeSelector) return;
+
+    const fromName = inferDocumentTypeFromHaystack(file.name, documentTypes);
+    if (fromName) {
+      applyInferredDocumentType({ type: fromName, source: 'filename' }, seq);
+      return;
+    }
+
+    setIsDetectingType(true);
+    setDocumentTypeSource('detecting');
+    inferDocumentTypeFromFile(file, documentTypes)
+      .then((result) => applyInferredDocumentType(result, seq))
+      .catch(() => applyInferredDocumentType({ type: '', source: '' }, seq));
+  };
+
+  const handleDroppedProjectDocument = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragOver(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file) handleProjectDocumentChange(file);
   };
 
   const handleGenerate = async () => {
@@ -394,7 +447,11 @@ export default function Process({
                       : 'flex w-full items-center justify-between rounded-lg border border-[#bdcceb] bg-[#f8fbff] px-3 py-2 text-left text-sm text-[#1f3569] dark:border-[#2b3766] dark:bg-[#111a3d] dark:text-[#e5eaff]'
                   }
                 >
-                  <span>{documentType || 'Select document type'}</span>
+                  <span>
+                    {isDetectingType
+                      ? 'Detecting from file…'
+                      : documentType || 'Select document type (or upload a file)'}
+                  </span>
                   <ChevronDown
                     size={16}
                     className={
@@ -416,6 +473,7 @@ export default function Process({
                         type="button"
                         onClick={() => {
                           setDocumentType(type);
+                          setDocumentTypeSource('manual');
                           setIsDocTypeOpen(false);
                         }}
                         className={
@@ -434,14 +492,59 @@ export default function Process({
                   </div>
                 ) : null}
               </div>
+              {documentType && documentTypeSource === 'auto' ? (
+                <p
+                  className={
+                    procurement
+                      ? 'mt-1.5 text-xs text-teal-700/80 dark:text-teal-300/75'
+                      : 'mt-1.5 text-xs text-[#5d7ab0] dark:text-[#93a4d4]'
+                  }
+                >
+                  Auto-selected from the uploaded file. You can change it.
+                </p>
+              ) : !documentType ? (
+                <p
+                  className={
+                    procurement
+                      ? 'mt-1.5 text-xs text-teal-700/70 dark:text-teal-400/60'
+                      : 'mt-1.5 text-xs text-[#6d86b8] dark:text-[#7f91c4]'
+                  }
+                >
+                  Upload a file and we will pick the matching type automatically.
+                </p>
+              ) : null}
             </div>
           ) : null}
 
           <div
+            onDragEnter={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setIsDragOver(true);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setIsDragOver(true);
+            }}
+            onDragLeave={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!e.currentTarget.contains(e.relatedTarget)) setIsDragOver(false);
+            }}
+            onDrop={handleDroppedProjectDocument}
             className={
               procurement
-                ? 'rounded-xl border border-dashed border-teal-300/70 bg-teal-50/40 p-6 text-center dark:border-teal-700/50 dark:bg-[#0a1412]'
-                : 'rounded-xl border border-dashed border-[#b9cbed] bg-[#f6f9ff] p-6 text-center dark:border-[#314073] dark:bg-[#10193b]'
+                ? `rounded-xl border border-dashed p-6 text-center dark:bg-[#0a1412] ${
+                    isDragOver
+                      ? 'border-teal-500 bg-teal-100/70 dark:border-teal-400 dark:bg-teal-950/50'
+                      : 'border-teal-300/70 bg-teal-50/40 dark:border-teal-700/50'
+                  }`
+                : `rounded-xl border border-dashed p-6 text-center dark:bg-[#10193b] ${
+                    isDragOver
+                      ? 'border-blue-500 bg-blue-100/70 dark:border-blue-400 dark:bg-blue-950/40'
+                      : 'border-[#b9cbed] bg-[#f6f9ff] dark:border-[#314073]'
+                  }`
             }
           >
             <UploadCloud
@@ -459,9 +562,10 @@ export default function Process({
                   : 'mb-3 text-sm text-[#385793] dark:text-[#d6defe]'
               }
             >
-              Drag and drop your file here
+              Drag and drop your file here — type is selected automatically
             </p>
             <input
+              ref={fileInputRef}
               type="file"
               accept=".pdf,.docx,.txt,.csv,.md,.png,.jpg,.jpeg,.webp,.tif,.tiff"
               onChange={(e) => handleProjectDocumentChange(e.target.files?.[0] || null)}
