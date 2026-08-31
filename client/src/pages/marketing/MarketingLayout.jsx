@@ -46,7 +46,7 @@ function NavLink({ to, label, subtitle, children, onClick, dark, accent, isActiv
         style={{ '--nav-accent': accent }}
         aria-current={isActive ? 'page' : undefined}
         aria-haspopup={hasChildren ? 'menu' : undefined}
-        className={`landing-nav-link relative block min-w-0 rounded-xl px-2 py-1.5 text-[10px] transition-all duration-300 xl:px-2.5 xl:text-[11px] 2xl:px-3 2xl:text-xs ${
+        className={`landing-nav-link relative block min-w-0 rounded-xl px-2 py-1.5 text-xs transition-all duration-300 xl:px-2.5 xl:text-[13px] 2xl:px-3 2xl:text-sm ${
           isActive
             ? dark
               ? 'bg-white/12 text-white'
@@ -54,8 +54,8 @@ function NavLink({ to, label, subtitle, children, onClick, dark, accent, isActiv
             : ''
         } ${
           dark
-            ? 'font-black uppercase tracking-[0.05em] text-white/90 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
-            : 'font-black uppercase tracking-[0.05em] text-slate-800 hover:bg-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4d99]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white 2xl:tracking-[0.07em]'
+            ? 'font-semibold tracking-normal text-white/90 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+            : 'font-semibold tracking-normal text-slate-800 hover:bg-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4d99]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white'
         }`}
       >
         <span className="inline-flex items-center gap-0.5">
@@ -262,7 +262,7 @@ export default function MarketingLayout({ children, showBanner = true }) {
                           style={{ backgroundColor: link.accent }}
                           aria-hidden
                         />
-                        <span className="text-sm font-black uppercase tracking-[0.07em] text-slate-900">
+                        <span className="text-sm font-semibold tracking-normal text-slate-900">
                           <NavWords label={link.label} />
                         </span>
                       </span>
@@ -310,7 +310,7 @@ export default function MarketingLayout({ children, showBanner = true }) {
                         style={{ backgroundColor: link.accent }}
                         aria-hidden
                       />
-                      <span className="text-sm font-black uppercase tracking-[0.07em] text-slate-900">
+                      <span className="text-sm font-semibold tracking-normal text-slate-900">
                         <NavWords label={link.label} />
                       </span>
                     </span>
