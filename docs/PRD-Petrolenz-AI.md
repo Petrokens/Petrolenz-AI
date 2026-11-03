@@ -15,6 +15,8 @@
 | Document | Location |
 | -------- | -------- |
 | Business Requirements Document | [BRD-Petrolenz-AI.md](./BRD-Petrolenz-AI.md) |
+| Technology Stack | [Tech-Stack-Petrolenz-AI.md](./Tech-Stack-Petrolenz-AI.md) |
+| Security | [Security-Petrolenz-AI.md](./Security-Petrolenz-AI.md) |
 | Case Study | [Case-Study-Petrolenz-AI.md](./Case-Study-Petrolenz-AI.md) |
 | Module documentation | [modules/README.md](./modules/README.md) |
 
