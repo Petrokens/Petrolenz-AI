@@ -1,9 +1,117 @@
 const bcrypt = require('bcrypt');
 const userRepo = require('../db/repositories/userRepository');
 const roleRepo = require('../db/repositories/roleRepository');
+const userAdminAccessRepo = require('../db/repositories/userAdminAccessRepository');
+const {
+  ADMIN_SIDEBAR_ITEMS,
+  MODULE_ACCESS_ITEMS,
+  isMasterAdminEmail,
+  masterRoleAssignmentError,
+  normalizeAccessKeys,
+  allAccessKeys,
+  splitAccessKeys,
+  MASTER_ROLE_ID,
+} = require('../constants/adminSidebarAccess');
 
 /** Same rule as auth registration — optional on admin user update. */
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
+
+function accessPayload(user, access) {
+  return {
+    user_id: user.user_id,
+    username: user.username,
+    email: user.email,
+    role_id: user.role_id,
+    ...access,
+    items: ADMIN_SIDEBAR_ITEMS,
+  };
+}
+
+// ------------------------------
+// GET workspace + Administration access catalog
+// ------------------------------
+exports.getAdminSidebarCatalog = async (_req, res) => {
+  res.status(200).json({
+    modules: MODULE_ACCESS_ITEMS,
+    admin_items: ADMIN_SIDEBAR_ITEMS,
+    items: ADMIN_SIDEBAR_ITEMS,
+  });
+};
+
+// ------------------------------
+// GET current user's workspace + Administration access
+// ------------------------------
+exports.getMyAdminAccess = async (req, res) => {
+  try {
+    const user = await userRepo.findByUserId(req.user.user_id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const access = await userAdminAccessRepo.resolveAccessForUser(user);
+    res.status(200).json(accessPayload(user, access));
+  } catch (error) {
+    console.error('Error fetching admin access:', error);
+    res.status(500).json({ error: 'Failed to fetch admin access' });
+  }
+};
+
+// ------------------------------
+// GET one user's workspace + Administration access
+// ------------------------------
+exports.getUserAdminAccess = async (req, res) => {
+  const { user_id } = req.params;
+
+  try {
+    const user = await userRepo.findByUserId(user_id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const access = await userAdminAccessRepo.resolveAccessForUser(user);
+    res.status(200).json(accessPayload(user, access));
+  } catch (error) {
+    console.error('Error fetching user admin access:', error);
+    res.status(500).json({ error: 'Failed to fetch user admin access' });
+  }
+};
+
+// ------------------------------
+// PUT one user's workspace + Administration access
+// ------------------------------
+exports.updateUserAdminAccess = async (req, res) => {
+  const { user_id } = req.params;
+  const { access_keys, admin_access, module_access } = req.body || {};
+
+  try {
+    const user = await userRepo.findByUserId(user_id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    let keys;
+    if (isMasterAdminEmail(user.email)) {
+      keys = allAccessKeys();
+    } else if (Array.isArray(access_keys)) {
+      keys = normalizeAccessKeys(access_keys);
+    } else {
+      keys = normalizeAccessKeys([
+        ...(Array.isArray(module_access) ? module_access : []),
+        ...(Array.isArray(admin_access) ? admin_access : []),
+      ]);
+    }
+
+    await userAdminAccessRepo.replaceKeysForUser(user.user_id, keys);
+    const access = await userAdminAccessRepo.resolveAccessForUser(user);
+    res.status(200).json({
+      message: 'User access updated successfully',
+      ...accessPayload(user, access),
+    });
+  } catch (error) {
+    console.error('Error updating user admin access:', error);
+    res.status(500).json({ error: 'Failed to update user access' });
+  }
+};
 
 // ------------------------------
 // GET all users
@@ -92,16 +200,25 @@ exports.getUserById = async (req, res) => {
 // ------------------------------
 exports.updateUser = async (req, res) => {
   const { user_id } = req.params;
-  const { username, email, role_id, password } = req.body;
+  const { username, email, role_id, password, admin_access, module_access, access_keys } = req.body;
 
   if (!username || !email || !role_id) {
     return res.status(400).json({ error: 'Username, email, and role_id are required' });
   }
 
+  const normalizedEmail = String(email).toLowerCase();
+  const assignedRoleId = isMasterAdminEmail(normalizedEmail)
+    ? MASTER_ROLE_ID
+    : Number(role_id);
+  const masterError = masterRoleAssignmentError(normalizedEmail, assignedRoleId);
+  if (masterError) {
+    return res.status(403).json({ error: masterError });
+  }
+
   const setDoc = {
     username,
-    email: String(email).toLowerCase(),
-    role_id,
+    email: normalizedEmail,
+    role_id: assignedRoleId,
   };
 
   if (password != null && String(password).trim() !== '') {
@@ -121,6 +238,26 @@ exports.updateUser = async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
+    let accessKeys = [];
+    if (isMasterAdminEmail(user.email)) {
+      accessKeys = await userAdminAccessRepo.replaceKeysForUser(user.user_id, allAccessKeys());
+    } else if (access_keys !== undefined || admin_access !== undefined || module_access !== undefined) {
+      const merged =
+        access_keys !== undefined
+          ? access_keys
+          : [
+              ...(Array.isArray(module_access) ? module_access : []),
+              ...(Array.isArray(admin_access) ? admin_access : []),
+            ];
+      accessKeys = await userAdminAccessRepo.replaceKeysForUser(
+        user.user_id,
+        normalizeAccessKeys(merged)
+      );
+    } else {
+      accessKeys = await userAdminAccessRepo.findKeysByUserId(user.user_id);
+    }
+
+    const split = splitAccessKeys(accessKeys);
     res.status(200).json({
       message: 'User updated successfully',
       user: {
@@ -129,6 +266,7 @@ exports.updateUser = async (req, res) => {
         username: user.username,
         email: user.email,
         role_id: user.role_id,
+        ...split,
       },
     });
   } catch (error) {
@@ -144,6 +282,17 @@ exports.deleteUser = async (req, res) => {
   const { user_id } = req.params;
 
   try {
+    const existing = await userRepo.findByUserId(user_id);
+    if (!existing) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    if (isMasterAdminEmail(existing.email)) {
+      return res.status(403).json({
+        error: 'masteradmin@petrolenz.com cannot be deleted.',
+      });
+    }
+
     const deletedUser = await userRepo.deleteByUserId(user_id);
     if (!deletedUser) {
       return res.status(404).json({ error: 'User not found' });

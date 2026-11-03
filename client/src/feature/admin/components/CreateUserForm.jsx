@@ -2,6 +2,12 @@ import { useState, useEffect } from 'react';
 import { createUserByAdmin } from '@/services/authService';
 import { getRoles } from '@/services/roleService';
 import { AlertCircle, CheckCircle2, Lock, Mail, ShieldCheck, Info, User, UserPlus } from 'lucide-react';
+import AdminSidebarAccessPicker from '@/feature/admin/components/AdminSidebarAccessPicker';
+import {
+  MASTER_ROLE_ID,
+  isMasterAdminEmail,
+  rolesForUserAssignment,
+} from '@/lib/adminSidebarAccess';
 
 const FALLBACK_ROLES = [
   { id: 1, name: 'admin' },
@@ -13,7 +19,8 @@ export default function CreateUserForm() {
     username: '',
     email: '',
     password: '',
-    role_id: ''
+    role_id: '',
+    admin_access: [],
   });
 
   const [roles, setRoles] = useState([]);
@@ -21,6 +28,8 @@ export default function CreateUserForm() {
   const [rolesLoading, setRolesLoading] = useState(true);
   const [rolesError, setRolesError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const masterAdminSelected = isMasterAdminEmail(formData.email);
+  const assignableRoles = rolesForUserAssignment(roles, formData.email);
 
   useEffect(() => {
     const fetchRoles = async () => {
@@ -41,7 +50,18 @@ export default function CreateUserForm() {
   }, []);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData((prev) => {
+      const next = { ...prev, [name]: value };
+      if (name === 'email') {
+        if (isMasterAdminEmail(value)) {
+          next.role_id = String(MASTER_ROLE_ID);
+        } else if (Number(prev.role_id) === MASTER_ROLE_ID) {
+          next.role_id = '';
+        }
+      }
+      return next;
+    });
     setMessage('');
   };
 
@@ -49,9 +69,16 @@ export default function CreateUserForm() {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const res = await createUserByAdmin(formData);
+      const payload = {
+        username: formData.username,
+        email: formData.email,
+        password: formData.password,
+        role_id: Number(formData.role_id),
+        access_keys: masterAdminSelected ? undefined : formData.admin_access,
+      };
+      const res = await createUserByAdmin(payload);
       setMessage(`success:${res.message || 'User created successfully.'}`);
-      setFormData({ username: '', email: '', password: '', role_id: '' });
+      setFormData({ username: '', email: '', password: '', role_id: '', admin_access: [] });
     } catch (err) {
       const msg = err?.response?.data?.error || 'Failed to create user. Please try again.';
       setMessage(`error:${msg}`);
@@ -76,7 +103,7 @@ export default function CreateUserForm() {
           Add Team Member
         </h2>
         <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-          Create an account and assign a role to control dashboard access.
+          Create an account, assign a role, and choose which Administration sidebar links they can see.
         </p>
         <div className="mt-4 rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-xs text-slate-600 dark:border-slate-700 dark:bg-[#1a2132] dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5 font-medium">
@@ -163,7 +190,7 @@ export default function CreateUserForm() {
           <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
             Role
           </label>
-          {roles.length > 0 ? (
+          {assignableRoles.length > 0 || masterAdminSelected ? (
             <div className="relative">
               <ShieldCheck className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <select
@@ -171,19 +198,24 @@ export default function CreateUserForm() {
                 value={formData.role_id}
                 onChange={handleChange}
                 required
-                disabled={rolesLoading}
+                disabled={rolesLoading || masterAdminSelected}
                 className={baseInputClass}
               >
                 <option value="">
                   {rolesLoading ? 'Loading roles...' : '-- Select Role --'}
                 </option>
-                {roles.map((role) => (
+                {(masterAdminSelected ? roles : assignableRoles).map((role) => (
                   <option key={role.id} value={role.id}>
                     {role.name}
                     {rolesError ? ' (default)' : ''}
                   </option>
                 ))}
               </select>
+              {masterAdminSelected ? (
+                <p className="mt-1.5 text-xs text-violet-700 dark:text-violet-300">
+                  Master role is reserved for masteradmin@petrolenz.com.
+                </p>
+              ) : null}
             </div>
           ) : (
             <div className="relative">
@@ -202,6 +234,13 @@ export default function CreateUserForm() {
             </div>
           )}
         </div>
+
+        <AdminSidebarAccessPicker
+          selectedKeys={formData.admin_access}
+          locked={masterAdminSelected}
+          disabled={isSubmitting}
+          onChange={(admin_access) => setFormData((prev) => ({ ...prev, admin_access }))}
+        />
 
         <div>
           <button

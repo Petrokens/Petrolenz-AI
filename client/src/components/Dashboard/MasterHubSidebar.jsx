@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   ClipboardCheck,
@@ -53,6 +53,17 @@ import {
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
 import brandMark from '@/assets/petrolenz-favicon.png';
+import { useAdminSidebarAccess } from '@/hooks/useAdminSidebarAccess';
+
+const ADMIN_LINKS = [
+  { key: 'admin.users', to: MAIN_USERS, label: 'User management', icon: Users },
+  { key: 'admin.roles', to: MAIN_ROLES, label: 'Role management', icon: KeyRound },
+  { key: 'admin.permissions', to: MAIN_PERMISSIONS, label: 'Access control', icon: Lock },
+  { key: 'admin.audit_reports', to: MAIN_AUDIT_REPORTS, label: 'Audit reports', icon: FileSearch },
+  { key: 'admin.system_logs', to: MAIN_SYSTEM_LOGS, label: 'System logs', icon: FileCode },
+  { key: 'admin.create_user', to: MAIN_CREATE_USER, label: 'Create user', icon: UserPlus },
+  { key: 'admin.audit_log', to: MAIN_AUDIT_LOG, label: 'Audit log', icon: History },
+];
 
 const navClass = ({ isActive }) =>
   `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${
@@ -69,14 +80,14 @@ const moduleNavClass = ({ isActive }) =>
   }`;
 
 const MODULE_LINKS = [
-  { to: QA_QC_PROCESS, label: 'QA / QC', icon: ClipboardCheck },
-  { to: TBE_TQ_DASHBOARD, label: 'TBE & TQ', icon: Route },
-  { to: CROSS_DOC_DASHBOARD, label: 'Cross-Document', icon: GitCompareArrows },
-  { to: CONSTRUCTABILITY_DASHBOARD, label: 'Constructability', icon: HardHat },
-  { to: REVISION_IMPACT_DASHBOARD, label: 'Revision impact', icon: FileDiff },
-  { to: ECI_DASHBOARD, label: 'ECI Copilot', icon: MessageSquare },
-  { to: PCI_DASHBOARD, label: 'PCI Controls', icon: Gauge },
-  { to: PRI_DASHBOARD, label: 'PRI Risk Intel', icon: ShieldAlert },
+  { key: 'module.qaqc', to: QA_QC_PROCESS, label: 'QA / QC', icon: ClipboardCheck },
+  { key: 'module.tbe_tq', to: TBE_TQ_DASHBOARD, label: 'TBE & TQ', icon: Route },
+  { key: 'module.cross_doc', to: CROSS_DOC_DASHBOARD, label: 'Cross-Document', icon: GitCompareArrows },
+  { key: 'module.constructability', to: CONSTRUCTABILITY_DASHBOARD, label: 'Constructability', icon: HardHat },
+  { key: 'module.revision_impact', to: REVISION_IMPACT_DASHBOARD, label: 'Revision impact', icon: FileDiff },
+  { key: 'module.eci', to: ECI_DASHBOARD, label: 'ECI Copilot', icon: MessageSquare },
+  { key: 'module.pci', to: PCI_DASHBOARD, label: 'PCI Controls', icon: Gauge },
+  { key: 'module.pri', to: PRI_DASHBOARD, label: 'PRI Risk Intel', icon: ShieldAlert },
 ];
 
 function SectionLabel({ children }) {
@@ -90,6 +101,17 @@ function SectionLabel({ children }) {
 export default function MasterHubSidebar() {
   const navigate = useNavigate();
   const [darkMode, setDarkMode] = useState(() => resolveIsDark());
+  const { canAccess, isMasterAdmin } = useAdminSidebarAccess();
+
+  const visibleModuleLinks = useMemo(
+    () => MODULE_LINKS.filter((link) => canAccess(link.key)),
+    [canAccess]
+  );
+
+  const visibleAdminLinks = useMemo(
+    () => ADMIN_LINKS.filter((link) => canAccess(link.key)),
+    [canAccess]
+  );
 
   const syncDarkLabel = useCallback(() => {
     setDarkMode(resolveIsDark());
@@ -157,15 +179,17 @@ export default function MasterHubSidebar() {
           </NavLink>
         </nav>
 
-        <nav aria-label="Engineering modules">
-          <SectionLabel>Modules</SectionLabel>
-          {MODULE_LINKS.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} className={moduleNavClass}>
-              <Icon className="h-[17px] w-[17px] shrink-0 opacity-90" />
-              <span className="truncate">{label}</span>
-            </NavLink>
-          ))}
-        </nav>
+        {visibleModuleLinks.length > 0 ? (
+          <nav aria-label="Engineering modules">
+            <SectionLabel>Modules</SectionLabel>
+            {visibleModuleLinks.map(({ key, to, label, icon: Icon }) => (
+              <NavLink key={key} to={to} className={moduleNavClass}>
+                <Icon className="h-[17px] w-[17px] shrink-0 opacity-90" />
+                <span className="truncate">{label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        ) : null}
 
         <nav aria-label="Account">
           <SectionLabel>Account</SectionLabel>
@@ -180,45 +204,31 @@ export default function MasterHubSidebar() {
         </nav>
 
         <nav aria-label="System and administration">
-          <SectionLabel>System</SectionLabel>
-          <NavLink to={MAIN_SYSTEM_STATUS} className={moduleNavClass}>
-            <Server className="h-[17px] w-[17px] shrink-0 opacity-90" />
-            System status
-          </NavLink>
-          <NavLink to={MAIN_ENV_SETTINGS} className={moduleNavClass}>
-            <Sliders className="h-[17px] w-[17px] shrink-0 opacity-90" />
-            Environment config
-          </NavLink>
+          {isMasterAdmin ? (
+            <>
+              <SectionLabel>System</SectionLabel>
+              <NavLink to={MAIN_SYSTEM_STATUS} className={moduleNavClass}>
+                <Server className="h-[17px] w-[17px] shrink-0 opacity-90" />
+                System status
+              </NavLink>
+              <NavLink to={MAIN_ENV_SETTINGS} className={moduleNavClass}>
+                <Sliders className="h-[17px] w-[17px] shrink-0 opacity-90" />
+                Environment config
+              </NavLink>
+            </>
+          ) : null}
 
-          <SectionLabel>Administration</SectionLabel>
-          <NavLink to={MAIN_USERS} className={moduleNavClass}>
-            <Users className="h-[17px] w-[17px] shrink-0 opacity-90" />
-            User management
-          </NavLink>
-          <NavLink to={MAIN_ROLES} className={moduleNavClass}>
-            <KeyRound className="h-[17px] w-[17px] shrink-0 opacity-90" />
-            Role management
-          </NavLink>
-          <NavLink to={MAIN_PERMISSIONS} className={moduleNavClass}>
-            <Lock className="h-[17px] w-[17px] shrink-0 opacity-90" />
-            Access control
-          </NavLink>
-          <NavLink to={MAIN_AUDIT_REPORTS} className={moduleNavClass}>
-            <FileSearch className="h-[17px] w-[17px] shrink-0 opacity-90" />
-            Audit reports
-          </NavLink>
-          <NavLink to={MAIN_SYSTEM_LOGS} className={moduleNavClass}>
-            <FileCode className="h-[17px] w-[17px] shrink-0 opacity-90" />
-            System logs
-          </NavLink>
-          <NavLink to={MAIN_CREATE_USER} className={moduleNavClass}>
-            <UserPlus className="h-[17px] w-[17px] shrink-0 opacity-90" />
-            Create user
-          </NavLink>
-          <NavLink to={MAIN_AUDIT_LOG} className={moduleNavClass}>
-            <History className="h-[17px] w-[17px] shrink-0 opacity-90" />
-            Audit log
-          </NavLink>
+          {visibleAdminLinks.length > 0 ? (
+            <>
+              <SectionLabel>Administration</SectionLabel>
+              {visibleAdminLinks.map(({ key, to, label, icon: Icon }) => (
+                <NavLink key={key} to={to} className={moduleNavClass}>
+                  <Icon className="h-[17px] w-[17px] shrink-0 opacity-90" />
+                  {label}
+                </NavLink>
+              ))}
+            </>
+          ) : null}
         </nav>
       </div>
 

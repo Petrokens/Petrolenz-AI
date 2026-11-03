@@ -359,7 +359,8 @@ export default function RoleManagement() {
               Role management
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
-              Create and maintain roles used when assigning users. The built-in system role (ID {SYSTEM_ROLE_ID}) cannot
+              Create and maintain roles used when assigning users. The Master role (ID {SYSTEM_ROLE_ID}) is reserved for
+              masteradmin@petrolenz.com and cannot
               be removed or renamed here. Assign roles in{' '}
               <Link
                 to={MAIN_USERS}

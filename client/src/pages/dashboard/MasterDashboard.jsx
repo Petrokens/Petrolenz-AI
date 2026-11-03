@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAdminSidebarAccess } from '@/hooks/useAdminSidebarAccess';
+import { MODULE_ACCESS_ITEMS } from '@/lib/adminSidebarAccess';
 import {
   ArrowUpRight,
   ClipboardCheck,
@@ -202,8 +204,25 @@ const PLATFORM_LINKS = [
 
 export default function MasterDashboard() {
   const navigate = useNavigate();
+  const { canAccess, isMasterAdmin } = useAdminSidebarAccess();
   const [reportStats, setReportStats] = useState({ qaqcTotal: null, tbeTqTotal: null, crossDocTotal: null });
   const [statsLoading, setStatsLoading] = useState(true);
+
+  const visibleProducts = useMemo(() => {
+    const allowedIds = new Set(
+      MODULE_ACCESS_ITEMS.filter((item) => canAccess(item.key)).map((item) => item.productId)
+    );
+    return PRODUCTS.filter((product) => allowedIds.has(product.id));
+  }, [canAccess]);
+
+  const visiblePlatformLinks = useMemo(
+    () =>
+      PLATFORM_LINKS.filter((link) => {
+        if (link.to === MAIN_SYSTEM_STATUS) return isMasterAdmin;
+        return true;
+      }),
+    [isMasterAdmin]
+  );
 
   useEffect(() => {
     let active = true;
@@ -277,15 +296,17 @@ export default function MasterDashboard() {
               <p className="mt-1 text-sm font-semibold text-[#0c2340] dark:text-dash-text">{formattedDate}</p>
               <p className="mt-2 font-mono text-[10px] text-[#7a8794] dark:text-dash-muted">INSTANCE · PRODUCTION UI</p>
             </div>
-            <button
-              type="button"
-              onClick={() => open(QA_QC_PROCESS)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0c2340] to-[#1e4d73] px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
-            >
-              <ClipboardCheck className="h-4 w-4" aria-hidden />
-              Start QA / QC
-              <ArrowUpRight className="h-4 w-4" aria-hidden />
-            </button>
+            {visibleProducts[0] ? (
+              <button
+                type="button"
+                onClick={() => open(visibleProducts[0].to)}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0c2340] to-[#1e4d73] px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
+              >
+                <ClipboardCheck className="h-4 w-4" aria-hidden />
+                Start {visibleProducts[0].shortTitle}
+                <ArrowUpRight className="h-4 w-4" aria-hidden />
+              </button>
+            ) : null}
           </div>
         </div>
       </header>
@@ -293,7 +314,7 @@ export default function MasterDashboard() {
       <section aria-label="Platform metrics" className="relative grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <MetricCard
           label="Active modules"
-          value={PRODUCTS.length}
+          value={visibleProducts.length}
           sub="Workspaces"
           icon={Layers}
           tone="text-[#0c2340] bg-[#eceef1] dark:bg-zinc-800 dark:text-zinc-200"
@@ -341,14 +362,14 @@ export default function MasterDashboard() {
         />
       </section>
 
-      <QuickLauncher products={PRODUCTS} onOpen={open} />
+      <QuickLauncher products={visibleProducts} onOpen={open} />
 
       <div className="relative grid gap-6 xl:grid-cols-12">
         <div className="xl:col-span-5">
-          <PlatformArchitectureViz products={PRODUCTS} onOpen={open} />
+          <PlatformArchitectureViz products={visibleProducts} onOpen={open} />
         </div>
         <div className="xl:col-span-7">
-          <SystemModulesTable products={PRODUCTS} onOpen={open} />
+          <SystemModulesTable products={visibleProducts} onOpen={open} />
         </div>
       </div>
 
@@ -358,11 +379,15 @@ export default function MasterDashboard() {
             <h2 id="workspaces-heading" className="text-lg font-bold text-[#0c2340] dark:text-zinc-50">
               Workspace modules
             </h2>
-            <p className="text-sm text-[#5a6b7d] dark:text-zinc-500">Select a module to enter its dedicated system environment</p>
+            <p className="text-sm text-[#5a6b7d] dark:text-zinc-500">
+              {visibleProducts.length
+                ? 'Select a module to enter its dedicated system environment'
+                : 'No modules have been assigned to your account yet'}
+            </p>
           </div>
         </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {PRODUCTS.map((product, index) => (
+          {visibleProducts.map((product, index) => (
             <ProductCard
               key={product.id}
               product={product}
@@ -380,7 +405,7 @@ export default function MasterDashboard() {
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7a8794]">Platform administration</p>
         </div>
         <nav className="grid gap-2 p-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Platform links">
-          {PLATFORM_LINKS.map(({ label, to, icon: LinkIcon }) => (
+          {visiblePlatformLinks.map(({ label, to, icon: LinkIcon }) => (
             <button
               key={to}
               type="button"

@@ -64,6 +64,20 @@ CREATE INDEX IF NOT EXISTS idx_users_reset_token ON users (reset_token);
 CREATE INDEX IF NOT EXISTS idx_users_refresh_token ON users (refresh_token);
 
 -- -----------------------------------------------------------------------------
+-- USER → Administration sidebar access (per-user grants)
+-- Master role (id = 1) always receives every Administration item in code.
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS user_admin_sidebar_access (
+  user_id    UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  access_key VARCHAR(64) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, access_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_admin_sidebar_access_key
+  ON user_admin_sidebar_access (access_key);
+
+-- -----------------------------------------------------------------------------
 -- SIDEBAR
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sidebar_sections (
@@ -192,7 +206,8 @@ INSERT INTO sidebar_items (id, section_id, label, path, icon_name, display_order
   (31, 7, 'Access Control',       '/dashboard/permissions',                'Lock',          3),
   (32, 7, 'Audit Reports',        '/dashboard/audit-reports',              'FileSearch',    4),
   (33, 7, 'System Logs',          '/dashboard/system-logs',                'FileCode',      5),
-  (34, 7, 'Create User',          '/dashboard/create-user',                'UserPlus',      6)
+  (34, 7, 'Create User',          '/dashboard/create-user',                'UserPlus',      6),
+  (35, 7, 'Audit Log',            '/dashboard/audit-log',                  'History',       7)
 ON CONFLICT (id) DO UPDATE SET
   section_id = EXCLUDED.section_id,
   label = EXCLUDED.label,

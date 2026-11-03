@@ -16,8 +16,22 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ConfirmDialog from '@/components/Common/ConfirmDialog';
-import { fetchRoles, fetchUsers, updateUser, deleteUser } from '@/services/usersService';
+import AdminSidebarAccessPicker from '@/feature/admin/components/AdminSidebarAccessPicker';
+import {
+  fetchRoles,
+  fetchUsers,
+  updateUser,
+  deleteUser,
+  fetchUserAdminAccess,
+} from '@/services/usersService';
 import { MAIN_CREATE_USER } from '@/lib/dashboardPaths';
+import {
+  ADMIN_SIDEBAR_ITEMS,
+  MODULE_ACCESS_ITEMS,
+  MASTER_ROLE_ID,
+  isMasterAdminEmail,
+  rolesForUserAssignment,
+} from '@/lib/adminSidebarAccess';
 
 /** Matches server `authController` / `userController` password rule. */
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
@@ -52,6 +66,7 @@ export default function UserManagement() {
     role_id: '',
     newPassword: '',
     confirmPassword: '',
+    admin_access: [],
   });
   const [showNewPw, setShowNewPw] = useState(false);
   const [showConfirmPw, setShowConfirmPw] = useState(false);
@@ -59,6 +74,8 @@ export default function UserManagement() {
   const [deletingId, setDeletingId] = useState(null);
   const [pendingUser, setPendingUser] = useState(null);
   const [formError, setFormError] = useState(null);
+  const [accessLoading, setAccessLoading] = useState(false);
+  const [viewAccessKeys, setViewAccessKeys] = useState([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,19 +109,56 @@ export default function UserManagement() {
     [roles]
   );
 
-  const openEdit = (u) => {
+  const openEdit = async (u) => {
+    const role_id = roleIdFromName(u.role) || u.role_id || (roles[0]?.id ?? '');
     setEditUser(u);
     setForm({
       username: u.username || '',
       email: u.email || '',
-      role_id: roleIdFromName(u.role) || (roles[0]?.id ?? ''),
+      role_id,
       newPassword: '',
       confirmPassword: '',
+      admin_access: [],
     });
     setShowNewPw(false);
     setShowConfirmPw(false);
     setFormError(null);
     setEditOpen(true);
+    setAccessLoading(true);
+    try {
+      const access = await fetchUserAdminAccess(u.user_id);
+      const keys = Array.isArray(access?.access_keys)
+        ? access.access_keys
+        : [
+            ...(Array.isArray(access?.module_access) ? access.module_access : []),
+            ...(Array.isArray(access?.admin_access) ? access.admin_access : []),
+          ];
+      setForm((prev) => ({
+        ...prev,
+        admin_access: keys,
+      }));
+    } catch {
+      setForm((prev) => ({ ...prev, admin_access: [] }));
+    } finally {
+      setAccessLoading(false);
+    }
+  };
+
+  const openView = async (u) => {
+    setViewUser(u);
+    setViewAccessKeys([]);
+    try {
+      const access = await fetchUserAdminAccess(u.user_id);
+      const keys = Array.isArray(access?.access_keys)
+        ? access.access_keys
+        : [
+            ...(Array.isArray(access?.module_access) ? access.module_access : []),
+            ...(Array.isArray(access?.admin_access) ? access.admin_access : []),
+          ];
+      setViewAccessKeys(keys);
+    } catch {
+      setViewAccessKeys([]);
+    }
   };
 
   const closeEdit = () => {
@@ -115,7 +169,13 @@ export default function UserManagement() {
     setFormError(null);
   };
 
-  const closeView = () => setViewUser(null);
+  const closeView = () => {
+    setViewUser(null);
+    setViewAccessKeys([]);
+  };
+
+  const editIsMasterAdmin = isMasterAdminEmail(form.email);
+  const assignableRoles = rolesForUserAssignment(roles, form.email);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -146,6 +206,7 @@ export default function UserManagement() {
         username: form.username.trim(),
         email: form.email.trim(),
         role_id,
+        access_keys: isMasterAdminEmail(form.email) ? undefined : form.admin_access,
       };
       if (np) payload.password = np;
       await updateUser(editUser.user_id, payload);
@@ -164,6 +225,10 @@ export default function UserManagement() {
   };
 
   const handleDelete = (u) => {
+    if (isMasterAdminEmail(u?.email)) {
+      toast.error('masteradmin@petrolenz.com cannot be deleted.');
+      return;
+    }
     setPendingUser(u);
   };
 
@@ -330,7 +395,7 @@ export default function UserManagement() {
                       <div className="inline-flex items-center gap-0.5">
                         <button
                           type="button"
-                          onClick={() => setViewUser(u)}
+                          onClick={() => openView(u)}
                           className="inline-flex items-center justify-center rounded-lg border border-transparent p-2 text-gray-600 transition hover:bg-[#E8F1FF] hover:text-[#0B4D99] dark:text-gray-400 dark:hover:bg-[#2a3f6f]/50 dark:hover:text-blue-300"
                           title="View details"
                         >
@@ -347,9 +412,13 @@ export default function UserManagement() {
                         <button
                           type="button"
                           onClick={() => handleDelete(u)}
-                          disabled={deletingId === u.user_id}
-                          className="inline-flex items-center justify-center rounded-lg border border-transparent p-2 text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                          title="Delete user"
+                          disabled={deletingId === u.user_id || isMasterAdminEmail(u.email)}
+                          className="inline-flex items-center justify-center rounded-lg border border-transparent p-2 text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-950/40"
+                          title={
+                            isMasterAdminEmail(u.email)
+                              ? 'masteradmin@petrolenz.com cannot be deleted'
+                              : 'Delete user'
+                          }
                         >
                           {deletingId === u.user_id ? (
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -416,6 +485,27 @@ export default function UserManagement() {
                 <p className="mt-1 text-gray-600 dark:text-gray-400">
                   Stored as a secure hash. Use Edit to set a new password.
                 </p>
+              </div>
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                  Modules & Administration
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {viewAccessKeys.length === 0 ? (
+                    <span className="text-xs text-gray-500 dark:text-gray-400">No workspace access</span>
+                  ) : (
+                    [...MODULE_ACCESS_ITEMS, ...ADMIN_SIDEBAR_ITEMS]
+                      .filter((item) => viewAccessKeys.includes(item.key))
+                      .map((item) => (
+                        <span
+                          key={item.key}
+                          className="inline-flex rounded-full bg-[#E8F1FF] px-2.5 py-0.5 text-xs font-medium text-[#0B4D99] ring-1 ring-[#DCEBFF] dark:bg-[#2a3f6f] dark:text-blue-200 dark:ring-blue-800/40"
+                        >
+                          {item.label}
+                        </span>
+                      ))
+                  )}
+                </div>
               </div>
               <div className="flex flex-wrap justify-end gap-2 pt-2">
                 <button
@@ -490,7 +580,19 @@ export default function UserManagement() {
                   id="um-email"
                   type="email"
                   value={form.email}
-                  onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                  onChange={(e) => {
+                    const email = e.target.value;
+                    setForm((f) => {
+                      const next = { ...f, email };
+                      if (isMasterAdminEmail(email)) {
+                        next.role_id = String(MASTER_ROLE_ID);
+                      } else if (Number(f.role_id) === MASTER_ROLE_ID) {
+                        const fallback = rolesForUserAssignment(roles, email)[0];
+                        next.role_id = fallback ? String(fallback.id) : '';
+                      }
+                      return next;
+                    });
+                  }}
                   className="mt-1 w-full rounded-lg border border-[#DCEBFF] px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
                   autoComplete="off"
                 />
@@ -503,15 +605,30 @@ export default function UserManagement() {
                   id="um-role"
                   value={form.role_id}
                   onChange={(e) => setForm((f) => ({ ...f, role_id: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-[#DCEBFF] px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                  disabled={editIsMasterAdmin}
+                  className="mt-1 w-full rounded-lg border border-[#DCEBFF] px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 disabled:opacity-70"
                 >
-                  {roles.map((r) => (
+                  {(editIsMasterAdmin ? roles : assignableRoles).map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
                     </option>
                   ))}
                 </select>
+                {editIsMasterAdmin ? (
+                  <p className="mt-1.5 text-xs text-violet-700 dark:text-violet-300">
+                    Master role is reserved for masteradmin@petrolenz.com only.
+                  </p>
+                ) : null}
               </div>
+              <AdminSidebarAccessPicker
+                selectedKeys={form.admin_access}
+                locked={editIsMasterAdmin}
+                disabled={saving || accessLoading}
+                onChange={(admin_access) => setForm((f) => ({ ...f, admin_access }))}
+              />
+              {accessLoading ? (
+                <p className="text-xs text-gray-500 dark:text-gray-400">Loading sidebar access…</p>
+              ) : null}
               <div>
                 <label htmlFor="um-newpw" className="block text-xs font-medium uppercase tracking-wide text-gray-500">
                   New password <span className="font-normal normal-case text-gray-400">(optional)</span>

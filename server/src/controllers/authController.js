@@ -4,6 +4,15 @@ const crypto = require('crypto');
 const { sendEmail } = require('../utils/sendEmail');
 const { generateAccessToken, generateRefreshToken } = require('../utils/generateTokens');
 const userRepo = require('../db/repositories/userRepository');
+const userAdminAccessRepo = require('../db/repositories/userAdminAccessRepository');
+const {
+  isMasterAdminEmail,
+  masterRoleAssignmentError,
+  normalizeAccessKeys,
+  allAccessKeys,
+  splitAccessKeys,
+  MASTER_ROLE_ID,
+} = require('../constants/adminSidebarAccess');
 const { refreshCookieOptions, REFRESH_MAX_AGE_MS } = require('../utils/refreshCookie');
 
 // Valid bcrypt hash (password "x") — used only to keep compare work when email is unknown
@@ -20,7 +29,7 @@ const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 // Register
 // =====================
 exports.register = async (req, res) => {
-  const { username, email, password, role_id } = req.body;
+  const { username, email, password, role_id, admin_access } = req.body;
 
   if (
     username == null ||
@@ -38,14 +47,41 @@ exports.register = async (req, res) => {
     return res.status(400).json({ error: 'Password must be strong and meet complexity requirements.' });
   }
 
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const assignedRoleId = isMasterAdminEmail(normalizedEmail)
+    ? MASTER_ROLE_ID
+    : Number(role_id);
+  const masterError = masterRoleAssignmentError(normalizedEmail, assignedRoleId);
+  if (masterError) {
+    return res.status(403).json({ error: masterError });
+  }
+
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await userRepo.create({
       username: String(username).trim(),
-      email: String(email).trim().toLowerCase(),
+      email: normalizedEmail,
       password: hashedPassword,
-      role_id,
+      role_id: assignedRoleId,
     });
+
+    const { module_access, access_keys } = req.body;
+    let accessKeys = [];
+    if (isMasterAdminEmail(user.email)) {
+      accessKeys = await userAdminAccessRepo.replaceKeysForUser(user.user_id, allAccessKeys());
+    } else {
+      const merged =
+        access_keys !== undefined
+          ? access_keys
+          : [
+              ...(Array.isArray(module_access) ? module_access : []),
+              ...(Array.isArray(admin_access) ? admin_access : []),
+            ];
+      accessKeys = await userAdminAccessRepo.replaceKeysForUser(
+        user.user_id,
+        normalizeAccessKeys(merged)
+      );
+    }
 
     res.status(201).json({
       message: 'User registered successfully',
@@ -55,6 +91,7 @@ exports.register = async (req, res) => {
         username: user.username,
         email: user.email,
         role_id: user.role_id,
+        ...splitAccessKeys(accessKeys),
       },
     });
   } catch (error) {

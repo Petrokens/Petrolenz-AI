@@ -1,5 +1,6 @@
 const roleRepo = require('../db/repositories/roleRepository');
 const permissionRepo = require('../db/repositories/permissionRepository');
+const { MASTER_ROLE_ID } = require('../constants/adminSidebarAccess');
 
 exports.getRoles = async (req, res) => {
   try {
@@ -34,6 +35,11 @@ exports.updateRole = async (req, res) => {
   if (name !== undefined && name !== null) {
     const trimmed = String(name).trim();
     if (!trimmed) return res.status(400).json({ error: 'Role name cannot be empty' });
+    if (rid === MASTER_ROLE_ID && trimmed.toLowerCase() !== 'master') {
+      return res.status(403).json({
+        error: 'Master role name is reserved and cannot be changed.',
+      });
+    }
     updates.name = trimmed;
   }
 
@@ -70,9 +76,16 @@ exports.updateRole = async (req, res) => {
 
 exports.deleteRole = async (req, res) => {
   const { id } = req.params;
+  const rid = Number(id);
+
+  if (rid === MASTER_ROLE_ID) {
+    return res.status(403).json({
+      error: 'Master role is reserved for masteradmin@petrolenz.com and cannot be deleted.',
+    });
+  }
 
   try {
-    const deletedRole = await roleRepo.deleteById(Number(id));
+    const deletedRole = await roleRepo.deleteById(rid);
 
     if (!deletedRole) {
       return res.status(404).json({ error: 'Role not found' });

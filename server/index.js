@@ -17,6 +17,7 @@ const connectDB = require('./src/config/db');
 const ensureMasterUser = require('./src/bootstrap/ensureMasterUser');
 const ensureSidebarData = require('./src/bootstrap/ensureSidebarData');
 const ensurePermissionsData = require('./src/bootstrap/ensurePermissionsData');
+const ensureUserAdminAccess = require('./src/bootstrap/ensureUserAdminAccess');
 const PORT = process.env.PORT || 5000;
 
 async function startServer() {
@@ -24,6 +25,7 @@ async function startServer() {
   await ensureMasterUser();
   await ensureSidebarData();
   await ensurePermissionsData();
+  await ensureUserAdminAccess();
   app.listen(PORT, () => {
     console.log(`✅ Server is running on http://localhost:${PORT}`);
     console.log(`📘 Swagger UI: http://localhost:${PORT}/api-docs`);

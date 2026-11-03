@@ -46,6 +46,7 @@ const SIDEBAR_ITEMS = [
   { id: 32, section_id: 7, label: 'Audit Reports', path: '/dashboard/audit-reports', icon_name: 'FileSearch', display_order: 4 },
   { id: 33, section_id: 7, label: 'System Logs', path: '/dashboard/system-logs', icon_name: 'FileCode', display_order: 5 },
   { id: 34, section_id: 7, label: 'Create User', path: '/dashboard/create-user', icon_name: 'UserPlus', display_order: 6 },
+  { id: 35, section_id: 7, label: 'Audit Log', path: '/dashboard/audit-log', icon_name: 'History', display_order: 7 },
 ];
 
 async function ensureSidebarData() {

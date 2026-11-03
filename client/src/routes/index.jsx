@@ -7,6 +7,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useParams, Outlet } f
 import { SessionAuthProvider, useSessionAuth } from '@/context/SessionAuthContext';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PublicAuthRoute } from '@/components/auth/PublicAuthRoute';
+import AdminAccessRoute from '@/components/auth/AdminAccessRoute';
 
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 
@@ -201,13 +202,62 @@ function AppRoutesInner() {
         <Route path="info" element={<Info />} />
         <Route path="system-status" element={<SystemStatus />} />
         <Route path="env-settings" element={<EnvSettings />} />
-        <Route path="users" element={<UserManagement />} />
-        <Route path="roles" element={<RoleManagement />} />
-        <Route path="permissions" element={<AccessControl />} />
-        <Route path="audit-reports" element={<AuditReports />} />
-        <Route path="system-logs" element={<SystemLogs />} />
-        <Route path="create-user" element={<CreateUserDash />} />
-        <Route path="audit-log" element={<AuditLog />} />
+        <Route
+          path="users"
+          element={
+            <AdminAccessRoute>
+              <UserManagement />
+            </AdminAccessRoute>
+          }
+        />
+        <Route
+          path="roles"
+          element={
+            <AdminAccessRoute>
+              <RoleManagement />
+            </AdminAccessRoute>
+          }
+        />
+        <Route
+          path="permissions"
+          element={
+            <AdminAccessRoute>
+              <AccessControl />
+            </AdminAccessRoute>
+          }
+        />
+        <Route
+          path="audit-reports"
+          element={
+            <AdminAccessRoute>
+              <AuditReports />
+            </AdminAccessRoute>
+          }
+        />
+        <Route
+          path="system-logs"
+          element={
+            <AdminAccessRoute>
+              <SystemLogs />
+            </AdminAccessRoute>
+          }
+        />
+        <Route
+          path="create-user"
+          element={
+            <AdminAccessRoute>
+              <CreateUserDash />
+            </AdminAccessRoute>
+          }
+        />
+        <Route
+          path="audit-log"
+          element={
+            <AdminAccessRoute>
+              <AuditLog />
+            </AdminAccessRoute>
+          }
+        />
         <Route path="forgot-password" element={<ForgotPasswordDash />} />
 
         <Route path="QA-QC/*" element={<ProductNamespaceCaseRedirect targetPrefix="/dashboard/qa-qc" />} />

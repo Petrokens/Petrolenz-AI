@@ -24,6 +24,7 @@ import {
 import { fetchRoles, updateRole } from '@/services/rolesService';
 import hotToast from 'react-hot-toast';
 import ConfirmDialog from '@/components/Common/ConfirmDialog';
+import UserWorkspaceAccessPanel from '@/feature/admin/components/UserWorkspaceAccessPanel';
 import { MAIN_ROLES, MAIN_USERS } from '@/lib/dashboardPaths';
 
 const KEY_PATTERN = /^[a-z][a-z0-9._-]{1,62}$/;
@@ -79,7 +80,7 @@ function formatModuleTitle(mod) {
 }
 
 export default function AccessControl() {
-  const [tab, setTab] = useState('catalog');
+  const [tab, setTab] = useState('users');
   const [permissions, setPermissions] = useState([]);
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -261,10 +262,10 @@ export default function AccessControl() {
   }, [load, hasDirtyMatrix]);
 
   useEffect(() => {
-    if (!autoRefresh || hasDirtyMatrix) return;
+    if (!autoRefresh) return;
     const t = setInterval(() => load(), AUTO_REFRESH_MS);
     return () => clearInterval(t);
-  }, [autoRefresh, hasDirtyMatrix, load]);
+  }, [autoRefresh, load]);
 
   const toggleCatalogSort = (field) => {
     setCatalogSort((prev) =>
@@ -437,13 +438,6 @@ export default function AccessControl() {
 
   const switchTab = (next) => {
     if (next === tab) return;
-    if (tab === 'matrix' && hasDirtyMatrix) {
-      const ok = window.confirm('You have unsaved assignment changes. Leave without saving?');
-      if (!ok) return;
-      const d = {};
-      for (const r of roles) d[r.id] = [...(r.permission_ids || [])];
-      setMatrixDraft(d);
-    }
     setTab(next);
   };
 
@@ -478,16 +472,15 @@ export default function AccessControl() {
               Access control
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
-              Define what people are allowed to do, then connect those rules to roles. Groups below are built from each
-              permission code (the word before the first dot). Open{' '}
-              <Link to={MAIN_ROLES} className="font-medium text-[#0B4D99] underline-offset-2 hover:underline dark:text-blue-300">
-                Role management
-              </Link>{' '}
-              for role names, and{' '}
+              Choose which Product hub modules and Administration links each user can see. Use{' '}
               <Link to={MAIN_USERS} className="font-medium text-[#0B4D99] underline-offset-2 hover:underline dark:text-blue-300">
                 User management
               </Link>{' '}
-              to assign roles to people.
+              for accounts, and{' '}
+              <Link to={MAIN_ROLES} className="font-medium text-[#0B4D99] underline-offset-2 hover:underline dark:text-blue-300">
+                Role management
+              </Link>{' '}
+              for role names.
             </p>
             {loadedLabel ? (
               <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Last loaded: {loadedLabel}</p>
@@ -498,12 +491,10 @@ export default function AccessControl() {
               <input
                 type="checkbox"
                 checked={autoRefresh}
-                disabled={hasDirtyMatrix}
                 onChange={(e) => setAutoRefresh(e.target.checked)}
                 className="rounded border-gray-300 text-[#0B4D99] focus:ring-[#0B4D99] dark:border-gray-600"
               />
               Auto-refresh every {AUTO_REFRESH_MS / 1000}s
-              {hasDirtyMatrix ? <span className="text-amber-700 dark:text-amber-400"> (paused while assignments are dirty)</span> : null}
             </label>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -529,8 +520,8 @@ export default function AccessControl() {
 
         <div className="mt-5 flex flex-wrap gap-2">
           {[
+            { id: 'users', label: 'User access' },
             { id: 'catalog', label: 'Permission list' },
-            { id: 'matrix', label: 'Role assignments', badge: dirtyRowCount },
           ].map((t) => (
             <button
               key={t.id}
@@ -543,20 +534,11 @@ export default function AccessControl() {
               }`}
             >
               {t.label}
-              {t.badge > 0 ? (
-                <span
-                  className={`min-w-[1.25rem] rounded-full px-1.5 py-0.5 text-center text-[11px] font-bold ${
-                    tab === t.id ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-950 dark:bg-amber-900/50 dark:text-amber-100'
-                  }`}
-                >
-                  {t.badge}
-                </span>
-              ) : null}
             </button>
           ))}
         </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-[#DCEBFF] bg-white/80 px-4 py-3 dark:border-gray-600 dark:bg-[#1a1c2e]/80">
             <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Permissions</p>
             <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{permissions.length}</p>
@@ -564,18 +546,6 @@ export default function AccessControl() {
           <div className="rounded-xl border border-[#DCEBFF] bg-white/80 px-4 py-3 dark:border-gray-600 dark:bg-[#1a1c2e]/80">
             <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Area groups</p>
             <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{modulePills.length}</p>
-          </div>
-          <div className="rounded-xl border border-[#DCEBFF] bg-white/80 px-4 py-3 dark:border-gray-600 dark:bg-[#1a1c2e]/80">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Visible permissions</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{matrixPermCols.length}</p>
-            <p className="mt-1 text-[10px] text-gray-500 dark:text-gray-400">After search & module filter</p>
-          </div>
-          <div className="rounded-xl border border-[#DCEBFF] bg-white/80 px-4 py-3 dark:border-gray-600 dark:bg-[#1a1c2e]/80">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Assignment density</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{coveragePct}%</p>
-            <p className="mt-1 text-[10px] text-gray-500 dark:text-gray-400">
-              {totalAssignmentSlots} grants / {matrixCapacity} visible cells
-            </p>
           </div>
         </div>
       </header>
@@ -615,10 +585,17 @@ export default function AccessControl() {
         </div>
       ) : null}
 
-      {hasDirtyMatrix ? (
-        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-950 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-100">
-          {dirtyRowCount} role(s) have unsaved assignment changes. Save each card, or switch tabs after confirming discard.
-        </div>
+      {tab === 'users' ? (
+        <UserWorkspaceAccessPanel
+          onToast={(msg, isError) => {
+            if (!isError) {
+              setToast(msg);
+              hotToast.success(msg);
+            } else {
+              hotToast.error(msg);
+            }
+          }}
+        />
       ) : null}
 
       {tab === 'catalog' ? (
@@ -828,176 +805,7 @@ export default function AccessControl() {
             </div>
           </div>
         </section>
-      ) : (
-        <section className="overflow-hidden rounded-2xl border border-[#DCEBFF] bg-white shadow-sm dark:border-[#2a2b4f] dark:bg-[#15162a]">
-          <div className="space-y-3 border-b border-[#DCEBFF] bg-[#FAFBFF] px-4 py-4 dark:border-[#2a2b4f] dark:bg-[#16172a] sm:px-5">
-            <div>
-              <h2 className="text-base font-semibold text-[#0B4D99] dark:text-blue-300">Role assignments</h2>
-              <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
-                Each role is its own card. Tap a permission chip to draft a change; filters only hide chips nothing
-                is removed from the server until you save that role.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => setMatrixModuleFilter(null)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  matrixModuleFilter === null
-                    ? 'bg-[#0B4D99] text-white dark:bg-blue-600'
-                    : 'border border-[#DCEBFF] bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200'
-                }`}
-              >
-                All modules
-              </button>
-              {modulePills.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMatrixModuleFilter((cur) => (cur === m ? null : m))}
-                  className={`rounded-full px-3 py-1 font-mono text-xs font-semibold transition ${
-                    matrixModuleFilter === m
-                      ? 'bg-[#0B4D99] text-white dark:bg-blue-600'
-                      : 'border border-[#DCEBFF] bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200'
-                  }`}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-            <div className="relative max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <input
-                type="search"
-                value={matrixQuery}
-                onChange={(e) => setMatrixQuery(e.target.value)}
-                placeholder="Filter permissions in this view…"
-                className="w-full rounded-lg border border-[#DCEBFF] bg-white py-2 pl-10 pr-9 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
-              />
-              {matrixQuery ? (
-                <button
-                  type="button"
-                  onClick={() => setMatrixQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-                  aria-label="Clear assignment search"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              ) : null}
-            </div>
-          </div>
-          {loading ? (
-            <div className="space-y-3 p-5">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-24 animate-pulse rounded-xl bg-gradient-to-r from-[#E8F1FF]/80 to-[#F2F6FF]/40 dark:from-[#2a2b4f]/50 dark:to-[#1a1c2e]/40"
-                />
-              ))}
-            </div>
-          ) : sortedRoles.length === 0 ? (
-            <p className="px-4 py-12 text-center text-sm text-gray-500 dark:text-gray-400">
-              Add roles before assigning permissions.
-            </p>
-          ) : matrixPermCols.length === 0 ? (
-            <p className="px-4 py-12 text-center text-sm text-gray-500 dark:text-gray-400">
-              No permissions match the current filters.
-            </p>
-          ) : (
-            <div ref={matrixWrapRef} className="max-h-[min(72vh,640px)] space-y-4 overflow-auto p-4 sm:p-5">
-              {sortedRoles.map((r) => {
-                const assigned = matrixDraft[r.id]?.length ?? 0;
-                const total = permissions.length;
-                return (
-                  <article
-                    key={r.id}
-                    className="rounded-2xl border border-[#DCEBFF] bg-gradient-to-b from-white to-[#FAFBFF] shadow-sm dark:border-[#2a2b4f] dark:from-[#1a1c2e] dark:to-[#15162a]"
-                  >
-                    <header className="flex flex-col gap-3 border-b border-[#eef2ff] px-4 py-4 dark:border-[#2a2b4f] sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-[#0B4D99] dark:text-blue-400" aria-hidden />
-                        <div className="min-w-0">
-                          <p className="truncate text-base font-semibold text-gray-900 dark:text-gray-100">{r.name}</p>
-                          <p className="font-mono text-[11px] text-gray-500 dark:text-gray-400">Role id {r.id}</p>
-                          <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
-                            <span className="font-semibold text-gray-900 dark:text-gray-100">{assigned}</span> of {total}{' '}
-                            permissions in draft
-                            {rowDirty(r.id) ? (
-                              <span className="ml-1 font-medium text-amber-700 dark:text-amber-400">· unsaved</span>
-                            ) : null}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                        <button
-                          type="button"
-                          onClick={() => selectAllVisibleForRole(r.id)}
-                          className="rounded-lg border border-[#DCEBFF] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0B4D99] shadow-sm hover:bg-[#E8F1FF] dark:border-gray-600 dark:bg-gray-800 dark:text-blue-300 dark:hover:bg-gray-700/60"
-                          title="Grant every permission visible in this view"
-                        >
-                          All visible
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => clearVisibleForRole(r.id)}
-                          className="rounded-lg border border-[#DCEBFF] bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700/60"
-                          title="Remove visible permissions from this draft only"
-                        >
-                          Clear visible
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => saveRoleRow(r)}
-                          disabled={!rowDirty(r.id) || savingRoleId === r.id}
-                          className="inline-flex items-center gap-2 rounded-lg bg-[#0B4D99] px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#093d7a] disabled:opacity-40 dark:bg-blue-600 dark:hover:bg-blue-500"
-                        >
-                          {savingRoleId === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
-                          Save role
-                        </button>
-                      </div>
-                    </header>
-                    <div className="space-y-5 px-4 py-4 sm:px-5 sm:py-5">
-                      {matrixPermsByModule.map(([mod, cols]) => (
-                        <div key={`${r.id}-${mod}`}>
-                          <div className="flex items-baseline gap-2">
-                            <h3 className="text-[11px] font-bold uppercase tracking-wide text-[#0B4D99] dark:text-blue-300">
-                              {formatModuleTitle(mod)}
-                            </h3>
-                            <span className="font-mono text-[10px] text-gray-400 dark:text-gray-500">{mod}</span>
-                            <span className="text-[10px] text-gray-400 dark:text-gray-500">({cols.length})</span>
-                          </div>
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            {cols.map((p) => {
-                              const on = (matrixDraft[r.id] || []).includes(p.id);
-                              return (
-                                <button
-                                  key={p.id}
-                                  type="button"
-                                  onClick={() => toggleMatrix(r.id, p.id)}
-                                  title={`${p.name} ${p.key}`}
-                                  className={`max-w-[11rem] truncate rounded-full border px-3 py-1.5 text-left text-xs font-semibold transition ${
-                                    on
-                                      ? 'border-[#0B4D99] bg-[#0B4D99] text-white shadow-sm dark:border-blue-500 dark:bg-blue-600'
-                                      : 'border-[#DCEBFF] bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-gray-500'
-                                  }`}
-                                >
-                                  <span className="font-mono text-[11px]">{permShortLabel(p.key)}</span>
-                                  <span className="mt-0.5 block truncate text-[10px] font-normal opacity-90">{p.name}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      )}
-
+      ) : null}
       {viewPerm ? (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"

@@ -32,6 +32,7 @@ import {
 } from '@/lib/dashboardPaths';
 import { SidebarDrawerProvider } from '@/context/SidebarDrawerContext';
 import { TbeTqShellProvider } from '@/context/TbeTqShellContext';
+import WorkspaceAccessGate from '@/components/auth/WorkspaceAccessGate';
 
 export default function DashboardLayout() {
   useDashboardTheme();
@@ -88,7 +89,9 @@ export default function DashboardLayout() {
                     : 'min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#f8f9fa] px-4 py-5 sm:px-6 sm:py-6 dark:bg-dash-bg'
                 }
               >
-                <Outlet />
+                <WorkspaceAccessGate>
+                  <Outlet />
+                </WorkspaceAccessGate>
               </main>
               {showTbeTqLogRail ? <TbeTqRightRail /> : null}
             </div>
@@ -114,7 +117,9 @@ export default function DashboardLayout() {
         <div className="flex flex-col flex-1 overflow-hidden">
           <Topbar />
           <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-6">
-            <Outlet />
+            <WorkspaceAccessGate>
+              <Outlet />
+            </WorkspaceAccessGate>
           </main>
           <DashboardFooter />
         </div>
