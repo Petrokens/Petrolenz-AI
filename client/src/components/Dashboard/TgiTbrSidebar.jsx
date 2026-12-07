@@ -4,7 +4,7 @@ import { FileStack, Home, LayoutDashboard, Moon, Sun } from 'lucide-react';
 import { DASHBOARD_HUB, TBE_TQ_DASHBOARD, TBE_TQ_REPORTS } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
-import brandMark from '@/assets/petrolenz-favicon.png';
+import brandMark from '@/assets/icon.png';
 
 const navClass = ({ isActive }) =>
   `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${

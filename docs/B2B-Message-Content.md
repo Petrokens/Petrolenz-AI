@@ -1,6 +1,6 @@
 # Petrolenz AI — B2B Message Content
 
-**Product:** Petrolenz by Petrokens  
+**Product:** Petrolenz AI  
 **Use:** Sales outreach, LinkedIn, email, WhatsApp, partner intros  
 **Audience:** EPC, owner-operators, PMC, procurement, controls, construction leads  
 **Tone:** Professional, clear, outcome-led — not hype  
@@ -45,7 +45,7 @@ Would you be open to a **20-minute demo** on a real sample package from your dis
 
 Best regards,  
 {{Sender}}  
-Petrokens / Petrolenz AI  
+Petrolenz AI  
 
 ---
 
@@ -173,7 +173,7 @@ Regards,
 
 ### 3.1 Connection request (short)
 
-Hi {{Name}} — I work with Petrokens on Petrolenz AI for EPC quality, TBE, and project risk. Would value connecting with fellow {{engineering / procurement / controls}} leaders in {{sector/region}}.
+Hi {{Name}} — I work with Petrolenz AI on EPC quality, TBE, and project risk. Would value connecting with fellow {{engineering / procurement / controls}} leaders in {{sector/region}}.
 
 ### 3.2 After connect — soft pitch
 
@@ -194,7 +194,7 @@ Appreciate the point on {{topic}}. We see the same on capital projects — late 
 ## 4. WhatsApp / SMS (short)
 
 **Intro**  
-Hi {{Name}}, this is {{Sender}} from Petrokens. We built Petrolenz AI for EPC document QA, vendor TBE, and project risk. Open to a 15-min call this week?
+Hi {{Name}}, this is {{Sender}} from Petrolenz. We built Petrolenz AI for EPC document QA, vendor TBE, and project risk. Open to a 15-min call this week?
 
 **After missed call**  
 Hi {{Name}}, tried reaching you re: Petrolenz demo for {{Company}}. Happy to send a one-pager or find a better time — what works?
@@ -276,7 +276,7 @@ Good meeting you at {{Event}}. As discussed — Petrolenz for {{QA/TBE}}. Shall 
 ## 9. Signature Block (example)
 
 {{Full Name}}  
-{{Title}} | Petrokens  
+{{Title}} | Petrolenz  
 Petrolenz AI — Engineering Intelligence for Capital Projects  
 {{Phone}} | {{Email}}  
 {{Website}} | Request demo: {{Demo link}}  
@@ -294,7 +294,7 @@ Engineering intelligence for capital projects — quality, procurement, construc
 Manual reviews and late findings still drive rework on EPC programs. Petrolenz AI helps teams check deliverables, evaluate vendor bids, align documents, and surface risk earlier — with reports leadership can use.
 
 **Partner intro blurb**  
-Petrolenz by Petrokens is an 8-module engineering AI suite for energy and industrial EPC. Ideal co-sell with PMC, EDMS, and digital transformation partners who need measurable review and procurement productivity.
+Petrolenz AI is an 8-module engineering AI suite for energy and industrial EPC. Ideal co-sell with PMC, EDMS, and digital transformation partners who need measurable review and procurement productivity.
 
 ---
 

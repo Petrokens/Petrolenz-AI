@@ -42,7 +42,7 @@ import {
   QuickLauncher,
   SystemModulesTable,
 } from '@/components/Dashboard/MasterHubPanels';
-import logop from '@/assets/petrolenz-favicon.png';
+import logop from '@/assets/icon.png';
 
 const PRODUCTS = [
   {

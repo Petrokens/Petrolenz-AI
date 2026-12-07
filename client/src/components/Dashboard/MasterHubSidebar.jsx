@@ -52,7 +52,7 @@ import {
 } from '@/lib/dashboardPaths';
 import { BRAND_EYEBROW } from '@/lib/brandCopy';
 import { getThemeMode, resolveIsDark, setThemeMode } from '@/lib/theme';
-import brandMark from '@/assets/petrolenz-favicon.png';
+import brandMark from '@/assets/icon.png';
 import { useAdminSidebarAccess } from '@/hooks/useAdminSidebarAccess';
 
 const ADMIN_LINKS = [
