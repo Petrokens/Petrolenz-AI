@@ -2,6 +2,9 @@
 
 **Short summary (all 8 in one file):** [all-modules-summary.md](./all-modules-summary.md)
 
+**PDF documentation (single combined pack):** [Petrolenz-AI-All-8-Modules.pdf](./pdf/Petrolenz-AI-All-8-Modules.pdf)  
+**PDF documentation (per module):** [pdf/](./pdf/)
+
 This folder contains workflow documentation for all **8 Petrolenz AI dashboard modules**. Each document follows the same structure:
 
 | Section | Purpose |
@@ -20,16 +23,16 @@ This folder contains workflow documentation for all **8 Petrolenz AI dashboard m
 
 ## Module index
 
-| # | Module | File | Demo input | Route | Status |
-|---|--------|------|------------|-------|--------|
-| 1 | **QA / QC** | [01-qa-qc.md](./01-qa-qc.md) | [01-qa-qc](../samples/01-qa-qc/) **done** | `/dashboard/qa-qc` | Production |
-| 2 | **TBE & TQ** | [02-tbe-tq.md](./02-tbe-tq.md) | [02-tbe-tq](../samples/02-tbe-tq/) **done** | `/dashboard/tbe-tq` | Production |
-| 3 | **Cross-Document Intelligence** | [03-cross-doc.md](./03-cross-doc.md) | [03-cross-doc](../samples/03-cross-doc/) todo | `/dashboard/cross-doc` | Production |
-| 4 | **Constructability Review** | [04-constructability.md](./04-constructability.md) | [04-constructability](../samples/04-constructability/) todo | `/dashboard/constructability` | Production |
-| 5 | **Revision Impact Analyzer** | [05-revision-impact.md](./05-revision-impact.md) | [05-revision-impact](../samples/05-revision-impact/) todo | `/dashboard/revision-impact` | Production |
-| 6 | **ECI** | [06-eci.md](./06-eci.md) | [06-eci](../samples/06-eci/) todo | `/dashboard/eci` | Production |
-| 7 | **PCI** | [07-pci.md](./07-pci.md) | [07-pci](../samples/07-pci/) todo | `/dashboard/pci` | Production |
-| 8 | **PRI** | [08-pri.md](./08-pri.md) | [08-pri](../samples/08-pri/) todo | `/dashboard/pri` | Production |
+| # | Module | Markdown | PDF | Demo input | Route | Status |
+|---|--------|----------|-----|------------|-------|--------|
+| 1 | **QA / QC** | [01-qa-qc.md](./01-qa-qc.md) | [01-qa-qc.pdf](./pdf/01-qa-qc.pdf) | [01-qa-qc](../samples/01-qa-qc/) **done** | `/dashboard/qa-qc` | Production |
+| 2 | **TBE & TQ** | [02-tbe-tq.md](./02-tbe-tq.md) | [02-tbe-tq.pdf](./pdf/02-tbe-tq.pdf) | [02-tbe-tq](../samples/02-tbe-tq/) **done** | `/dashboard/tbe-tq` | Production |
+| 3 | **Cross-Document Intelligence** | [03-cross-doc.md](./03-cross-doc.md) | [03-cross-doc.pdf](./pdf/03-cross-doc.pdf) | [03-cross-doc](../samples/03-cross-doc/) todo | `/dashboard/cross-doc` | Production |
+| 4 | **Constructability Review** | [04-constructability.md](./04-constructability.md) | [04-constructability.pdf](./pdf/04-constructability.pdf) | [04-constructability](../samples/04-constructability/) todo | `/dashboard/constructability` | Production |
+| 5 | **Revision Impact Analyzer** | [05-revision-impact.md](./05-revision-impact.md) | [05-revision-impact.pdf](./pdf/05-revision-impact.pdf) | [05-revision-impact](../samples/05-revision-impact/) todo | `/dashboard/revision-impact` | Production |
+| 6 | **ECI** | [06-eci.md](./06-eci.md) | [06-eci.pdf](./pdf/06-eci.pdf) | [06-eci](../samples/06-eci/) todo | `/dashboard/eci` | Production |
+| 7 | **PCI** | [07-pci.md](./07-pci.md) | [07-pci.pdf](./pdf/07-pci.pdf) | [07-pci](../samples/07-pci/) todo | `/dashboard/pci` | Production |
+| 8 | **PRI** | [08-pri.md](./08-pri.md) | [08-pri.pdf](./pdf/08-pri.pdf) | [08-pri](../samples/08-pri/) todo | `/dashboard/pri` | Production |
 
 **Sample input master tracker:** [docs/samples/SAMPLE-INPUT-INDEX.md](../samples/SAMPLE-INPUT-INDEX.md)
 

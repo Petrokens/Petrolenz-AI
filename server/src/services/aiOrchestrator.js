@@ -109,33 +109,52 @@ async function completeReport({
 }
 
 /**
- * Copilot chat (ECI / PCI / PRI / PetroPilot) — OpenAI only (OPENAI_API_KEY).
- * Does not fall back to Groq.
- * @returns {{ text: string, provider: 'openai', model: string }}
+ * Copilot chat (ECI / PCI / PRI / PetroPilot) — OpenAI first, then Groq fallback.
+ * @returns {{ text: string, provider: 'openai'|'groq', model: string }}
  */
 async function completeChat({ input }) {
   const openaiClient = getOpenAIClient();
   const openaiModel = getOpenAIModel();
+  let lastError = '';
 
-  if (!openaiClient) {
+  if (openaiClient) {
+    try {
+      const text = await requestOpenAi(openaiClient, openaiModel, input);
+      if (text) {
+        return { text, provider: 'openai', model: openaiModel };
+      }
+      lastError = `OpenAI (${openaiModel}) returned an empty response.`;
+    } catch (error) {
+      lastError = String(error?.message || error || 'Unknown OpenAI error').trim();
+    }
+  } else {
+    lastError = 'OPENAI_API_KEY is not configured.';
+  }
+
+  const groqClient = getGroqClient();
+  const groqModel = getGroqModel();
+  if (groqClient) {
+    try {
+      const text = await requestGroq(groqClient, groqModel, input);
+      if (text) {
+        return { text, provider: 'groq', model: groqModel };
+      }
+      lastError = `Groq (${groqModel}) returned an empty response.`;
+    } catch (error) {
+      lastError = String(error?.message || error || 'Unknown Groq error').trim();
+      throw new Error(`AI chat unavailable (OpenAI failed, Groq failed: ${lastError})`);
+    }
+  }
+
+  if (/OPENAI_API_KEY|not configured/i.test(lastError) && !groqClient) {
     throw new Error(
-      'OpenAI is not configured. Set OPENAI_API_KEY in server/.env for ECI, PCI, and PRI.',
+      'No AI provider configured. Set OPENAI_API_KEY or GROQ_API_KEY in server/.env for ECI, PCI, and PRI.',
     );
   }
 
-  try {
-    const text = await requestOpenAi(openaiClient, openaiModel, input);
-    if (!text) {
-      throw new Error(`OpenAI (${openaiModel}) returned an empty response.`);
-    }
-    return { text, provider: 'openai', model: openaiModel };
-  } catch (error) {
-    const detail = String(error?.message || error || 'Unknown OpenAI error').trim();
-    if (/OPENAI_API_KEY|not configured/i.test(detail)) {
-      throw error;
-    }
-    throw new Error(`OpenAI request failed (${openaiModel}): ${detail}`);
-  }
+  throw new Error(
+    `AI chat unavailable. ${lastError || 'Configure a valid OPENAI_API_KEY or GROQ_API_KEY in server/.env.'}`,
+  );
 }
 
 function isAnyAiConfigured() {

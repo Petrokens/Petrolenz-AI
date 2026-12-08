@@ -38,7 +38,7 @@ function buildInput({ systemPrompt, conversationHistory, prompt, content, conten
 }
 
 /**
- * Copilot chat for ECI / PCI / PRI — OpenAI only (OPENAI_API_KEY / OPENAI_MODEL).
+ * Copilot chat for ECI / PCI / PRI — OpenAI first, Groq fallback.
  * Preserves markdown structure for readable UI rendering.
  */
 async function generateCopilotChat({
